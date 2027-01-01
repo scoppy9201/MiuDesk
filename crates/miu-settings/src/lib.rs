@@ -5,6 +5,7 @@
 
 mod preview;
 mod stage;
+mod stage_view;
 mod theme;
 mod view;
 

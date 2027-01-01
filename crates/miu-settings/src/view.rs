@@ -6,16 +6,13 @@
 //! Mọi thay đổi được ghi ngay vào tệp cấu hình; app nhân vật theo dõi tệp và áp dụng
 //! liền. Thanh trượt chỉ ghi khi thả tay để khỏi ghi tệp liên tục lúc kéo.
 
-use std::cell::Cell;
 use std::collections::HashMap;
-use std::rc::Rc;
 use std::sync::Arc;
-use std::time::{Duration, Instant};
 
 use gpui::prelude::*;
 use gpui::{
-    AnyElement, Bounds, Context, Div, Entity, FontWeight, MouseButton, MouseDownEvent, ObjectFit,
-    Pixels, RenderImage, SharedString, Stateful, Subscription, Window, canvas, div, img, px,
+    AnyElement, Context, Div, Entity, FontWeight, ObjectFit, RenderImage, SharedString, Stateful,
+    Subscription, Window, div, img, px,
 };
 use gpui_component::input::{Input, InputEvent, InputState};
 use gpui_component::slider::{Slider, SliderEvent, SliderState};
@@ -29,11 +26,11 @@ use smallvec::SmallVec;
 
 use crate::Hooks;
 use crate::preview::{Portrait, portrait};
-use crate::stage::{self, Stage};
+use crate::stage_view::StageView;
 use crate::theme::{self, Palette, hsla};
 
 /// Đổi ảnh RGBA sang `RenderImage` của GPUI (GPUI cần BGRA).
-fn to_image(p: &Portrait) -> Option<Arc<RenderImage>> {
+pub(crate) fn to_image(p: &Portrait) -> Option<Arc<RenderImage>> {
     let mut bgra = p.rgba.clone();
     for px in bgra.chunks_exact_mut(4) {
         px.swap(0, 2);
@@ -84,12 +81,7 @@ pub struct SettingsView {
     volume: Entity<SliderState>,
     /// Ảnh nhân vật và đồ chơi, vẽ một lần rồi giữ lại.
     thumbs: HashMap<String, Arc<RenderImage>>,
-    stage: Stage,
-    /// Khung hình hiện tại của sân khấu và chỗ đặt nó.
-    frame: Option<(Arc<RenderImage>, f32, f32)>,
-    /// Vùng sân khấu trên cửa sổ, để đổi toạ độ chuột.
-    stage_bounds: Rc<Cell<Option<Bounds<Pixels>>>>,
-    last_tick: Instant,
+    stage: Entity<StageView>,
     status: Option<SharedString>,
     _subs: Vec<Subscription>,
 }
@@ -148,19 +140,7 @@ impl SettingsView {
             }));
         }
         let saved = cfg.clone();
-        let stage = Stage::new(&cfg);
-        // Khoảng 30 khung hình mỗi giây cho sân khấu.
-        cx.spawn(async move |this, cx| {
-            loop {
-                cx.background_executor()
-                    .timer(Duration::from_millis(33))
-                    .await;
-                if this.update(cx, |this, cx| this.tick(cx)).is_err() {
-                    break;
-                }
-            }
-        })
-        .detach();
+        let stage = cx.new(|cx| StageView::new(&cfg, window, cx));
         Self {
             cfg,
             saved,
@@ -172,9 +152,6 @@ impl SettingsView {
             volume,
             thumbs: HashMap::new(),
             stage,
-            frame: None,
-            stage_bounds: Rc::default(),
-            last_tick: Instant::now(),
             status: None,
             _subs: subs,
         }
@@ -204,7 +181,7 @@ impl SettingsView {
                 Ok(()) => "Đã lưu, nhân vật đổi ngay.".into(),
                 Err(e) => format!("Không lưu được: {e}").into(),
             });
-            self.stage.configure(&cfg);
+            self.stage.update(cx, |s, cx| s.configure(&cfg, cx));
             self.saved = cfg;
         }
         cx.notify();
@@ -225,8 +202,7 @@ impl SettingsView {
             .iter()
             .filter(|(n, _)| n.to_lowercase() != current)
             .collect();
-        let seed = Instant::now().duration_since(self.last_tick).subsec_nanos() as usize
-            ^ (self.stage_seed() as usize);
+        let seed = self.stage_seed() as usize;
         if let Some((name, _)) = others.get(seed % others.len().max(1)) {
             self.pick_name(name, window, cx);
         }
@@ -279,20 +255,6 @@ impl SettingsView {
         ))?;
         self.thumbs.insert(key, t.clone());
         Some(t)
-    }
-
-    /// Chạy sân khấu thêm một khung hình.
-    fn tick(&mut self, cx: &mut Context<Self>) {
-        let now = Instant::now();
-        let dt = (now - self.last_tick).as_secs_f32().min(0.1);
-        self.last_tick = now;
-        let f = self.stage.step(dt);
-        if let Some(im) = to_image(&f.image)
-            && let Some((old, _, _)) = self.frame.replace((im, f.x, f.y))
-        {
-            cx.drop_image(old, None);
-        }
-        cx.notify();
     }
 }
 
@@ -416,58 +378,17 @@ impl SettingsView {
 
     fn stage_panel(&mut self, cx: &mut Context<Self>) -> AnyElement {
         let p = self.pal();
-        let bounds = self.stage_bounds.clone();
-        let floor_w = 260.0;
-        let stage = div()
-            .id("stage")
-            .relative()
-            .w(px(stage::WIDTH))
-            .h(px(stage::HEIGHT))
-            .flex_none()
-            .overflow_hidden()
-            .cursor_pointer()
-            .child(
-                canvas(move |b, _, _| bounds.set(Some(b)), |_, _, _, _| {})
-                    .absolute()
-                    .size_full(),
-            )
-            // Bóng sàn hình bầu dục dưới chân nhân vật.
-            .child(
-                div()
-                    .absolute()
-                    .left(px((stage::WIDTH - floor_w) * 0.5))
-                    .top(px(stage::GROUND - 26.0))
-                    .w(px(floor_w))
-                    .h(px(52.))
-                    .rounded_full()
-                    .bg(hsla(p.floor)),
-            )
-            .children(
-                self.frame
-                    .clone()
-                    .map(|(im, x, y)| img(im).absolute().left(px(x)).top(px(y))),
-            )
-            .on_mouse_down(
-                MouseButton::Left,
-                cx.listener(|this, ev: &MouseDownEvent, _, cx| {
-                    if let Some(b) = this.stage_bounds.get() {
-                        let x = f32::from(ev.position.x - b.origin.x);
-                        let y = f32::from(ev.position.y - b.origin.y);
-                        this.stage.tap(x, y);
-                        cx.notify();
-                    }
-                }),
-            );
+        let stage = self.stage.clone();
         let mut tricks = div().flex().flex_wrap().gap_1().justify_center();
-        tricks = tricks.child(
-            chip(p, "walk", "Đi dạo", false)
-                .on_click(cx.listener(|this, _, _, _| this.stage.walk())),
-        );
+        tricks =
+            tricks
+                .child(chip(p, "walk", "Đi dạo", false).on_click(
+                    cx.listener(|this, _, _, cx| this.stage.update(cx, |s, _| s.walk())),
+                ));
         for trick in Trick::ALL {
-            tricks = tricks.child(
-                chip(p, trick.label(), trick.label(), false)
-                    .on_click(cx.listener(move |this, _, _, _| this.stage.perform(trick))),
-            );
+            tricks = tricks.child(chip(p, trick.label(), trick.label(), false).on_click(
+                cx.listener(move |this, _, _, cx| this.stage.update(cx, |s, _| s.perform(trick))),
+            ));
         }
         let look = Appearance::from_name(&self.cfg.name);
         v_flex()

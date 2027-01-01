@@ -24,6 +24,8 @@ pub struct Config {
     pub autostart: bool,
     /// Đồ chơi khi rảnh: "yarn", "mouse", "feather" hoặc "none".
     pub toy: String,
+    /// Giao diện cửa sổ cài đặt: "ginger" hoặc "matcha".
+    pub theme: String,
 }
 
 impl Default for Config {
@@ -36,6 +38,7 @@ impl Default for Config {
             muted: false,
             autostart: false,
             toy: "yarn".into(),
+            theme: "ginger".into(),
         }
     }
 }
@@ -50,6 +53,9 @@ pub const TOYS: [(&str, &str, Option<ToyKind>); 4] = [
     ("feather", "Lông vũ", Some(ToyKind::Feather)),
     ("none", "Không chơi", None),
 ];
+
+/// Các giao diện của cửa sổ cài đặt: mã lưu trong tệp, tên hiển thị.
+pub const THEMES: [(&str, &str); 2] = [("ginger", "Gừng"), ("matcha", "Trà xanh")];
 
 impl Config {
     /// Đưa mọi giá trị về khoảng hợp lệ (tệp có thể bị sửa tay).
@@ -67,6 +73,9 @@ impl Config {
         self.name = self.name.chars().take(40).collect();
         if !TOYS.iter().any(|(id, _, _)| *id == self.toy) {
             self.toy = Config::default().toy;
+        }
+        if !THEMES.iter().any(|(id, _)| *id == self.theme) {
+            self.theme = Config::default().theme;
         }
         self
     }
@@ -243,6 +252,22 @@ mod tests {
         }
         .clamped();
         assert_eq!(bad.toy, "yarn");
+    }
+
+    #[test]
+    fn unknown_theme_falls_back_to_ginger() {
+        let c = Config {
+            theme: "neon".into(),
+            ..Config::default()
+        }
+        .clamped();
+        assert_eq!(c.theme, "ginger");
+        let m = Config {
+            theme: "matcha".into(),
+            ..Config::default()
+        }
+        .clamped();
+        assert_eq!(m.theme, "matcha");
     }
 
     #[test]

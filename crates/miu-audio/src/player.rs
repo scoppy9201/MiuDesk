@@ -3,7 +3,7 @@ use std::collections::HashMap;
 use rodio::buffer::SamplesBuffer;
 use rodio::{OutputStream, OutputStreamBuilder, Sink, Source};
 
-use crate::{SAMPLE_RATE, Sound, Voice, purr_loop, synth_voice};
+use crate::{SAMPLE_RATE, Sound, Voice, purr_voice, synth_voice};
 
 /// Trình phát âm thanh. Nếu máy không có thiết bị âm thanh, `Player::new` trả lỗi
 /// và ứng dụng vẫn chạy bình thường, chỉ không có tiếng.
@@ -30,7 +30,7 @@ impl Player {
         stream.log_on_drop(false);
         let sfx = Sink::connect_new(stream.mixer());
         let purr = Sink::connect_new(stream.mixer());
-        purr.append(SamplesBuffer::new(1, SAMPLE_RATE, purr_loop()).repeat_infinite());
+        purr.append(SamplesBuffer::new(1, SAMPLE_RATE, purr_voice(Voice::Cat)).repeat_infinite());
         purr.pause();
         let sounds = voice_sounds(Voice::Cat);
         let mut player = Self {
@@ -62,6 +62,16 @@ impl Player {
         if voice != self.voice {
             self.voice = voice;
             self.sounds = voice_sounds(voice);
+            // Thay vòng gừ gừ theo loài, giữ nguyên trạng thái đang phát hay dừng.
+            let paused = self.purr.is_paused();
+            self.purr.clear();
+            self.purr
+                .append(SamplesBuffer::new(1, SAMPLE_RATE, purr_voice(voice)).repeat_infinite());
+            if paused {
+                self.purr.pause();
+            } else {
+                self.purr.play();
+            }
         }
     }
 

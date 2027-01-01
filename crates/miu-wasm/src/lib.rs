@@ -232,7 +232,7 @@ pub extern "C" fn miu_take_events() -> u32 {
 }
 
 /// Tổng hợp âm thanh theo giọng của nhân vật đang chọn: 0 tiếng chính (meo, gâu gâu…),
-/// 1 giật mình, 2 vồ, 3 ngáp, 4 một chu kỳ gừ gừ.
+/// 1 giật mình, 2 vồ, 3 ngáp, 4 một vòng gừ gừ theo loài, 5 tiếng vui khi được vuốt ve.
 /// Trả về con trỏ tới mẫu f32 mono ở `miu_sample_rate`; độ dài lấy bằng `miu_sound_len`.
 #[unsafe(no_mangle)]
 pub extern "C" fn miu_sound(kind: u32) -> *const f32 {
@@ -243,7 +243,8 @@ pub extern "C" fn miu_sound(kind: u32) -> *const f32 {
             1 => miu_audio::synth_voice(voice, Sound::Mew),
             2 => miu_audio::synth_voice(voice, Sound::Chirp),
             3 => miu_audio::synth_voice(voice, Sound::Yawn),
-            _ => miu_audio::purr_loop(),
+            5 => miu_audio::synth_voice(voice, Sound::Happy),
+            _ => miu_audio::purr_voice(voice),
         };
         d.sound.as_ptr()
     })

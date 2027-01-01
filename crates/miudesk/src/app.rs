@@ -301,7 +301,8 @@ fn play_sounds(pet: &mut Pet, player: &Option<Player>) {
             Event::Pounced | Event::Swatted | Event::Rolled => Sound::Chirp,
             Event::Yawned => Sound::Yawn,
             // Vuốt ve thì gừ gừ (qua `is_purring`), thả xuống thì im lặng.
-            Event::Petted | Event::Dropped => continue,
+            Event::Petted => Sound::Happy,
+            Event::Dropped => continue,
         });
     }
     p.set_purring(pet.is_purring());

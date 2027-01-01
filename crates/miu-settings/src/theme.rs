@@ -67,6 +67,9 @@ pub fn apply(p: &Palette, cx: &mut App) {
     theme.primary_hover = accent.opacity(0.9);
     theme.primary_active = accent;
     theme.tokens.slider_bar = accent.into();
+    // Công tắc lấy màu bật từ token riêng, không theo `primary`.
+    theme.tokens.primary = accent.into();
+    theme.tokens.switch = hsla(p.floor).into();
     theme.ring = accent;
 }
 

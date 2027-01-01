@@ -4197,6 +4197,7 @@ name = "miu-render"
 version = "0.1.0"
 dependencies = [
  "miu-core",
+ "png 0.17.16",
  "tiny-skia 0.11.4",
 ]
 

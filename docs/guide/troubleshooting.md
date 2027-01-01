@@ -22,7 +22,7 @@ Trên máy bật Smart App Control, tệp chưa ký có thể bị chặn hẳn 
 
 ## Không thấy mèo
 
-- Mèo có thể đang tạm ẩn: bấm chuột phải biểu tượng ở khay hệ thống, chọn **Hiện lại**.
+- Mèo có thể đang tạm ẩn: bấm **Ctrl+Alt+Shift+M**, hoặc bấm chuột phải biểu tượng ở khay hệ thống và chọn **Hiện lại**. Nếu bạn bật **Tự ẩn khi để yên**, chỉ cần động chuột.
 - Biểu tượng nằm trong khay ẩn: bấm mũi tên `^` ở thanh tác vụ.
 - Mèo đi theo con trỏ sang mọi màn hình và không đứng dưới thanh tác vụ. Nếu vẫn không thấy, rê chuột chậm qua lại để mèo chạy tới.
 

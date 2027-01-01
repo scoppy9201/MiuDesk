@@ -12,7 +12,7 @@ Bấm chuột phải vào biểu tượng mèo ở góc dưới bên phải màn
 | Mục | Tác dụng |
 |---|---|
 | Cài đặt… | Mở cửa sổ cài đặt |
-| Tạm ẩn / Hiện lại | Giấu mèo đi, ứng dụng vẫn chạy |
+| Tạm ẩn / Hiện lại | Giấu mèo đi, ứng dụng vẫn chạy. Phím tắt ở mọi nơi: **Ctrl+Alt+Shift+M** |
 | Tắt tiếng / Bật tiếng | Bật tắt toàn bộ âm thanh |
 | Thoát MiuDesk | Đóng ứng dụng |
 

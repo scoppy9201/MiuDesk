@@ -316,8 +316,8 @@ pub fn draw_layer(canvas: &mut Canvas, layer: &Layer, surf: &Surface) {
     let Some((x0, y0, x1, y1)) = bounds(layer, canvas.width, canvas.height) else {
         return;
     };
-    let outline_w = (1.15 * surf.scale.sqrt()).max(1.0);
-    let outline = rgb(surf.look.palette.outline);
+    let outline_w = (1.5 * surf.scale.sqrt()).max(1.2);
+    let ink = rgb(surf.look.palette.outline);
     let reach = (TILE as f32) * std::f32::consts::FRAC_1_SQRT_2 + layer.blend + 1.5;
     let mut active = Vec::with_capacity(layer.prims.len());
     let mut ty = y0;
@@ -344,6 +344,8 @@ pub fn draw_layer(canvas: &mut Canvas, layer: &Layer, surf: &Surface) {
                         let base = base_color(pr, sm.best_t, p, surf);
                         let inside = (-sm.d / layer.thickness).clamp(0.0, 1.0);
                         let mut col = shade(base, sm.normal, inside, layer.light);
+                        // Viền là màu lông sẫm đi, pha chút màu viền chung: mềm như tranh chibi.
+                        let outline = mix([base[0] * 0.5, base[1] * 0.5, base[2] * 0.5], ink, 0.35);
                         // Đường gấp: mép chân gần vẽ mờ lên thân.
                         for &g in &sm.groups[1..] {
                             if g.is_finite() && sm.groups[0] < -1.0 {
@@ -352,7 +354,7 @@ pub fn draw_layer(canvas: &mut Canvas, layer: &Layer, surf: &Surface) {
                                 // Chỉ hiện gần mép thân (chỗ chân nhô ra), không vẽ cả vòng đùi lên lưng.
                                 let depth = -sm.groups[0];
                                 let near_edge = 1.0 - smoothstep(2.0, layer.thickness * 0.5, depth);
-                                let a = 0.35 * line * smoothstep(1.0, 2.5, depth) * near_edge;
+                                let a = 0.22 * line * smoothstep(1.0, 2.5, depth) * near_edge;
                                 col = mix(col, outline, a);
                             }
                         }

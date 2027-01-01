@@ -1,14 +1,15 @@
-//! Mắt, mũi, miệng, ria, vằn trán và phụ kiện, đặt lên mặt cầu của đầu theo trục đầu.
+//! Mắt, mũi, miệng, vằn trán, má hồng và phụ kiện, đặt lên mặt cầu của đầu theo trục đầu.
 //!
 //! Mỗi chi tiết có một hướng trên mặt cầu. Chi tiết chỉ hiện khi hướng đó quay về
 //! phía người xem, và co hẹp dần khi xoay ra mép, nên mặt xoay theo đầu thật sự.
+//! Mắt to tròn, con ngươi to và hai đốm sáng cho dáng dễ thương.
 
 use super::geom::{V2, smoothstep};
 use super::shapes::{Frame, HEAD_R};
 use crate::{Accessory, Appearance, Pattern, Rgb};
 use miu_core::{Pose, Skeleton, Vec3};
 use tiny_skia::{
-    Color, FillRule, LineCap, Paint, Path, PathBuilder, Pixmap, Rect, Stroke, Transform,
+    Color, FillRule, LineCap, LineJoin, Paint, Path, PathBuilder, Pixmap, Rect, Stroke, Transform,
 };
 
 fn paint(c: Rgb, alpha: f32) -> Paint<'static> {
@@ -37,6 +38,7 @@ fn stroke(pm: &mut Pixmap, path: &Path, c: Rgb, alpha: f32, width: f32) {
     let st = Stroke {
         width,
         line_cap: LineCap::Round,
+        line_join: LineJoin::Round,
         ..Stroke::default()
     };
     pm.stroke_path(path, &paint(c, alpha), &st, Transform::identity(), None);
@@ -58,6 +60,22 @@ fn line(points: &[V2]) -> Option<Path> {
     pb.finish()
 }
 
+/// Đường cong bậc hai từ `a` qua điểm điều khiển `c` tới `b`.
+fn curve(a: V2, c: V2, b: V2) -> Option<Path> {
+    let mut pb = PathBuilder::new();
+    pb.move_to(a.x, a.y);
+    pb.quad_to(c.x, c.y, b.x, b.y);
+    pb.finish()
+}
+
+fn darken(c: Rgb, k: f32) -> Rgb {
+    [
+        (c[0] as f32 * k) as u8,
+        (c[1] as f32 * k) as u8,
+        (c[2] as f32 * k) as u8,
+    ]
+}
+
 /// Một điểm trên mặt cầu của đầu.
 struct Spot {
     pos: V2,
@@ -77,19 +95,23 @@ struct Head<'a> {
 impl Head<'_> {
     fn spot(&self, fwd: f32, left: f32, up: f32, lift: f32) -> Spot {
         let dir = (self.fwd * fwd + self.left * left + self.up * up).normalize_or(self.fwd);
-        let p = self.s.head + dir * (HEAD_R + lift);
         Spot {
-            pos: self.f.to_screen(p),
+            pos: self.f.at(self.s.head, dir * (HEAD_R + lift)),
             vis: dir.dot(self.viewer),
         }
     }
 
+    /// Trục dọc và trục ngang của đầu trên màn hình (độ dài 1).
+    fn screen_axes(&self) -> (V2, V2) {
+        let o = self.f.at(self.s.head, Vec3::ZERO);
+        let up = (self.f.at(self.s.head, self.up) - o).normalize_or(V2::new(0.0, -1.0));
+        (up, V2::new(-up.y, up.x))
+    }
+
     /// Góc nghiêng của trục dọc đầu trên màn hình, radian (0 là thẳng đứng).
     fn roll(&self) -> f32 {
-        let a = self.f.to_screen(self.s.head);
-        let b = self.f.to_screen(self.s.head + self.up);
-        let d = b - a;
-        d.x.atan2(-d.y)
+        let (up, _) = self.screen_axes();
+        up.x.atan2(-up.y)
     }
 }
 
@@ -106,101 +128,34 @@ pub fn draw(pm: &mut Pixmap, s: &Skeleton, pose: &Pose, look: &Appearance, f: &F
     let k = f.scale;
     let roll = h.roll();
     let pal = &look.palette;
-    let facing = fwd.dot(h.viewer);
 
     if look.pattern == Pattern::Tabby {
-        // Vằn chữ M trên trán.
+        // Ba vằn ngắn trên trán.
         for side in [-1.0, 0.0, 1.0] {
-            let a = h.spot(0.55, side * 0.26, 0.55, -0.6);
-            let b = h.spot(0.2, side * 0.32, 0.95, -0.6);
+            let a = h.spot(0.62, side * 0.2, 0.62, -0.4);
+            let b = h.spot(0.3, side * 0.26, 0.95, -0.4);
             let vis = a.vis.min(b.vis);
             if vis > 0.05
                 && let Some(path) = line(&[a.pos, b.pos])
             {
-                stroke(pm, &path, pal.stripe, smoothstep(0.05, 0.4, vis), 1.6 * k);
+                stroke(pm, &path, pal.stripe, smoothstep(0.05, 0.4, vis), 2.0 * k);
             }
         }
     }
 
     // Má hồng.
     for side in [1.0, -1.0] {
-        let c = h.spot(0.75, side * 0.55, -0.25, -1.2);
+        let c = h.spot(0.72, side * 0.6, -0.36, -0.6);
         if c.vis > 0.1
-            && let Some(path) = ellipse(c.pos, 2.6 * k * c.vis.sqrt(), 1.6 * k, roll)
+            && let Some(path) = ellipse(c.pos, 2.8 * k * c.vis.sqrt(), 1.7 * k, roll)
         {
-            fill(pm, &path, pal.blush, 0.32 * smoothstep(0.1, 0.5, c.vis));
+            fill(pm, &path, pal.blush, 0.35 * smoothstep(0.1, 0.5, c.vis));
         }
     }
 
     draw_eyes(pm, &h, pose, look, roll);
-
-    // Mũi, miệng và ria nằm trên mõm, nhô ra trước mặt cầu.
-    // Mũi ở chóp mõm, lùi vào trong một chút để không lòi ra ngoài khi nhìn nghiêng.
-    let nose = Spot {
-        pos: f.to_screen(s.snout + fwd * 2.6 + up * 0.4),
-        vis: facing,
-    };
-    if facing > -0.15 {
-        let a = smoothstep(-0.15, 0.2, facing);
-        let w = 1.9 * k * (0.5 + 0.5 * facing.abs());
-        let up2 = V2::new(roll.sin(), -roll.cos());
-        let side = V2::new(-up2.y, up2.x);
-        let tip = nose.pos - up2 * (1.2 * k);
-        if let Some(path) = line(&[
-            nose.pos + up2 * (0.6 * k) + side * w,
-            nose.pos + up2 * (0.6 * k) - side * w,
-            tip,
-        ]) {
-            fill(pm, &path, pal.nose, a);
-        }
-        let mouth = tip - up2 * (1.6 * k);
-        // Bề ngang miệng hẹp lại khi nhìn nghiêng, để miệng nằm gọn trong mõm.
-        let across = 0.4 + 0.6 * facing.max(0.0);
-        if pose.yawn > 0.05 {
-            let open = pose.yawn;
-            let center = f.to_screen(s.snout + fwd * 0.6 - up * (2.2 + 1.4 * open));
-            if let Some(path) = ellipse(center, 2.4 * k * across, 2.6 * open * k + 0.5, roll) {
-                fill(pm, &path, [150, 60, 70], a);
-                stroke(pm, &path, pal.outline, a, 1.0 * k.sqrt());
-            }
-        } else if let Some(path) = line(&[
-            mouth - side * (2.2 * k * across) + up2 * (0.6 * k),
-            mouth,
-            mouth + side * (2.2 * k * across) + up2 * (0.6 * k),
-        ]) {
-            stroke(pm, &path, pal.outline, a * 0.9, 0.9 * k.sqrt());
-        }
-        if let Some(path) = line(&[tip, mouth]) {
-            stroke(pm, &path, pal.outline, a * 0.9, 0.9 * k.sqrt());
-        }
-        // Ria: ba sợi mỗi bên, dài ra khi mép mặt hướng về người xem.
-        for s in [1.0, -1.0] {
-            let root = h.spot(0.92, s * 0.32, -0.32, 2.5);
-            let out = (left * s * 0.9 + fwd * 0.25).dot(h.viewer);
-            let reach = 9.0 * k * (0.55 + 0.45 * (1.0 - out.abs()));
-            let dir_screen = (h.f.to_screen(s_point(h.s, left * s + fwd * 0.2))
-                - h.f.to_screen(h.s.head))
-            .normalize_or(V2::new(s, 0.0));
-            for (i, tilt) in [-0.22_f32, 0.0, 0.22].iter().enumerate() {
-                let (sn, cs) = tilt.sin_cos();
-                let d = V2::new(
-                    dir_screen.x * cs - dir_screen.y * sn,
-                    dir_screen.x * sn + dir_screen.y * cs,
-                );
-                let start = root.pos + d * (1.5 * k);
-                let end = start + d * (reach - i as f32 * 0.8 * k);
-                if let Some(path) = line(&[start, end]) {
-                    stroke(pm, &path, pal.outline, 0.5 * a, 0.6 * k.sqrt());
-                }
-            }
-        }
-    }
-
-    draw_accessory(pm, s, look, f, facing);
-}
-
-fn s_point(s: &Skeleton, dir: Vec3) -> Vec3 {
-    s.head + dir * HEAD_R
+    draw_mouth(pm, &h, pose, look);
+    draw_accessory(pm, &h, look);
 }
 
 fn draw_eyes(pm: &mut Pixmap, h: &Head, pose: &Pose, look: &Appearance, roll: f32) {
@@ -212,54 +167,109 @@ fn draw_eyes(pm: &mut Pixmap, h: &Head, pose: &Pose, look: &Appearance, roll: f3
     } else {
         pose.blink.clamp(0.0, 1.0)
     };
-    let wide = 1.0 + 0.2 * pose.startle;
+    let wide = 1.0 + 0.15 * pose.startle;
+    let ink = pal.pupil;
+    let (_, side_v) = h.screen_axes();
     for side in [1.0, -1.0] {
-        let e = h.spot(0.78, side * 0.42, 0.16, -0.4);
+        let e = h.spot(0.82, side * 0.44, 0.04, -0.2);
         if e.vis <= 0.05 {
             continue;
         }
         let fade = smoothstep(0.05, 0.3, e.vis);
-        let rx = 3.0 * look.eye_size * k * (0.35 + 0.65 * e.vis);
-        let ry = 3.4 * look.eye_size * k * wide;
-        if closed > 0.85 {
-            // Mắt nhắm: một vòng cung cong xuống.
-            let side_v = V2::new(roll.cos(), roll.sin());
-            let down = V2::new(-roll.sin(), roll.cos());
-            if let Some(path) = line(&[
+        let r = HEAD_R * 0.26 * look.eye_size * k;
+        let rx = r * (0.4 + 0.6 * e.vis) * wide;
+        let ry = r * 1.1 * wide;
+        if closed > 0.8 {
+            // Mắt nhắm: vòng cung cong lên như đang cười.
+            let down = V2::new(-side_v.y, side_v.x);
+            if let Some(path) = curve(
                 e.pos - side_v * rx,
-                e.pos + down * (ry * 0.35),
+                e.pos - down * (ry * 0.55),
                 e.pos + side_v * rx,
-            ]) {
-                stroke(pm, &path, pal.outline, fade, 1.2 * k.sqrt());
+            ) {
+                stroke(pm, &path, ink, fade, 1.4 * k.sqrt());
             }
             continue;
         }
-        let ry = ry * (1.0 - closed);
-        let Some(ball) = ellipse(e.pos, rx, ry.max(0.5), roll) else {
+        let ry = ry * (1.0 - closed * 0.9);
+        let Some(ball) = ellipse(e.pos, rx, ry.max(0.6), roll) else {
             continue;
         };
+        // Tròng màu, nửa dưới sẫm hơn một chút.
         fill(pm, &ball, pal.eye, fade);
+        if let Some(lower) = ellipse(e.pos + V2::new(0.0, ry * 0.35), rx * 0.9, ry * 0.6, roll) {
+            fill(pm, &lower, darken(pal.eye, 0.78), fade * 0.5);
+        }
         if pose.dizzy > 0.5 {
             // Chóng mặt: mắt xoáy ốc quay tròn thay cho con ngươi.
-            if let Some(path) = spiral(e.pos, rx.min(ry) * 0.9, pose.time * 8.0 * side) {
-                stroke(pm, &path, pal.pupil, fade, 0.8 * k.sqrt());
+            if let Some(path) = spiral(e.pos, rx.min(ry) * 0.85, pose.time * 8.0 * side) {
+                stroke(pm, &path, ink, fade, 0.9 * k.sqrt());
             }
-            stroke(pm, &ball, pal.outline, fade, 1.0 * k.sqrt());
+            stroke(pm, &ball, ink, fade, 1.1 * k.sqrt());
             continue;
         }
-        // Con ngươi dọc, nở tròn khi giật mình hoặc đang rình.
-        let round = pose.startle.max(pose.crouch);
-        let look_dir = V2::new(pose.look.x, pose.look.y) * (0.6 * k);
-        let pupil_w = rx * (0.38 + 0.35 * round);
-        let pupil_h = ry * (0.82 - 0.1 * round);
-        if let Some(p) = ellipse(e.pos + look_dir, pupil_w, pupil_h.max(0.4), roll) {
-            fill(pm, &p, pal.pupil, fade);
+        // Con ngươi to, tròn; co lại một chút khi giật mình.
+        let look_dir = V2::new(pose.look.x, pose.look.y) * (rx * 0.35);
+        let shrink = 1.0 - 0.3 * pose.startle;
+        let pupil = e.pos + look_dir;
+        if let Some(p) = ellipse(pupil, rx * 0.66 * shrink, ry * 0.74 * shrink, roll) {
+            fill(pm, &p, ink, fade);
         }
-        let glint = e.pos + look_dir + V2::new(-rx * 0.35, -ry * 0.4);
-        if let Some(p) = ellipse(glint, 0.8 * k, 0.8 * k, 0.0) {
-            fill(pm, &p, [255, 255, 255], fade * 0.9);
+        // Hai đốm sáng: to ở trên, nhỏ ở dưới.
+        let glint = pupil + V2::new(-rx * 0.32, -ry * 0.36);
+        if let Some(p) = ellipse(glint, r * 0.34, r * 0.34, 0.0) {
+            fill(pm, &p, [255, 255, 255], fade);
         }
-        stroke(pm, &ball, pal.outline, fade, 1.0 * k.sqrt());
+        let small = pupil + V2::new(rx * 0.3, ry * 0.32);
+        if let Some(p) = ellipse(small, r * 0.15, r * 0.15, 0.0) {
+            fill(pm, &p, [255, 255, 255], fade * 0.85);
+        }
+        stroke(pm, &ball, ink, fade, 1.1 * k.sqrt());
+    }
+}
+
+fn draw_mouth(pm: &mut Pixmap, h: &Head, pose: &Pose, look: &Appearance) {
+    let k = h.f.scale;
+    let pal = &look.palette;
+    let nose = h.spot(0.93, 0.0, -0.3, 0.2);
+    if nose.vis <= -0.1 {
+        return;
+    }
+    let a = smoothstep(-0.1, 0.25, nose.vis);
+    let (up2, side) = h.screen_axes();
+    let across = 0.35 + 0.65 * nose.vis.max(0.0);
+    // Mũi tam giác bo tròn.
+    let w = 1.7 * k * across.max(0.5);
+    if let Some(path) = line(&[
+        nose.pos + up2 * (0.7 * k) + side * w,
+        nose.pos + up2 * (0.7 * k) - side * w,
+        nose.pos - up2 * (0.9 * k),
+    ]) {
+        fill(pm, &path, pal.nose, a);
+        stroke(pm, &path, pal.nose, a, 0.9 * k.sqrt());
+    }
+    let ink = darken(pal.outline, 0.9);
+    let mouth = nose.pos - up2 * (1.8 * k);
+    if pose.yawn > 0.05 {
+        let open = pose.yawn;
+        let center = mouth - up2 * (1.6 * open * k);
+        let roll = up2.x.atan2(-up2.y);
+        if let Some(path) = ellipse(center, 2.4 * k * across, 2.6 * open * k + 0.5, roll) {
+            fill(pm, &path, [160, 70, 80], a);
+            stroke(pm, &path, ink, a, 1.0 * k.sqrt());
+        }
+        return;
+    }
+    // Miệng chữ ω nhỏ.
+    let half = 1.9 * k * across;
+    for s in [1.0, -1.0] {
+        if let Some(path) = curve(
+            nose.pos - up2 * (0.9 * k),
+            mouth + side * (half * 0.5 * s) - up2 * (0.6 * k),
+            mouth + side * (half * s) + up2 * (0.3 * k),
+        ) {
+            stroke(pm, &path, ink, a * 0.85, 0.9 * k.sqrt());
+        }
     }
 }
 
@@ -280,81 +290,81 @@ fn spiral(c: V2, r: f32, turn: f32) -> Option<Path> {
     pb.finish()
 }
 
-fn draw_accessory(pm: &mut Pixmap, s: &Skeleton, look: &Appearance, f: &Frame, facing: f32) {
-    let k = f.scale;
+fn draw_accessory(pm: &mut Pixmap, h: &Head, look: &Appearance) {
+    let k = h.f.scale;
     let c = look.accessory_color;
-    let outline = look.palette.outline;
-    let (fwd, left, up) = s.head_basis();
-    // Vòng cổ: nằm giữa cổ và đầu.
-    let collar = s.neck.lerp(s.head, 0.3);
-    let across = |w: f32| {
-        [
-            f.to_screen(collar + left * w),
-            f.to_screen(collar + fwd * (w * 0.7) - up * 1.5),
-            f.to_screen(collar - left * w),
-        ]
-    };
+    let edge = darken(c, 0.55);
+    let (fwd, left, up) = (h.fwd, h.left, h.up);
+    let facing = fwd.dot(h.viewer);
+    let at = |d: Vec3| h.f.at(h.s.head, d);
+    // Vòng cổ nằm ngay dưới cằm.
+    let chin = -up * (HEAD_R * 0.86);
     match look.accessory {
         Accessory::None => {}
         Accessory::Bell | Accessory::Scarf => {
             let scarf = look.accessory == Accessory::Scarf;
-            let pts = across(if scarf { 7.5 } else { 6.5 });
-            if let Some(path) = line(&pts) {
-                let w = if scarf { 4.6 } else { 2.2 } * k;
-                stroke(pm, &path, outline, 1.0, w + 1.6 * k.sqrt());
-                stroke(pm, &path, c, 1.0, w);
+            let w = HEAD_R * 0.62;
+            let pts = [
+                at(chin + left * w - fwd * 2.0),
+                at(chin + fwd * (w * 0.75) - up * 1.5),
+                at(chin - left * w - fwd * 2.0),
+            ];
+            if let Some(path) = curve(pts[0], pts[1], pts[2]) {
+                let width = if scarf { 5.0 } else { 2.6 } * k;
+                stroke(pm, &path, edge, 1.0, width + 1.2 * k.sqrt());
+                stroke(pm, &path, c, 1.0, width);
             }
             if facing > -0.3 {
-                let front = f.to_screen(collar + fwd * 5.0 - up * 3.0);
+                let front = at(chin + fwd * (w * 0.75) - up * 2.5);
                 if scarf {
-                    let tail_end = f.to_screen(collar + fwd * 3.0 - up * 11.0 - left * 2.0);
-                    if let Some(path) = line(&[front, tail_end]) {
-                        stroke(pm, &path, outline, 1.0, 4.6 * k);
-                        stroke(pm, &path, c, 1.0, 3.2 * k);
+                    let end = at(chin + fwd * (w * 0.5) - up * 10.0 - left * 2.5);
+                    if let Some(path) = line(&[front, end]) {
+                        stroke(pm, &path, edge, 1.0, 5.2 * k);
+                        stroke(pm, &path, c, 1.0, 3.8 * k);
                     }
                 } else if let Some(bell) =
-                    ellipse(front + V2::new(0.0, 1.8 * k), 2.4 * k, 2.4 * k, 0.0)
+                    ellipse(front + V2::new(0.0, 1.6 * k), 2.6 * k, 2.6 * k, 0.0)
                 {
-                    fill(pm, &bell, [246, 200, 80], 1.0);
-                    stroke(pm, &bell, outline, 1.0, 0.9 * k.sqrt());
+                    fill(pm, &bell, [248, 204, 84], 1.0);
+                    stroke(pm, &bell, [150, 110, 40], 1.0, 0.9 * k.sqrt());
+                    if let Some(g) =
+                        ellipse(front + V2::new(-0.8 * k, 0.9 * k), 0.8 * k, 0.8 * k, 0.0)
+                    {
+                        fill(pm, &g, [255, 248, 220], 1.0);
+                    }
                 }
             }
         }
         Accessory::Bow | Accessory::Flower => {
             // Cài ở gốc tai bên gần người xem.
-            let side = if left.dot(f.cam.toward_viewer()) >= 0.0 {
-                1.0
-            } else {
-                -1.0
-            };
-            let spot =
-                s.head + (fwd * -0.3 + left * (0.5 * side) + up * 0.85).normalize_or(up) * HEAD_R;
-            let p = f.to_screen(spot);
+            let side = if left.dot(h.viewer) >= 0.0 { 1.0 } else { -1.0 };
+            let dir = (fwd * -0.1 + left * (0.55 * side) + up * 0.8).normalize_or(up);
+            let p = at(dir * HEAD_R);
             if look.accessory == Accessory::Bow {
                 for dx in [-1.0, 1.0] {
                     if let Some(path) = line(&[
                         p,
-                        p + V2::new(3.6 * dx, -2.2) * k,
-                        p + V2::new(3.6 * dx, 2.2) * k,
+                        p + V2::new(4.2 * dx, -2.6) * k,
+                        p + V2::new(4.2 * dx, 2.6) * k,
                     ]) {
                         fill(pm, &path, c, 1.0);
-                        stroke(pm, &path, outline, 1.0, 0.9 * k.sqrt());
+                        stroke(pm, &path, edge, 1.0, 0.9 * k.sqrt());
                     }
                 }
-                if let Some(knot) = ellipse(p, 1.2 * k, 1.2 * k, 0.0) {
+                if let Some(knot) = ellipse(p, 1.4 * k, 1.4 * k, 0.0) {
                     fill(pm, &knot, c, 1.0);
-                    stroke(pm, &knot, outline, 1.0, 0.8 * k.sqrt());
+                    stroke(pm, &knot, edge, 1.0, 0.8 * k.sqrt());
                 }
             } else {
                 for i in 0..5 {
                     let a = i as f32 * std::f32::consts::TAU / 5.0;
-                    let q = p + V2::new(a.cos(), a.sin()) * (2.0 * k);
-                    if let Some(petal) = ellipse(q, 1.7 * k, 1.7 * k, 0.0) {
+                    let q = p + V2::new(a.cos(), a.sin()) * (2.3 * k);
+                    if let Some(petal) = ellipse(q, 1.9 * k, 1.9 * k, 0.0) {
                         fill(pm, &petal, c, 1.0);
-                        stroke(pm, &petal, outline, 0.8, 0.7 * k.sqrt());
+                        stroke(pm, &petal, edge, 0.8, 0.7 * k.sqrt());
                     }
                 }
-                if let Some(mid) = ellipse(p, 1.2 * k, 1.2 * k, 0.0) {
+                if let Some(mid) = ellipse(p, 1.3 * k, 1.3 * k, 0.0) {
                     fill(pm, &mid, [250, 210, 90], 1.0);
                 }
             }

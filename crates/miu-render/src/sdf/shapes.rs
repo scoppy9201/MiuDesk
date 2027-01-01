@@ -72,13 +72,29 @@ pub struct Frame {
     pub scale: f32,
 }
 
+/// Tỉ lệ tạo hình kiểu chibi áp lên vị trí các khớp: thân ngắn lại, thấp xuống nên chân
+/// ngắn và mập. Chỉ đổi lúc vẽ; chuyển động của bộ xương giữ nguyên.
+pub const STYLE_X: f32 = 0.8;
+pub const STYLE_Z: f32 = 0.78;
+
 impl Frame {
+    /// Vị trí một khớp trên màn hình (đã áp tỉ lệ chibi).
     pub fn to_screen(self, p: Vec3) -> V2 {
-        let (x, y) = self.cam.project(p);
-        V2::new(
-            self.origin.x + x * self.scale,
-            self.origin.y + y * self.scale,
+        self.offset(
+            V2::new(self.origin.x, self.origin.y),
+            Vec3::new(p.x * STYLE_X, p.y, p.z * STYLE_Z),
         )
+    }
+
+    /// Điểm lệch `d` (không áp tỉ lệ chibi) so với khớp `anchor`. Dùng cho các chi tiết trên
+    /// đầu để đầu luôn tròn dù thân bị nén.
+    pub fn at(self, anchor: Vec3, d: Vec3) -> V2 {
+        self.offset(self.to_screen(anchor), d)
+    }
+
+    fn offset(self, base: V2, d: Vec3) -> V2 {
+        let (x, y) = self.cam.project(d);
+        V2::new(base.x + x * self.scale, base.y + y * self.scale)
     }
 }
 
@@ -101,9 +117,10 @@ fn prim(a: V2, b: V2, ra: f32, rb: f32, part: Part) -> Prim {
 }
 
 /// Bán kính thân theo đơn vị bộ xương.
-pub const HIPS_R: f32 = 12.5;
-pub const CHEST_R: f32 = 11.5;
-pub const HEAD_R: f32 = 12.5;
+pub const HIPS_R: f32 = 13.0;
+pub const CHEST_R: f32 = 12.5;
+/// Đầu to kiểu chibi.
+pub const HEAD_R: f32 = 16.5;
 
 pub fn build(s: &Skeleton, look: &Appearance, f: &Frame) -> Shapes {
     let k = f.scale;
@@ -115,7 +132,7 @@ pub fn build(s: &Skeleton, look: &Appearance, f: &Frame) -> Shapes {
 
     // Thân: hông → lưng → ngực → cổ.
     let spine = [sc(s.hips), sc(s.spine), sc(s.chest), sc(s.neck)];
-    let radii = [HIPS_R * chub, 12.0 * chub, CHEST_R * chub, 7.0];
+    let radii = [HIPS_R * chub, 12.8 * chub, CHEST_R * chub, 9.0];
     let mut body = Layer {
         kind: LayerKind::Body,
         prims: Vec::new(),
@@ -142,7 +159,7 @@ pub fn build(s: &Skeleton, look: &Appearance, f: &Frame) -> Shapes {
         let back = matches!(i, BACK_LEFT | BACK_RIGHT);
         let anchor = if back { s.hips } else { s.chest };
         let near = depth(leg.root) < depth(anchor) - 0.5;
-        let (thigh, shin) = if back { (6.5, 3.6) } else { (4.6, 3.4) };
+        let (thigh, shin) = if back { (7.5, 5.2) } else { (6.0, 5.0) };
         let foot = (leg.paw - leg.knee).normalize_or(Vec3::new(0.0, 0.0, -1.0));
         let toe = leg.paw + Vec3::new(foot.x, foot.y, 0.0) * 0.6;
         // Gốc chân đặt hơi lên trong thân để chỗ nối liền mạch.
@@ -155,8 +172,8 @@ pub fn build(s: &Skeleton, look: &Appearance, f: &Frame) -> Shapes {
                 shin * 0.95 * k,
                 Part::Thigh,
             ),
-            prim(sc(leg.knee), sc(leg.paw), shin * k, 2.9 * k, Part::Shin),
-            prim(sc(leg.paw), sc(toe), 3.4 * k, 3.2 * k, Part::Paw),
+            prim(sc(leg.knee), sc(leg.paw), shin * k, 4.6 * k, Part::Shin),
+            prim(sc(leg.paw), sc(toe), 5.0 * k, 4.8 * k, Part::Paw),
         ];
         if near {
             for p in &mut prims {
@@ -206,7 +223,7 @@ fn tail_layer(s: &Skeleton, f: &Frame) -> Layer {
     let n = TAIL_SEGMENTS as f32;
     let radius = |j: usize| {
         let t = j as f32 / n;
-        (3.7 - 1.5 * t + 0.5 * ((t - 0.85).max(0.0) / 0.15)) * k
+        (4.4 - 1.4 * t + 0.6 * ((t - 0.85).max(0.0) / 0.15)) * k
     };
     for j in 0..TAIL_SEGMENTS {
         tail.prims.push(prim(
@@ -238,27 +255,38 @@ fn head_layer(s: &Skeleton, look: &Appearance, f: &Frame) -> Layer {
         blend: 4.0 * k,
         depth: flat(s.head) - 3.0,
         light: 1.0,
-        thickness: 10.0 * k,
+        thickness: 14.0 * k,
     };
     let c = sc(s.head);
     head.prims
         .push(prim(c, c, HEAD_R * k, HEAD_R * k, Part::Head));
+    let at = |d: Vec3| f.at(s.head, d);
+    // Hai má làm mặt bầu ra hai bên, mõm nhô nhẹ phía trước dưới.
     for side in [1.0, -1.0] {
-        let cheek = sc(s.head + fwd * 3.0 + left * (5.2 * side) - up * 3.4);
+        let cheek = at(fwd * 4.0 + left * (6.5 * side) - up * 5.0);
         head.prims
-            .push(prim(cheek, cheek, 7.8 * k, 7.8 * k, Part::Cheek));
+            .push(prim(cheek, cheek, 10.0 * k, 10.0 * k, Part::Cheek));
     }
-    let snout_base = sc(s.head + fwd * 6.0 - up * 2.4);
-    let snout_tip = sc(s.snout - up * 0.6);
-    head.prims
-        .push(prim(snout_base, snout_tip, 5.6 * k, 4.2 * k, Part::Snout));
-    let reach = 1.02 + 0.12 * look.ear_size;
-    for ear in [s.ear_left, s.ear_right] {
-        let dir = ear - s.head;
-        let base = sc(s.head + dir * 0.55);
-        let tip = sc(s.head + dir * reach);
-        head.prims
-            .push(prim(base, tip, 5.6 * look.ear_size * k, 1.1 * k, Part::Ear));
+    head.prims.push(prim(
+        at(fwd * 9.0 - up * 5.5),
+        at(fwd * 11.5 - up * 5.0),
+        5.5 * k,
+        4.8 * k,
+        Part::Snout,
+    ));
+    let reach = 1.22 + 0.16 * look.ear_size;
+    for (ear, side) in [(s.ear_left, 1.0), (s.ear_right, -1.0)] {
+        // Tách hai tai ra hai bên và hơi ngả về trước để nhìn nghiêng vẫn thấy đủ hai tai.
+        let dir =
+            ((ear - s.head).normalize_or(up) + left * (0.35 * side) + fwd * (0.1 + 0.3 * side))
+                .normalize_or(up);
+        head.prims.push(prim(
+            at(dir * (HEAD_R * 0.6)),
+            at(dir * (HEAD_R * reach)),
+            7.6 * look.ear_size * k,
+            1.5 * k,
+            Part::Ear,
+        ));
     }
     head
 }

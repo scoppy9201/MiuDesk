@@ -5,7 +5,7 @@
 ## Tính năng hiện có (v0.1)
 
 - Cửa sổ trong suốt, luôn nằm trên, chuột bấm xuyên qua: không cản trở công việc.
-- Chuyển động có gia tốc và quán tính; tự đổi giữa đứng, đi, chạy, ngồi, ngủ, giật mình.
+- Chuyển động có gia tốc, quán tính, thân nghiêng và đuôi đung đưa theo lò xo; bám nhịp màn hình; tự đổi giữa đứng, đi, chạy, ngồi, ngủ, giật mình.
 - Nhân vật vẽ bằng vector nên sắc nét ở mọi DPI, đổi màu lông dễ dàng.
 - Biểu tượng ở khay hệ thống: tạm ẩn, thoát.
 - Nhẹ: chỉ vẽ một khung nhỏ quanh chú mèo, giảm nhịp khung hình khi mèo ngủ.
@@ -32,11 +32,22 @@ cargo run -p miu-render --example preview -- preview
 | `crates/miu-render` | Vẽ nhân vật vector bằng `tiny-skia`. |
 | `crates/miu-platform` | Cửa sổ trong suốt, chuột toàn cục, DPI (Windows). |
 | `crates/miudesk` | Chương trình chính và khay hệ thống. |
-| `docs/` | Kiến trúc và lộ trình. |
+| `crates/miu-wasm` | Chú mèo chạy trong trình duyệt cho trang giới thiệu. |
+| `website/` | Trang giới thiệu (Vite + Vue + Tailwind). |
+| `docs/` | [Kiến trúc](docs/ARCHITECTURE.md), [triết lý thiết kế](docs/DESIGN_PHILOSOPHY.md). |
+| `.agents/` | Quy tắc và quy trình cho người đóng góp và công cụ AI. |
+| `packaging/`, `scripts/` | Đóng gói và script build. |
+
+## Trang giới thiệu
+
+```sh
+bash scripts/build-wasm.sh
+cd website && npm install && npm run dev
+```
 
 ## Lộ trình
 
-Xem [docs/lo-trinh.md](docs/lo-trinh.md).
+Xem [ROADMAP.md](ROADMAP.md). Đóng góp: [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Giấy phép
 

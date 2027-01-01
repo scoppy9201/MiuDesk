@@ -4,6 +4,7 @@ use crate::math::{Vec2, approach};
 use crate::math3::{Vec3, angle_diff};
 use crate::pose::Pose;
 use crate::rig::Rig;
+use crate::toy::{Toy, ToyKind};
 
 /// Trạng thái hành vi của thú cưng.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -34,6 +35,8 @@ pub enum State {
     Dizzy,
     /// Vươn vai kiểu chổng mông, khi vừa thức dậy hoặc lúc rảnh.
     Stretch,
+    /// Chơi một mình với đồ chơi (cuộn len, chuột, lông vũ) khi rảnh.
+    Play,
 }
 
 impl State {
@@ -110,6 +113,10 @@ pub struct PetConfig {
     pub shakes_to_dizzy: f32,
     /// Con trỏ lảng vảng gần mèo đang ngủ chừng này giây thì mèo thức.
     pub wake_near_time: f32,
+    /// Đồ chơi khi rảnh; `None` là không chơi.
+    pub toy: Option<ToyKind>,
+    /// Mỗi lần chơi kéo dài chừng này giây.
+    pub play_time: f32,
 }
 
 impl Default for PetConfig {
@@ -144,6 +151,8 @@ impl Default for PetConfig {
             shake_speed: 900.0,
             shakes_to_dizzy: 5.0,
             wake_near_time: 0.8,
+            toy: Some(ToyKind::Yarn),
+            play_time: 10.0,
         }
     }
 }
@@ -255,6 +264,9 @@ pub struct Pet {
     shake_dir: f32,
     roll_timer: f32,
     near_time: f32,
+    toy: Option<Toy>,
+    /// Thời gian từ lúc bắt đầu vả đồ chơi, nếu đang vả.
+    toy_swat: Option<f32>,
 }
 
 const BLINK_DURATION: f32 = 0.16;
@@ -300,6 +312,8 @@ impl Pet {
             shake_dir: 0.0,
             roll_timer: 0.0,
             near_time: 0.0,
+            toy: None,
+            toy_swat: None,
         }
     }
 
@@ -367,6 +381,11 @@ impl Pet {
     }
 
     /// Đang giữ chuột trên mèo (chờ vuốt ve hoặc đang kéo): nền tảng nên bắt chuột.
+    /// Đồ chơi đang chơi (toạ độ màn hình), nếu có.
+    pub fn toy(&self) -> Option<&Toy> {
+        self.toy.as_ref()
+    }
+
     pub fn is_held(&self) -> bool {
         self.grab.is_some() || self.state == State::Dragged
     }
@@ -454,6 +473,7 @@ impl Pet {
                 }
             }
             State::Petted | State::Swat | State::Rolling | State::Dizzy => self.play(dt, to),
+            State::Play => self.play_with_toy(dt, to, dist),
             State::Dragged => {}
             State::Yawn | State::Groom | State::Stretch => {
                 self.vel = self.vel * (-10.0 * dt).exp();
@@ -493,6 +513,11 @@ impl Pet {
 
     fn enter(&mut self, state: State) {
         if self.state != state {
+            if state != State::Play {
+                // Thôi chơi là cất đồ chơi.
+                self.toy = None;
+                self.toy_swat = None;
+            }
             self.state = state;
             self.state_time = 0.0;
             self.wake_accum = 0.0;
@@ -651,6 +676,58 @@ impl Pet {
         }
     }
 
+    /// Chơi một mình: đi tới đồ chơi, vả cho nó lăn đi, rồi lại đuổi theo.
+    fn play_with_toy(&mut self, dt: f32, to: Vec2, dist: f32) {
+        let c = &self.cfg;
+        let (size, swat_time, accel) = (c.body_height, c.swat_time, c.accel);
+        let leave = self.state_time > c.play_time || dist > c.follow_distance * 1.6;
+        let (Some(mut toy), false) = (self.toy, leave) else {
+            // Hết giờ chơi hoặc con trỏ đi xa: cất đồ chơi, quay lại với người.
+            self.still_time = 0.0;
+            self.enter(State::Idle);
+            self.chase(dt, to, dist);
+            return;
+        };
+        self.still_time += dt;
+        toy.step(dt, size, self.pos.x, size * 2.4);
+        let dx = toy.x - self.pos.x;
+        let reach = size * 0.9;
+        let decay = (-10.0 * dt).exp();
+        if let Some(t) = self.toy_swat {
+            self.vel = self.vel * decay;
+            let next = t + dt;
+            // Chân vả chạm đồ chơi ở gần giữa động tác.
+            let hit = swat_time * 0.45;
+            if t < hit && next >= hit && dx.abs() < reach * 1.5 && toy.height < size {
+                let r = self.next_random();
+                toy.kick(self.facing, size, r);
+            }
+            self.toy_swat = (next < swat_time).then_some(next);
+        } else if dx.abs() > reach {
+            self.face(dx);
+            let speed = ((dx.abs() - reach * 0.8) * 3.0).min(size * 5.0);
+            let desired = Vec2::new(dx.signum() * speed, 0.0);
+            self.vel += (desired - self.vel).clamp_length(accel * dt);
+        } else {
+            self.vel = self.vel * decay;
+            self.face(dx);
+            if toy.height < size * 0.6 {
+                self.toy_swat = Some(0.0);
+            }
+        }
+        self.toy = Some(toy);
+    }
+
+    /// Tiến độ động tác vả 0..1: vả con trỏ hoặc vả đồ chơi.
+    fn swat_progress(&self) -> f32 {
+        let t = if self.state == State::Swat {
+            Some(self.state_time)
+        } else {
+            self.toy_swat
+        };
+        t.map_or(0.0, |t| (t / self.cfg.swat_time).min(1.0))
+    }
+
     fn resting_state(&self) -> State {
         if self.still_time > self.cfg.sit_after {
             State::Sit
@@ -684,6 +761,16 @@ impl Pet {
         let (lo, hi) = self.cfg.idle_action_every;
         self.idle_action_timer = lo + (hi - lo) * self.next_random();
         // Bốc ngẫu nhiên, nhưng không lặp một động tác quá hai lần liền.
+        if let Some(kind) = self.cfg.toy
+            && self.next_random() < 0.3
+        {
+            // Đặt đồ chơi ngay trước mặt rồi chơi.
+            let size = self.cfg.body_height;
+            self.toy = None;
+            self.enter(State::Play);
+            self.toy = Some(Toy::new(kind, self.pos.x + self.facing * size * 1.1));
+            return;
+        }
         let x = self.next_random();
         let mut action = if x < 0.4 {
             0
@@ -792,6 +879,7 @@ impl Pet {
         self.prev_vel = self.vel;
         let forward_accel = (self.accel_smooth.x * self.facing / c.accel).clamp(-1.0, 1.0);
 
+        let swat = self.swat_progress();
         let p = &mut self.pose;
         p.time += dt;
         p.facing = approach(p.facing, self.facing, 16.0, dt);
@@ -822,11 +910,11 @@ impl Pet {
         p.crouch = approach(p.crouch, f32::from(state == State::Crouch), 10.0, dt);
         p.hop = hop;
         p.pet = approach(p.pet, f32::from(state == State::Petted), 8.0, dt);
-        p.swat = if state == State::Swat {
-            (t / c.swat_time).min(1.0)
-        } else {
-            0.0
-        };
+        p.swat = swat;
+        p.toy = self.toy.map(|toy| Toy {
+            x: toy.x - self.pos.x,
+            ..toy
+        });
         p.roll = approach(p.roll, f32::from(state == State::Rolling), 6.0, dt);
         p.dangle = approach(p.dangle, f32::from(state == State::Dragged), 10.0, dt);
         p.dizzy = approach(p.dizzy, f32::from(state == State::Dizzy), 5.0, dt);
@@ -887,6 +975,11 @@ impl Pet {
         };
         let target = match self.state {
             State::Crouch | State::Pounce => Some(toward(to)),
+            // Chơi: nghiêng 3/4 về phía đồ chơi để thấy cả mặt lẫn chân vả.
+            State::Play => Some(match self.toy {
+                Some(toy) if toy.x < self.pos.x => -2.7,
+                _ => -0.45,
+            }),
             // Vả thì nghiêng 3/4 về phía con trỏ, không quay lưng dù con trỏ ở trên đầu.
             State::Swat if to.x.abs() < c.follow_distance * 0.8 => Some(side),
             State::Swat => Some(toward(Vec2::new(to.x, to.y.max(0.0)))),
@@ -976,6 +1069,7 @@ mod tests {
         // Không cho ngủ để thấy đủ các động tác rảnh rỗi.
         let cfg = PetConfig {
             sleep_after: 1_000.0,
+            toy: None,
             ..PetConfig::default()
         };
         let mut pet = Pet::new(cfg, Vec2::ZERO);
@@ -1029,6 +1123,57 @@ mod tests {
         assert!(pet.drain_events().any(|e| e == Event::Startled));
         run(&mut pet, on_body, 1.0);
         assert_ne!(pet.state(), State::Startled);
+    }
+
+    #[test]
+    fn plays_with_a_toy_when_idle_and_puts_it_away() {
+        let cfg = PetConfig {
+            sleep_after: 1_000.0,
+            ..PetConfig::default()
+        };
+        let size = cfg.body_height;
+        let mut pet = Pet::new(cfg, Vec2::ZERO);
+        let cursor = Vec2::new(30.0, -40.0);
+        let mut played = false;
+        let mut moved_toy = false;
+        let mut first_x = None;
+        for _ in 0..(90.0 / DT) as usize {
+            pet.update(DT, Input::at(cursor));
+            match (pet.state(), pet.toy()) {
+                (State::Play, Some(toy)) => {
+                    played = true;
+                    let x0 = *first_x.get_or_insert(toy.x);
+                    moved_toy |= (toy.x - x0).abs() > size;
+                    let off = (toy.x - pet.position().x).abs();
+                    assert!(off <= size * 2.4 + 1.0, "đồ chơi chạy quá xa: {off}");
+                    assert!(pet.pose().toy.is_some());
+                }
+                (State::Play, None) => panic!("đang chơi mà không có đồ chơi"),
+                (_, Some(_)) => panic!("không chơi thì phải cất đồ chơi"),
+                _ => first_x = None,
+            }
+        }
+        assert!(played, "rảnh lâu phải có lúc chơi");
+        assert!(moved_toy, "phải vả cho đồ chơi lăn đi");
+        // Bấm vào nhân vật đang chơi: thôi chơi, cất đồ chơi.
+        let mut pet = Pet::new(
+            PetConfig {
+                sleep_after: 1_000.0,
+                ..PetConfig::default()
+            },
+            Vec2::ZERO,
+        );
+        for _ in 0..(90.0 / DT) as usize {
+            if pet.state() == State::Play {
+                break;
+            }
+            pet.update(DT, Input::at(cursor));
+        }
+        assert_eq!(pet.state(), State::Play);
+        let body = pet.position() + Vec2::new(0.0, -size * 0.6);
+        pet.update(DT, Input::tap(body, Button::Left));
+        assert_ne!(pet.state(), State::Play);
+        assert!(pet.toy().is_none());
     }
 
     #[test]

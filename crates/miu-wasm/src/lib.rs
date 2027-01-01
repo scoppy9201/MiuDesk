@@ -247,7 +247,7 @@ pub extern "C" fn miu_sample_rate() -> u32 {
 
 /// Trạng thái hiện tại: 0 đứng, 1 đi, 2 chạy, 3 ngồi, 4 ngủ, 5 giật mình,
 /// 6 ngáp, 7 liếm chân, 8 phục rình, 9 vồ, 10 được vuốt ve, 11 vả, 12 lăn ngửa,
-/// 13 bị xách, 14 chóng mặt, 15 vươn vai.
+/// 13 bị xách, 14 chóng mặt, 15 vươn vai, 16 chơi đồ chơi.
 #[unsafe(no_mangle)]
 pub extern "C" fn miu_state() -> u32 {
     use miu_core::State::*;
@@ -268,6 +268,7 @@ pub extern "C" fn miu_state() -> u32 {
         Dragged => 13,
         Dizzy => 14,
         Stretch => 15,
+        Play => 16,
     })
     .unwrap_or(0)
 }

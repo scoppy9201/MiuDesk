@@ -10,7 +10,8 @@ use tiny_skia::{
     Point, RadialGradient, Rect, Shader, SpreadMode, Stroke, Transform,
 };
 
-use crate::palette::{Palette, Rgb};
+use crate::appearance::{Accessory, Appearance, Pattern};
+use crate::palette::Rgb;
 
 const OUTLINE: f32 = 2.0;
 
@@ -92,7 +93,8 @@ impl Body {
     }
 }
 
-pub fn draw(pm: &mut Pixmap, pose: &Pose, pal: &Palette, ground: Transform, scale: f32) {
+pub fn draw(pm: &mut Pixmap, pose: &Pose, cat: &Appearance, ground: Transform, scale: f32) {
+    let pal = &cat.palette;
     // Khi nhảy vồ cả thân nhấc lên, bóng vẫn nằm dưới đất.
     let hop = pose.hop;
     let base = ground.pre_translate(0.0, -26.0 * hop);
@@ -115,8 +117,11 @@ pub fn draw(pm: &mut Pixmap, pose: &Pose, pal: &Palette, ground: Transform, scal
         // Phục người: hạ thấp, chúi đầu, ngoáy mông.
         cx: lerp(lerp(-2.0, 0.0, sl), -8.0, sit) + (pose.time * 22.0).sin() * 1.8 * cr,
         cy: lerp(lerp(-34.0, -19.0, sl), -34.0, sit) + bob - 7.0 * st + 9.0 * cr,
-        rx: (lerp(31.0 + 4.0 * run, 30.0, sl.max(sit * 0.6)) + puff) * (1.0 + stretch + 0.12 * hop),
-        ry: (lerp(18.0 + breath * 0.5, 16.5 + breath * 1.1, sl) + puff * 0.7)
+        rx: (0.5 + 0.5 * cat.chubby)
+            * (lerp(31.0 + 4.0 * run, 30.0, sl.max(sit * 0.6)) + puff)
+            * (1.0 + stretch + 0.12 * hop),
+        ry: cat.chubby
+            * (lerp(18.0 + breath * 0.5, 16.5 + breath * 1.1, sl) + puff * 0.7)
             * (1.0 - stretch * 0.6),
         tilt_deg: -42.0 * sit + run * ph.cos() * 6.0 + pose.lean * (1.0 - sit) + 9.0 * cr
             - 10.0 * hop,
@@ -166,6 +171,7 @@ pub fn draw(pm: &mut Pixmap, pose: &Pose, pal: &Palette, ground: Transform, scal
                 p(-48.0, -4.0 + wave * 10.0),
             ];
             let a = mix(a, low[i], cr);
+            let a = p(a.x * cat.tail_length, a.y * cat.tail_length);
             let k = (i + 1) as f32 / 3.0 * (1.0 - sl) * (1.0 - sit);
             pts[i] = p(
                 root.x + a.x + swing * 16.0 * k,
@@ -177,7 +183,7 @@ pub fn draw(pm: &mut Pixmap, pose: &Pose, pal: &Palette, ground: Transform, scal
     let tail_w = 9.5 + puff * 1.5;
     let tail_in_front = sl > 0.5;
     if !tail_in_front {
-        draw_tail(pm, root, &tail_pts, tail_w, pal, base);
+        draw_tail(pm, root, &tail_pts, tail_w, cat, base);
     }
 
     // Chân: trot khi đi, phi nước đại khi chạy.
@@ -256,9 +262,9 @@ pub fn draw(pm: &mut Pixmap, pose: &Pose, pal: &Palette, ground: Transform, scal
             }
         }
         let paw = if near {
-            pal.cream
+            cat.paw_color
         } else {
-            shade(pal.cream, 0.88)
+            shade(cat.paw_color, 0.88)
         };
         blob(
             pm,
@@ -288,10 +294,32 @@ pub fn draw(pm: &mut Pixmap, pose: &Pose, pal: &Palette, ground: Transform, scal
         );
         fill_shader(pm, bp, grad, pal.fur, body_ts, None);
         let mask = mask_of(pm, bp, body_ts);
-        if let Some(belly) = ellipse(body.rx * 0.1, body.ry * 0.8, body.rx * 0.72, body.ry * 0.55) {
+        let belly_k = if cat.pattern == Pattern::Tuxedo {
+            1.35
+        } else {
+            1.0
+        };
+        let (brx, bry) = (body.rx * 0.72 * belly_k, body.ry * 0.55 * belly_k);
+        if let Some(belly) = ellipse(body.rx * 0.1, body.ry * 0.8, brx, bry) {
             fill(pm, &belly, pal.cream, 255, body_ts, mask.as_ref());
         }
-        for i in 0..3 {
+        // Mảng màu tam thể.
+        for patch in &cat.patches {
+            let (px, py) = (patch.x * body.rx, patch.y * body.ry);
+            let (rx, ry) = (patch.size * body.rx * 0.6, patch.size * body.ry * 0.9);
+            if let Some(e) = ellipse(px, py, rx, ry) {
+                fill(pm, &e, patch.color, 255, body_ts, mask.as_ref());
+            }
+        }
+        // Mèo Xiêm: phần hông sau sẫm dần.
+        if cat.pattern == Pattern::Points {
+            let shade_path = ellipse(-body.rx * 0.95, 0.0, body.rx * 0.5, body.ry * 1.3);
+            if let Some(e) = shade_path {
+                fill(pm, &e, cat.tail_color, 90, body_ts, mask.as_ref());
+            }
+        }
+        let stripes = if cat.pattern == Pattern::Tabby { 3 } else { 0 };
+        for i in 0..stripes {
             let x = -body.rx * 0.5 + i as f32 * body.rx * 0.32;
             let mut pb = PathBuilder::new();
             pb.move_to(x, -body.ry - 2.0);
@@ -313,7 +341,7 @@ pub fn draw(pm: &mut Pixmap, pose: &Pose, pal: &Palette, ground: Transform, scal
             line(pm, &h, pal.outline, a, OUTLINE, base);
         }
         if let Some(paw) = ellipse(haunch.x + 13.0, -4.0, 7.0, 4.6) {
-            fill(pm, &paw, pal.cream, a, base, None);
+            fill(pm, &paw, cat.paw_color, a, base, None);
             line(pm, &paw, pal.outline, a, OUTLINE, base);
         }
     }
@@ -322,11 +350,11 @@ pub fn draw(pm: &mut Pixmap, pose: &Pose, pal: &Palette, ground: Transform, scal
     draw_leg(pm, 3);
 
     if tail_in_front {
-        draw_tail(pm, root, &tail_pts, tail_w, pal, base);
+        draw_tail(pm, root, &tail_pts, tail_w, cat, base);
     }
 
     let head_ts = base.pre_translate(head.x, head.y).pre_rotate(head_tilt);
-    draw_head(pm, pose, pal, head_ts);
+    draw_head(pm, pose, cat, head_ts);
 
     // Chữ z bay lên khi ngủ; vẽ không lật để khỏi thành chữ s.
     if sl > 0.7 {
@@ -352,7 +380,15 @@ pub fn draw(pm: &mut Pixmap, pose: &Pose, pal: &Palette, ground: Transform, scal
 
 /// Đuôi thon dần về ngọn, có khoanh vằn.
 #[allow(clippy::needless_range_loop)] // cần chỉ số để lấy pháp tuyến hai bên
-fn draw_tail(pm: &mut Pixmap, root: P, pts: &[P; 3], width: f32, pal: &Palette, base: Transform) {
+fn draw_tail(
+    pm: &mut Pixmap,
+    root: P,
+    pts: &[P; 3],
+    width: f32,
+    cat: &Appearance,
+    base: Transform,
+) {
+    let pal = &cat.palette;
     const N: usize = 20;
     let at = |t: f32| {
         let u = 1.0 - t;
@@ -393,10 +429,15 @@ fn draw_tail(pm: &mut Pixmap, root: P, pts: &[P; 3], width: f32, pal: &Palette, 
     }
     pb.close();
     if let Some(path) = pb.finish() {
-        fill(pm, &path, pal.fur, 255, base, None);
+        fill(pm, &path, cat.tail_color, 255, base, None);
         let mask = mask_of(pm, &path, base);
         // Khoanh vằn trên đuôi.
-        for k in [0.45f32, 0.65, 0.85] {
+        let bands: &[f32] = if cat.pattern == Pattern::Tabby {
+            &[0.45, 0.65, 0.85]
+        } else {
+            &[]
+        };
+        for &k in bands {
             let i = (k * N as f32) as usize;
             let (s, n, h) = (samples[i], normal(i), half(i) + 2.0);
             let mut sb = PathBuilder::new();
@@ -463,15 +504,16 @@ fn shade(c: Rgb, k: f32) -> Rgb {
 }
 
 /// Vẽ đầu mèo quanh gốc toạ độ của `ts`.
-pub fn draw_head(pm: &mut Pixmap, pose: &Pose, pal: &Palette, ts: Transform) {
+pub fn draw_head(pm: &mut Pixmap, pose: &Pose, cat: &Appearance, ts: Transform) {
+    let pal = &cat.palette;
     let st = pose.startle;
     let sl = pose.sleep;
     let twitch = ((pose.time * 0.7).sin().max(0.92) - 0.92) * 40.0;
     let (hrx, hry) = (27.0 + st * 1.5, 23.0 + st * 1.5);
 
     // Tai sau rồi tai trước, vẽ trước để đầu che phần chân tai.
-    for (cx, c) in [(-11.0, pal.fur_shade), (10.0, pal.fur)] {
-        let tip_y = -40.0 - 4.0 * st + 8.0 * sl;
+    for (cx, c) in [(-11.0, shade(cat.ear_color, 0.88)), (10.0, cat.ear_color)] {
+        let tip_y = -14.0 - 26.0 * cat.ear_size - 4.0 * st + 8.0 * sl;
         let tip = p(cx - 1.0 + if cx > 0.0 { twitch } else { 0.0 }, tip_y);
         let ear = |k: f32| {
             let b1 = p(cx - 12.0 * k, -11.0);
@@ -517,7 +559,12 @@ pub fn draw_head(pm: &mut Pixmap, pose: &Pose, pal: &Palette, ts: Transform) {
         fill_shader(pm, hp, grad, pal.fur, ts, None);
         let mask = mask_of(pm, hp, ts);
         // Vằn trán.
-        for (x, len) in [(-6.0, 8.0), (1.0, 10.0), (8.0, 8.0)] {
+        let marks: &[(f32, f32)] = if cat.pattern == Pattern::Tabby {
+            &[(-6.0, 8.0), (1.0, 10.0), (8.0, 8.0)]
+        } else {
+            &[]
+        };
+        for &(x, len) in marks {
             let mut pb = PathBuilder::new();
             pb.move_to(x, -24.0);
             pb.line_to(x + 0.5, -24.0 + len);
@@ -525,8 +572,22 @@ pub fn draw_head(pm: &mut Pixmap, pose: &Pose, pal: &Palette, ts: Transform) {
                 pm.stroke_path(&path, &paint(pal.stripe, 230), &stroke(3.2), ts, Some(mask));
             }
         }
-        if let Some(muzzle) = ellipse(13.0, 10.0, 12.5, 8.5) {
-            fill(pm, &muzzle, pal.cream, 255, ts, mask.as_ref());
+        if let Some(patch) = cat.patches.get(1) {
+            if let Some(e) = ellipse(-12.0, -12.0, 14.0, 12.0) {
+                fill(pm, &e, patch.color, 255, ts, mask.as_ref());
+            }
+        }
+        let muzzle = match cat.pattern {
+            Pattern::Tuxedo => ellipse(11.0, 10.0, 15.0, 11.0),
+            _ => ellipse(13.0, 10.0, 12.5, 8.5),
+        };
+        if cat.pattern == Pattern::Points {
+            // Mặt nạ sẫm quanh mắt và mũi.
+            if let Some(e) = ellipse(13.0, 4.0, 17.0, 14.0) {
+                fill(pm, &e, cat.tail_color, 170, ts, mask.as_ref());
+            }
+        } else if let Some(m) = muzzle {
+            fill(pm, &m, pal.cream, 255, ts, mask.as_ref());
         }
         line(pm, hp, pal.outline, 255, OUTLINE, ts);
     }
@@ -546,7 +607,7 @@ pub fn draw_head(pm: &mut Pixmap, pose: &Pose, pal: &Palette, ts: Transform) {
     );
     for (ex, ey, k) in [(1.0, -2.0, 0.86), (16.0, -1.0, 1.0)] {
         let big = 1.0 + 0.2 * st;
-        let (rx, ry) = (5.4 * k * big, 6.8 * k * big);
+        let (rx, ry) = (5.4 * k * big * cat.eye_size, 6.8 * k * big * cat.eye_size);
         if open < 0.25 {
             let mut pb = PathBuilder::new();
             pb.move_to(ex - rx, ey + 1.0);
@@ -637,5 +698,74 @@ pub fn draw_head(pm: &mut Pixmap, pose: &Pose, pal: &Palette, ts: Transform) {
     }
     if let Some(w) = pb.finish() {
         line(pm, &w, pal.outline, 140, 1.0, ts);
+    }
+
+    draw_accessory(pm, cat, ts);
+}
+
+fn draw_accessory(pm: &mut Pixmap, cat: &Appearance, ts: Transform) {
+    let (pal, c) = (&cat.palette, cat.accessory_color);
+    match cat.accessory {
+        Accessory::None => {}
+        Accessory::Bell | Accessory::Scarf => {
+            let scarf = cat.accessory == Accessory::Scarf;
+            let mut pb = PathBuilder::new();
+            pb.move_to(-17.0, 17.0);
+            pb.quad_to(0.0, 28.0, 19.0, 17.0);
+            if let Some(band) = pb.finish() {
+                limb(pm, &band, if scarf { 7.5 } else { 4.5 }, c, pal.outline, ts);
+            }
+            if scarf {
+                let mut pb = PathBuilder::new();
+                pb.move_to(-8.0, 23.0);
+                pb.line_to(-13.0, 35.0);
+                if let Some(flap) = pb.finish() {
+                    limb(pm, &flap, 7.0, shade(c, 0.88), pal.outline, ts);
+                }
+            } else {
+                blob(
+                    pm,
+                    PathBuilder::from_circle(2.0, 26.0, 4.0),
+                    [246, 196, 70],
+                    pal.outline,
+                    ts,
+                );
+                let mut pb = PathBuilder::new();
+                pb.move_to(0.5, 27.5);
+                pb.line_to(3.5, 27.5);
+                if let Some(slit) = pb.finish() {
+                    line(pm, &slit, pal.outline, 255, 1.2, ts);
+                }
+            }
+        }
+        Accessory::Bow => {
+            let (x, y) = (17.0, -17.0);
+            for dir in [-1.0f32, 1.0] {
+                let mut pb = PathBuilder::new();
+                pb.move_to(x, y);
+                pb.line_to(x + 8.0 * dir, y - 6.0);
+                pb.quad_to(x + 10.0 * dir, y, x + 8.0 * dir, y + 6.0);
+                pb.close();
+                blob(pm, pb.finish(), c, pal.outline, ts);
+            }
+            blob(
+                pm,
+                PathBuilder::from_circle(x, y, 2.8),
+                shade(c, 0.85),
+                pal.outline,
+                ts,
+            );
+        }
+        Accessory::Flower => {
+            let (x, y) = (16.0, -18.0);
+            for i in 0..5 {
+                let a = i as f32 / 5.0 * std::f32::consts::TAU;
+                let petal = PathBuilder::from_circle(x + a.cos() * 3.8, y + a.sin() * 3.8, 3.4);
+                blob(pm, petal, c, pal.outline, ts);
+            }
+            if let Some(center) = PathBuilder::from_circle(x, y, 2.4) {
+                fill(pm, &center, [250, 214, 90], 255, ts, None);
+            }
+        }
     }
 }

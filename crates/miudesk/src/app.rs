@@ -95,8 +95,15 @@ pub fn run() -> Result<(), Box<dyn Error>> {
     let mut guard = Guard::new(last);
     let mut trimmer = crate::trim::Trimmer::new(last);
 
+    if !overlay.register_toggle_hotkey() {
+        eprintln!("Phím tắt Ctrl+Alt+Shift+M đang bị ứng dụng khác dùng.");
+    }
+
     while overlay.pump() {
-        match tray.poll() {
+        let action = tray
+            .poll()
+            .or_else(|| overlay.take_hotkey().then_some(Action::TogglePause));
+        match action {
             Some(Action::Quit) => break,
             Some(Action::OpenSettings) => open_settings(),
             Some(Action::TogglePause) => {

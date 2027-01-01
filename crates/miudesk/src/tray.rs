@@ -3,6 +3,10 @@ use tray_icon::{Icon, TrayIcon, TrayIconBuilder};
 
 use miu_render::Palette;
 
+/// Nhãn mục tạm ẩn, kèm phím tắt toàn hệ thống đăng ký ở `Overlay`.
+const PAUSE: &str = "Tạm ẩn\tCtrl+Alt+Shift+M";
+const RESUME: &str = "Hiện lại\tCtrl+Alt+Shift+M";
+
 pub enum Action {
     OpenSettings,
     TogglePause,
@@ -22,7 +26,7 @@ pub struct Tray {
 impl Tray {
     pub fn new(palette: &Palette) -> Result<Self, Box<dyn std::error::Error>> {
         let settings = MenuItem::new("Cài đặt…", true, None);
-        let pause = MenuItem::new("Tạm ẩn", true, None);
+        let pause = MenuItem::new(PAUSE, true, None);
         let mute = MenuItem::new("Tắt tiếng", true, None);
         let quit = MenuItem::new("Thoát MiuDesk", true, None);
         let menu = Menu::new();
@@ -65,8 +69,7 @@ impl Tray {
     }
 
     pub fn set_paused(&self, paused: bool) {
-        self.pause
-            .set_text(if paused { "Hiện lại" } else { "Tạm ẩn" });
+        self.pause.set_text(if paused { RESUME } else { PAUSE });
     }
 
     pub fn set_muted(&self, muted: bool) {

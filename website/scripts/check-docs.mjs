@@ -17,11 +17,18 @@ function walk(dir) {
 }
 
 for (const dir of readdirSync(docs)) {
+    if (dir === 'media') continue
     if (!groups.includes(dir)) errors.push(`docs/${dir}: nhóm lạ, chỉ dùng ${groups.join(', ')}`)
 }
 
 for (const file of walk(docs)) {
     const rel = relative(root, file).replaceAll('\\', '/')
+    if (rel.startsWith('docs/media/')) {
+        if (!/^docs\/media\/[a-z0-9]+(-[a-z0-9]+)*\.(png|webp|gif|jpg)$/.test(rel)) {
+            errors.push(`${rel}: ảnh phải có tên tiếng Anh, chữ thường, nối bằng gạch ngang`)
+        }
+        continue
+    }
     if (!/^docs\/[a-z]+\/[a-z0-9]+(-[a-z0-9]+)*\.md$/.test(rel)) {
         errors.push(`${rel}: tên tệp phải là tiếng Anh, chữ thường, nối bằng gạch ngang`)
         continue

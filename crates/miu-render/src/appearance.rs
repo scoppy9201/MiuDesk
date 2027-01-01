@@ -67,6 +67,7 @@ impl Species {
     pub fn tune(self, c: &mut miu_core::PetConfig) {
         c.snack_chance = self.snack_chance();
         c.hop_gait = self == Species::Bunny;
+        c.happy_wag = self == Species::Puppy;
     }
 
     /// Tỉ lệ tự lôi cà rốt ra gặm lúc rảnh: thỏ mê cà rốt, loài khác thỉnh thoảng.

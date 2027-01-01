@@ -356,6 +356,23 @@ fn draw_mouth(pm: &mut Pixmap, h: &Head, pose: &Pose, look: &Appearance) {
         }
         return;
     }
+    if pose.pant > 0.05 {
+        // Thở hổn hển: há miệng, lưỡi hồng thè ra, nhấp nhô theo nhịp thở.
+        let open = pose.pant;
+        let roll = up2.x.atan2(-up2.y);
+        let center = mouth - up2 * (1.2 * open * k);
+        if let Some(path) = ellipse(center, 2.2 * k * across, 1.9 * open * k + 0.4, roll) {
+            fill(pm, &path, [120, 50, 60], a);
+            stroke(pm, &path, ink, a, 0.9 * k.sqrt());
+        }
+        let bob = pose.breath.sin() * 0.5 * k;
+        let tip = center - up2 * ((3.4 + bob) * open * k);
+        if let Some(path) = ellipse(tip, 2.2 * k * across.max(0.6), 3.0 * open * k + 0.3, roll) {
+            fill(pm, &path, [240, 120, 140], a);
+            stroke(pm, &path, darken([240, 120, 140], 0.7), a, 0.6 * k.sqrt());
+        }
+        return;
+    }
     if look.species == Species::Bunny && nose.vis > 0.3 {
         // Hai răng cửa bé xíu lấp ló dưới miệng.
         let tooth = 0.75 * k * across;

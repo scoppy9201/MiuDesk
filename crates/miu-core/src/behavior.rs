@@ -49,6 +49,52 @@ impl State {
     }
 }
 
+/// Động tác bảo nhân vật làm ngay, như nút thử trong cửa sổ cài đặt.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Trick {
+    Sit,
+    Sleep,
+    Yawn,
+    Groom,
+    Stretch,
+    Play,
+    Pet,
+    Roll,
+    Startle,
+    Dizzy,
+}
+
+impl Trick {
+    pub const ALL: [Trick; 10] = [
+        Trick::Sit,
+        Trick::Sleep,
+        Trick::Yawn,
+        Trick::Groom,
+        Trick::Stretch,
+        Trick::Play,
+        Trick::Pet,
+        Trick::Roll,
+        Trick::Startle,
+        Trick::Dizzy,
+    ];
+
+    /// Tên hiển thị tiếng Việt.
+    pub fn label(self) -> &'static str {
+        match self {
+            Trick::Sit => "Ngồi",
+            Trick::Sleep => "Ngủ",
+            Trick::Yawn => "Ngáp",
+            Trick::Groom => "Liếm lông",
+            Trick::Stretch => "Vươn vai",
+            Trick::Play => "Chơi",
+            Trick::Pet => "Vuốt ve",
+            Trick::Roll => "Lăn ngửa",
+            Trick::Startle => "Giật mình",
+            Trick::Dizzy => "Chóng mặt",
+        }
+    }
+}
+
 /// Sự kiện phát ra trong một bước cập nhật, dùng để phát âm thanh hay hiệu ứng.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Event {
@@ -407,6 +453,63 @@ impl Pet {
     }
 
     /// Tiến một bước mô phỏng `dt` giây.
+    /// Làm ngay một động tác, bỏ qua lúc đang bị xách.
+    pub fn perform(&mut self, trick: Trick) {
+        if self.state == State::Dragged {
+            return;
+        }
+        self.vel = Vec2::ZERO;
+        self.interest = 0.0;
+        self.grab = None;
+        let rested = self.cfg.sit_after + 0.1;
+        match trick {
+            Trick::Sit => {
+                self.still_time = self.still_time.max(rested);
+                self.enter(State::Sit);
+            }
+            Trick::Sleep => {
+                self.still_time = self.still_time.max(rested);
+                self.quiet_time = self.quiet_time.max(self.cfg.sleep_after + 0.1);
+                self.enter(State::Sleep);
+            }
+            Trick::Yawn => {
+                self.events.push(Event::Yawned);
+                self.restart(State::Yawn);
+            }
+            Trick::Groom => self.restart(State::Groom),
+            Trick::Stretch => self.restart(State::Stretch),
+            Trick::Play => self.start_play(self.cfg.toy.unwrap_or(ToyKind::Yarn)),
+            Trick::Pet => self.pet(),
+            Trick::Roll => {
+                self.roll_timer = self.cfg.roll_time;
+                self.events.push(Event::Rolled);
+                self.enter(State::Rolling);
+            }
+            Trick::Startle => self.startle(),
+            Trick::Dizzy => {
+                self.events.push(Event::Dizzy);
+                self.restart(State::Dizzy);
+            }
+        }
+    }
+
+    /// Vào trạng thái, làm lại từ đầu nếu đang ở sẵn trong đó.
+    fn restart(&mut self, state: State) {
+        self.enter(state);
+        self.state_time = 0.0;
+    }
+
+    /// Đặt đồ chơi ngay trước mặt rồi chơi.
+    fn start_play(&mut self, kind: ToyKind) {
+        self.since_play = 0;
+        let size = self.cfg.body_height;
+        self.toy = None;
+        self.toy_swat = None;
+        self.enter(State::Play);
+        self.state_time = 0.0;
+        self.toy = Some(Toy::new(kind, self.pos.x + self.facing * size * 1.1));
+    }
+
     pub fn update(&mut self, dt: f32, input: Input) {
         let dt = dt.clamp(0.0, 0.1);
         let moved = (input.cursor - self.last_cursor).length();
@@ -787,12 +890,7 @@ impl Pet {
         if let Some(kind) = self.cfg.toy
             && play
         {
-            self.since_play = 0;
-            // Đặt đồ chơi ngay trước mặt rồi chơi.
-            let size = self.cfg.body_height;
-            self.toy = None;
-            self.enter(State::Play);
-            self.toy = Some(Toy::new(kind, self.pos.x + self.facing * size * 1.1));
+            self.start_play(kind);
             return;
         }
         self.since_play = self.since_play.saturating_add(1);
@@ -1390,6 +1488,49 @@ mod tests {
         run(&mut pet, cursor, 0.5);
         pet.drain_events().for_each(drop);
         pet
+    }
+
+    #[test]
+    fn every_trick_starts_its_state_and_settles_back() {
+        let cursor = Vec2::new(0.0, 0.0);
+        for trick in Trick::ALL {
+            let mut pet = settled(cursor);
+            pet.perform(trick);
+            let want = match trick {
+                Trick::Sit => State::Sit,
+                Trick::Sleep => State::Sleep,
+                Trick::Yawn => State::Yawn,
+                Trick::Groom => State::Groom,
+                Trick::Stretch => State::Stretch,
+                Trick::Play => State::Play,
+                Trick::Pet => State::Petted,
+                Trick::Roll => State::Rolling,
+                Trick::Startle => State::Startled,
+                Trick::Dizzy => State::Dizzy,
+            };
+            assert_eq!(pet.state(), want, "{trick:?}");
+            pet.update(DT, Input::at(cursor));
+            assert_eq!(pet.state(), want, "{trick:?} bỏ dở ngay khung sau");
+            assert!(!trick.label().is_empty());
+            // Ngồi và ngủ là trạng thái nghỉ, giữ tới khi người dùng động vào.
+            if !matches!(trick, Trick::Sit | Trick::Sleep) {
+                run(&mut pet, cursor, 12.0);
+                assert_ne!(pet.state(), want, "{trick:?} không tự kết thúc");
+            }
+        }
+    }
+
+    #[test]
+    fn play_trick_brings_out_a_toy_even_when_toys_are_off() {
+        let mut pet = Pet::new(
+            PetConfig {
+                toy: None,
+                ..PetConfig::default()
+            },
+            Vec2::ZERO,
+        );
+        pet.perform(Trick::Play);
+        assert_eq!(pet.toy().map(|t| t.kind), Some(ToyKind::Yarn));
     }
 
     const ON_BODY: Vec2 = Vec2::new(0.0, -45.0);

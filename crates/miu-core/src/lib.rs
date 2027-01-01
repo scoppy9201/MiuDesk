@@ -11,7 +11,7 @@ pub mod rig;
 pub mod spring;
 pub mod toy;
 
-pub use behavior::{Button, Event, Input, Pet, PetConfig, State};
+pub use behavior::{Button, Event, Input, Pet, PetConfig, State, Trick};
 pub use math::Vec2;
 pub use math3::{Camera, Vec3};
 pub use pose::Pose;

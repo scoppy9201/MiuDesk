@@ -3,7 +3,7 @@ import { REPO } from '../data/content'
 defineProps<{ docs: boolean }>()
 const base = import.meta.env.BASE_URL
 const links = [
-    { label: 'Cả đàn mèo', href: '#gallery' },
+    { label: 'Nhân vật', href: '#gallery' },
     { label: 'Hành vi', href: '#features' },
     { label: 'Cài đặt', href: '#settings' },
     { label: 'Tải về', href: '#download' },

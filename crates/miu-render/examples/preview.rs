@@ -57,6 +57,42 @@ fn main() {
                 ..Pose::default()
             },
         ),
+        (
+            "a-ngap",
+            Pose {
+                sit: 1.0,
+                yawn: 1.0,
+                blink: 1.0,
+                ..Pose::default()
+            },
+        ),
+        (
+            "b-liem-chan",
+            Pose {
+                sit: 1.0,
+                groom: 1.0,
+                blink: 0.9,
+                time: 0.2,
+                ..Pose::default()
+            },
+        ),
+        (
+            "c-phuc",
+            Pose {
+                crouch: 1.0,
+                tail_phase: 1.0,
+                ..Pose::default()
+            },
+        ),
+        (
+            "d-vo",
+            Pose {
+                hop: 1.0,
+                gait: 0.6,
+                gait_phase: 1.0,
+                ..Pose::default()
+            },
+        ),
     ];
     for (name, pose) in poses {
         r.render(&pose)

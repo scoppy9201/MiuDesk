@@ -7,6 +7,6 @@ pub mod behavior;
 pub mod math;
 pub mod pose;
 
-pub use behavior::{Input, Pet, PetConfig, State};
+pub use behavior::{Event, Input, Pet, PetConfig, State};
 pub use math::Vec2;
 pub use pose::Pose;

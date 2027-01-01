@@ -137,6 +137,25 @@ mod tests {
                 facing: -1.0,
                 ..Pose::default()
             },
+            Pose {
+                sit: 1.0,
+                yawn: 1.0,
+                blink: 1.0,
+                ..Pose::default()
+            },
+            Pose {
+                sit: 1.0,
+                groom: 1.0,
+                ..Pose::default()
+            },
+            Pose {
+                crouch: 1.0,
+                ..Pose::default()
+            },
+            Pose {
+                hop: 1.0,
+                ..Pose::default()
+            },
         ];
         for pose in poses {
             let n = opaque_pixels(r.render(&pose));

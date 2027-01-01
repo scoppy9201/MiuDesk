@@ -12,6 +12,30 @@ pub enum State {
     Sit,
     Sleep,
     Startled,
+    /// Ngáp dài khi rảnh.
+    Yawn,
+    /// Liếm chân rửa mặt.
+    Groom,
+    /// Phục người, ngoáy mông trước khi vồ.
+    Crouch,
+    /// Đang nhảy vồ con trỏ.
+    Pounce,
+}
+
+impl State {
+    /// Các trạng thái "nghỉ": mèo không đuổi theo, có thể chuyển sang hành động rảnh rỗi.
+    fn is_resting(self) -> bool {
+        matches!(self, State::Idle | State::Sit | State::Yawn | State::Groom)
+    }
+}
+
+/// Sự kiện phát ra trong một bước cập nhật, dùng để phát âm thanh hay hiệu ứng.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Event {
+    Startled,
+    Woke,
+    Yawned,
+    Pounced,
 }
 
 /// Thông số hành vi. Khoảng cách tính bằng pixel màn hình, thời gian bằng giây.
@@ -37,6 +61,14 @@ pub struct PetConfig {
     pub startle_time: f32,
     /// Con trỏ phải di chuyển tổng quãng này mới đánh thức được.
     pub wake_distance: f32,
+    /// Khoảng nghỉ giữa hai hành động rảnh rỗi (ngáp, liếm chân), giây.
+    pub idle_action_every: (f32, f32),
+    pub yawn_time: f32,
+    pub groom_time: f32,
+    /// Thời gian con trỏ lắc lư gần mèo để mèo nổi hứng vồ.
+    pub pounce_interest: f32,
+    pub crouch_time: f32,
+    pub pounce_time: f32,
 }
 
 impl Default for PetConfig {
@@ -55,6 +87,12 @@ impl Default for PetConfig {
             startle_radius: 60.0,
             startle_time: 0.8,
             wake_distance: 150.0,
+            idle_action_every: (4.0, 9.0),
+            yawn_time: 1.8,
+            groom_time: 2.8,
+            pounce_interest: 0.7,
+            crouch_time: 0.75,
+            pounce_time: 0.38,
         }
     }
 }
@@ -100,12 +138,18 @@ pub struct Pet {
     still_time: f32,
     wake_accum: f32,
     last_cursor: Vec2,
+    idle_action_timer: f32,
+    last_actions: [bool; 2],
+    interest: f32,
+    pounce_from: Vec2,
+    pounce_to: Vec2,
     blink_timer: f32,
     blink_t: Option<f32>,
     rng: u64,
     prev_vel: Vec2,
     accel_smooth: Vec2,
     tail_swing_v: f32,
+    events: Vec<Event>,
     pose: Pose,
 }
 
@@ -113,6 +157,7 @@ const BLINK_DURATION: f32 = 0.16;
 
 impl Pet {
     pub fn new(cfg: PetConfig, pos: Vec2) -> Self {
+        let first_action = cfg.idle_action_every.0;
         Self {
             cfg,
             pos,
@@ -123,12 +168,18 @@ impl Pet {
             still_time: 0.0,
             wake_accum: 0.0,
             last_cursor: pos,
+            idle_action_timer: first_action,
+            last_actions: [true, false],
+            interest: 0.0,
+            pounce_from: pos,
+            pounce_to: pos,
             blink_timer: 2.0,
             blink_t: None,
             rng: 0x9E37_79B9_7F4A_7C15,
             prev_vel: Vec2::ZERO,
             accel_smooth: Vec2::ZERO,
             tail_swing_v: 0.0,
+            events: Vec::new(),
             pose: Pose::default(),
         }
     }
@@ -153,6 +204,16 @@ impl Pet {
         &self.cfg
     }
 
+    /// Mèo đang gừ gừ (khi ngủ).
+    pub fn is_purring(&self) -> bool {
+        self.state == State::Sleep && self.pose.sleep > 0.6
+    }
+
+    /// Lấy và xoá các sự kiện phát sinh từ lần gọi trước.
+    pub fn drain_events(&mut self) -> std::vec::Drain<'_, Event> {
+        self.events.drain(..)
+    }
+
     /// Tiến một bước mô phỏng `dt` giây.
     pub fn update(&mut self, dt: f32, input: Input) {
         let dt = dt.clamp(0.0, 0.1);
@@ -170,9 +231,10 @@ impl Pet {
                 self.vel = Vec2::ZERO;
                 self.wake_accum += moved;
                 if near_click {
-                    self.enter(State::Startled);
+                    self.startle();
                 } else if self.wake_accum > self.cfg.wake_distance {
                     self.still_time = 0.0;
+                    self.events.push(Event::Woke);
                     self.enter(State::Idle);
                 }
             }
@@ -183,14 +245,71 @@ impl Pet {
                     self.enter(State::Idle);
                 }
             }
-            _ if near_click => {
-                self.vel = Vec2::ZERO;
-                self.enter(State::Startled);
+            State::Crouch => {
+                self.vel = self.vel * (-12.0 * dt).exp();
+                self.face(to.x);
+                if near_click {
+                    self.startle();
+                } else if dist > self.cfg.follow_distance * 2.5 {
+                    self.chase(dt, to, dist);
+                } else if self.state_time >= self.cfg.crouch_time {
+                    // Vồ tới ngay trước con trỏ, không đè lên nó.
+                    let reach = (dist - self.cfg.follow_distance * 0.3).max(0.0);
+                    self.pounce_from = self.pos;
+                    self.pounce_to = self.pos + to * (reach / dist.max(1.0));
+                    self.events.push(Event::Pounced);
+                    self.enter(State::Pounce);
+                }
             }
-            _ => self.chase(dt, to, dist),
+            State::Pounce => {
+                let t = (self.state_time / self.cfg.pounce_time).min(1.0);
+                let eased = 1.0 - (1.0 - t) * (1.0 - t);
+                let next = self.pounce_from + (self.pounce_to - self.pounce_from) * eased;
+                self.vel = if dt > 0.0 {
+                    (next - self.pos) * (1.0 / dt)
+                } else {
+                    Vec2::ZERO
+                };
+                self.pos = next;
+                if t >= 1.0 {
+                    self.vel = Vec2::ZERO;
+                    self.interest = 0.0;
+                    self.still_time = 0.0;
+                    self.enter(State::Idle);
+                }
+            }
+            _ if near_click => self.startle(),
+            State::Yawn | State::Groom => {
+                self.vel = self.vel * (-10.0 * dt).exp();
+                let length = if self.state == State::Yawn {
+                    self.cfg.yawn_time
+                } else {
+                    self.cfg.groom_time
+                };
+                self.still_time += dt;
+                if dist > self.cfg.follow_distance * 1.6 {
+                    self.chase(dt, to, dist);
+                } else if self.still_time > self.cfg.sleep_after {
+                    self.enter(State::Sleep);
+                } else if self.state_time >= length {
+                    let rest = self.resting_state();
+                    self.enter(rest);
+                } else {
+                    self.watch_for_play(dt, moved, dist);
+                }
+            }
+            _ => {
+                self.chase(dt, to, dist);
+                if self.state.is_resting() {
+                    self.watch_for_play(dt, moved, dist);
+                    self.maybe_idle_action(dt);
+                }
+            }
         }
 
-        self.pos += self.vel * dt;
+        if self.state != State::Pounce {
+            self.pos += self.vel * dt;
+        }
         self.update_pose(dt, to, dist);
     }
 
@@ -199,6 +318,65 @@ impl Pet {
             self.state = state;
             self.state_time = 0.0;
             self.wake_accum = 0.0;
+        }
+    }
+
+    fn startle(&mut self) {
+        self.vel = Vec2::ZERO;
+        self.interest = 0.0;
+        self.events.push(Event::Startled);
+        self.enter(State::Startled);
+    }
+
+    fn face(&mut self, dx: f32) {
+        if dx.abs() > 1.0 {
+            self.facing = dx.signum();
+        }
+    }
+
+    fn resting_state(&self) -> State {
+        if self.still_time > self.cfg.sit_after {
+            State::Sit
+        } else {
+            State::Idle
+        }
+    }
+
+    /// Con trỏ lắc lư ngay cạnh mèo đủ lâu thì mèo phục xuống chuẩn bị vồ.
+    fn watch_for_play(&mut self, dt: f32, moved: f32, dist: f32) {
+        let c = &self.cfg;
+        let speed = if dt > 0.0 { moved / dt } else { 0.0 };
+        let near = dist < c.follow_distance * 1.4;
+        let jiggling = speed > c.still_speed * 3.0 && speed < c.max_speed * 2.0;
+        if near && jiggling {
+            self.interest += dt;
+        } else {
+            self.interest = (self.interest - dt * 0.5).max(0.0);
+        }
+        if self.interest >= c.pounce_interest {
+            self.interest = 0.0;
+            self.enter(State::Crouch);
+        }
+    }
+
+    fn maybe_idle_action(&mut self, dt: f32) {
+        self.idle_action_timer -= dt;
+        if self.idle_action_timer > 0.0 || self.still_time < 1.5 {
+            return;
+        }
+        let (lo, hi) = self.cfg.idle_action_every;
+        self.idle_action_timer = lo + (hi - lo) * self.next_random();
+        // Bốc ngẫu nhiên, nhưng không lặp một động tác quá hai lần liền.
+        let mut yawn = self.next_random() < 0.45;
+        if self.last_actions == [yawn, yawn] {
+            yawn = !yawn;
+        }
+        self.last_actions = [self.last_actions[1], yawn];
+        if yawn {
+            self.events.push(Event::Yawned);
+            self.enter(State::Yawn);
+        } else {
+            self.enter(State::Groom);
         }
     }
 
@@ -235,7 +413,10 @@ impl Pet {
             } else {
                 State::Idle
             };
-            self.enter(idle);
+            // Đang ngáp hay liếm chân thì để hết động tác rồi mới đổi.
+            if !matches!(self.state, State::Yawn | State::Groom) || idle == State::Sleep {
+                self.enter(idle);
+            }
         } else {
             self.still_time = 0.0;
             self.enter(next);
@@ -251,12 +432,28 @@ impl Pet {
     }
 
     fn update_pose(&mut self, dt: f32, to: Vec2, dist: f32) {
-        let speed = self.vel.length();
+        let speed = if self.state == State::Pounce {
+            0.0
+        } else {
+            self.vel.length()
+        };
         let c = &self.cfg;
         let (run_speed, stride) = (c.run_speed, c.stride);
         let walk_full = c.still_speed * 6.0;
         let state = self.state;
-        let startle_on = state == State::Startled && self.state_time < c.startle_time * 0.7;
+        let t = self.state_time;
+        let startle_on = state == State::Startled && t < c.startle_time * 0.7;
+        // Ngáp: há dần, giữ, rồi khép lại.
+        let yawn_target = if state == State::Yawn {
+            (PI * (t / c.yawn_time).min(1.0)).sin().powf(0.6)
+        } else {
+            0.0
+        };
+        let hop = if state == State::Pounce {
+            (PI * (t / c.pounce_time).min(1.0)).sin()
+        } else {
+            0.0
+        };
 
         // Gia tốc làm mượt, dùng cho nghiêng thân và lò xo đuôi.
         if dt > 0.0 {
@@ -280,14 +477,20 @@ impl Pet {
         p.gait = approach(p.gait, (speed / walk_full).clamp(0.0, 1.0), 10.0, dt);
         let run_target = ((speed - run_speed * 0.8) / (run_speed * 0.6)).clamp(0.0, 1.0);
         p.run = approach(p.run, run_target, 6.0, dt);
-        p.sit = approach(p.sit, f32::from(state == State::Sit), 5.0, dt);
+        let sitting = state == State::Sit || (state == State::Groom && p.sit > 0.5);
+        p.sit = approach(p.sit, f32::from(sitting), 5.0, dt);
         p.sleep = approach(p.sleep, f32::from(state == State::Sleep), 2.5, dt);
         p.startle = approach(p.startle, f32::from(startle_on), 18.0, dt);
-        p.tail_phase += dt * (1.8 + 4.0 * p.gait + 4.0 * p.startle) * (1.0 - 0.8 * p.sleep);
+        p.yawn = approach(p.yawn, yawn_target, 12.0, dt);
+        p.groom = approach(p.groom, f32::from(state == State::Groom), 6.0, dt);
+        p.crouch = approach(p.crouch, f32::from(state == State::Crouch), 10.0, dt);
+        p.hop = hop;
+        p.tail_phase +=
+            dt * (1.8 + 4.0 * p.gait + 4.0 * p.startle + 6.0 * p.crouch) * (1.0 - 0.8 * p.sleep);
         p.tail_phase %= TAU * 8.0;
         p.breath = (p.breath + dt * (2.4 - 1.1 * p.sleep)) % TAU;
 
-        let look_target = if state == State::Sleep {
+        let look_target = if matches!(state, State::Sleep | State::Groom | State::Yawn) {
             Vec2::ZERO
         } else {
             to * (1.0 / (dist + walk_full * 4.0))
@@ -311,7 +514,9 @@ impl Pet {
                 }
             }
         }
-        self.pose.blink = blink.max(self.pose.sleep);
+        let p = &mut self.pose;
+        let squint = (p.yawn * 1.3).min(1.0).max(p.groom * 0.9);
+        p.blink = blink.max(p.sleep).max(squint);
     }
 }
 
@@ -342,6 +547,24 @@ mod tests {
                 clicked: true,
             },
         );
+    }
+
+    /// Chạy và ghi lại mọi trạng thái đã đi qua.
+    fn states_seen(pet: &mut Pet, cursor: impl Fn(f32) -> Vec2, seconds: f32) -> Vec<State> {
+        let mut seen = Vec::new();
+        for i in 0..(seconds / DT) as usize {
+            pet.update(
+                DT,
+                Input {
+                    cursor: cursor(i as f32 * DT),
+                    clicked: false,
+                },
+            );
+            if seen.last() != Some(&pet.state()) {
+                seen.push(pet.state());
+            }
+        }
+        seen
     }
 
     #[test]
@@ -377,6 +600,44 @@ mod tests {
         assert_eq!(pet.state(), State::Sleep);
         run(&mut pet, cursor, 3.0);
         assert!(pet.pose().sleep > 0.9 && pet.pose().blink > 0.9);
+        assert!(pet.is_purring());
+    }
+
+    #[test]
+    fn yawns_and_grooms_while_resting() {
+        let mut pet = Pet::new(PetConfig::default(), Vec2::ZERO);
+        let seen = states_seen(&mut pet, |_| Vec2::new(30.0, -40.0), 24.0);
+        assert!(seen.contains(&State::Yawn), "{seen:?}");
+        assert!(seen.contains(&State::Groom), "{seen:?}");
+        assert!(
+            !seen.contains(&State::Walk),
+            "không được tự đi lung tung: {seen:?}"
+        );
+        let events: Vec<_> = pet.drain_events().collect();
+        assert!(events.contains(&Event::Yawned));
+        assert_eq!(
+            pet.drain_events().count(),
+            0,
+            "sự kiện chỉ lấy được một lần"
+        );
+    }
+
+    #[test]
+    fn jiggling_the_cursor_nearby_makes_it_pounce() {
+        let mut pet = Pet::new(PetConfig::default(), Vec2::ZERO);
+        let rest = Vec2::new(60.0, -20.0);
+        run(&mut pet, rest, 1.0);
+        let jiggle = |t: f32| rest + Vec2::new((t * 25.0).sin() * 12.0, (t * 31.0).cos() * 8.0);
+        let before = (rest - pet.position()).length();
+        let seen = states_seen(&mut pet, jiggle, 2.5);
+        assert!(seen.contains(&State::Crouch), "{seen:?}");
+        assert!(seen.contains(&State::Pounce), "{seen:?}");
+        assert!(pet.drain_events().any(|e| e == Event::Pounced));
+        let after = (rest - pet.position()).length();
+        assert!(
+            after < before,
+            "vồ phải tiến lại gần con trỏ: {before} → {after}"
+        );
     }
 
     #[test]
@@ -391,6 +652,7 @@ mod tests {
         run(&mut pet, on_body, 0.2);
         click(&mut pet, on_body);
         assert_eq!(pet.state(), State::Startled);
+        assert!(pet.drain_events().any(|e| e == Event::Startled));
         run(&mut pet, on_body, 1.0);
         assert_ne!(pet.state(), State::Startled);
     }
@@ -408,8 +670,10 @@ mod tests {
             State::Sleep,
             "một cử động nhỏ chưa đủ đánh thức"
         );
+        pet.drain_events().for_each(drop);
         run(&mut pet, here + Vec2::new(300.0, 0.0), 0.1);
         assert_ne!(pet.state(), State::Sleep);
+        assert!(pet.drain_events().any(|e| e == Event::Woke));
     }
 
     #[test]
@@ -422,19 +686,30 @@ mod tests {
     #[test]
     fn pose_values_stay_in_range() {
         let mut pet = Pet::new(PetConfig::default(), Vec2::ZERO);
-        for i in 0..3000 {
+        for i in 0..6000 {
             let t = i as f32 * DT;
-            let cursor = Vec2::new((t * 0.7).sin() * 900.0, (t * 1.3).cos() * 300.0);
+            // Xen kẽ chạy xa, lắc lư gần và đứng yên để đi qua mọi trạng thái.
+            let cursor = match (i / 600) % 3 {
+                0 => Vec2::new((t * 0.7).sin() * 900.0, (t * 1.3).cos() * 300.0),
+                1 => pet.position() + Vec2::new(50.0 + (t * 25.0).sin() * 12.0, -20.0),
+                _ => pet.position() + Vec2::new(40.0, -30.0),
+            };
             pet.update(
                 DT,
                 Input {
                     cursor,
-                    clicked: i % 400 == 0,
+                    clicked: i % 700 == 0,
                 },
             );
             let p = pet.pose();
-            for v in [p.gait, p.run, p.sit, p.sleep, p.startle, p.blink] {
-                assert!((0.0..=1.0).contains(&v), "ra ngoài 0..1: {v}");
+            for v in [
+                p.gait, p.run, p.sit, p.sleep, p.startle, p.blink, p.yawn, p.groom, p.crouch, p.hop,
+            ] {
+                assert!(
+                    (0.0..=1.0).contains(&v),
+                    "ra ngoài 0..1: {v} ở {:?}",
+                    pet.state()
+                );
             }
             assert!(p.look.length() <= 1.0);
             assert!(pet.position().x.is_finite());

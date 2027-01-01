@@ -21,6 +21,7 @@ export const stateLabels = [
     'Đang chơi đồ chơi',
     'Gặm cà rốt rộp rộp',
     'Chạy vòng vòng quanh bạn',
+    'Nhảy cẫng vì vui quá!',
 ]
 
 export const toys = [

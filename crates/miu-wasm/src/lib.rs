@@ -302,6 +302,7 @@ pub extern "C" fn miu_state() -> u32 {
         Play => 16,
         Eat => 17,
         Zoom => 18,
+        Binky => 19,
     })
     .unwrap_or(0)
 }

@@ -2,6 +2,9 @@
 
 ## Chưa phát hành
 
+- Thỏ vui thì nhảy cẫng: bật cao, vặn người giữa không trung, đá hai chân sau (sau khi được vuốt ve và thỉnh thoảng lúc rảnh). Có nút "Nhảy cẫng" trong danh sách động tác.
+- Thỏ giật mình thì dậm chân sau "thịch" rồi mới kêu "chít".
+
 - Tiếng gặm cà rốt rộp rộp theo từng miếng cắn, trong app và trên trang web.
 
 - Thỏ đi bằng cách nhảy cóc: hai chân sau cùng đạp, cả người bật lên thành vòng cung mỗi nhịp.

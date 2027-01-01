@@ -320,11 +320,11 @@ fn toy_icons(dir: &str) {
 }
 
 /// Thỏ và mèo gặm cà rốt: hàng trên nhìn nghiêng, hàng dưới quay mặt ra.
-/// Thỏ đi và chạy bằng cách nhảy cóc: hàng trên đi chậm, hàng dưới chạy.
+/// Thỏ nhảy cóc: hàng trên đi chậm, hàng giữa chạy, hàng dưới nhảy cẫng.
 fn hop(dir: &str, r: &mut CatRenderer) {
     let shots: Vec<f32> = (0..8).map(|i| 1.2 + i as f32 * 0.05).collect();
     let (cw, ch) = r.size();
-    let speeds = [120.0, 700.0];
+    let speeds = [120.0, 700.0, 0.0];
     let mut sheet =
         Pixmap::new(cw * shots.len() as u32, ch * speeds.len() as u32).expect("kích thước ảnh");
     sheet.fill(Color::from_rgba8(251, 245, 236, 255));
@@ -334,6 +334,28 @@ fn hop(dir: &str, r: &mut CatRenderer) {
     r.set_appearance(look);
     for (row, speed) in speeds.into_iter().enumerate() {
         let mut pet = Pet::new(cfg.clone(), Vec2::ZERO);
+        if speed == 0.0 {
+            // Đứng yên rồi nhảy cẫng: các khung rải đều qua cú nhảy.
+            for _ in 0..144 {
+                pet.update(1.0 / 120.0, Input::at(Vec2::new(60.0, 0.0)));
+            }
+            pet.perform(Trick::Binky);
+            for (col, _) in shots.iter().enumerate() {
+                let pm = r.render_rig(pet.rig().skeleton(), pet.pose(), 0.0, 0.0);
+                sheet.draw_pixmap(
+                    (cw * col as u32) as i32,
+                    (ch * row as u32) as i32,
+                    pm.as_ref(),
+                    &PixmapPaint::default(),
+                    Transform::identity(),
+                    None,
+                );
+                for _ in 0..12 {
+                    pet.update(1.0 / 120.0, Input::at(Vec2::new(60.0, 0.0)));
+                }
+            }
+            continue;
+        }
         let mut t = 0.0;
         for (col, &at) in shots.iter().enumerate() {
             while t < at {

@@ -5,8 +5,13 @@
 
 pub mod behavior;
 pub mod math;
+pub mod math3;
 pub mod pose;
+pub mod rig;
+pub mod spring;
 
 pub use behavior::{Event, Input, Pet, PetConfig, State};
 pub use math::Vec2;
+pub use math3::{Camera, Vec3};
 pub use pose::Pose;
+pub use rig::{Rig, Skeleton};

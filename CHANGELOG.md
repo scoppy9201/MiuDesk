@@ -2,11 +2,13 @@
 
 ## Chưa phát hành
 
+- Bộ xương 3D cho mèo (`miu-core::rig`): khớp có lò xo riêng nên đầu, tai, đuôi trễ nhịp rồi nảy về; dáng bước đi và phi; co giãn khi đổi động tác; thở, giật tai ngẫu nhiên, đuôi vẫy thành sóng. Mèo quay mặt như bị dắt dây, quay qua phía trước khi đổi chiều và nhìn người xem khi đứng yên. Bộ vẽ hiện tại chưa dùng bộ xương; đợt sau sẽ thay.
+
 - Cửa sổ cài đặt tiếng Việt (egui, mở từ khay hoặc `miudesk --settings`): tên mèo có xem trước, kích thước, tốc độ, âm lượng, tắt tiếng, chạy cùng Windows, đặt lại mặc định.
 - Cấu hình lưu ở `%APPDATA%\MiuDesk\config.json` (`miu-config`); app mèo áp dụng ngay khi tệp đổi, không cần khởi động lại.
 
 - Mỗi tên một chú mèo (`Appearance::from_name`): 7 màu lông, 5 kiểu lông (mướp, trơn, tuxedo, tam thể, Xiêm), 5 màu mắt, dáng người, cỡ tai, mắt, đuôi và phụ kiện (chuông, nơ, hoa, khăn). Cùng tên luôn ra cùng một con.
-- App desktop: chọn mèo bằng `miudesk --ten <tên>` (tạm thời, trước khi có cửa sổ cài đặt).
+- App desktop: chọn mèo bằng `miudesk --name <tên>` (tạm thời, trước khi có cửa sổ cài đặt).
 - Website: ô đặt tên cho mèo, nút ngẫu nhiên, mô tả tiếng Việt và liên kết chia sẻ `?name=...`.
 
 - Hành vi mới: ngáp, liếm chân rửa mặt khi rảnh; rê chuột lắc lư sát mèo thì mèo phục xuống, ngoáy mông rồi vồ.

@@ -17,6 +17,7 @@ order: 3
 | Chạy app | `cargo run -p miudesk` |
 | Chạy cửa sổ cài đặt | `cargo run -p miudesk -- --settings` |
 | Xuất ảnh các tư thế | `cargo run -p miu-render --example preview -- preview` |
+| Xem bộ xương 3D chuyển động | `cargo run -p miu-render --example rig -- preview` |
 | Xuất tiếng mèo ra WAV | `cargo run -p miu-audio --example export_wav -- preview` |
 | Build mèo WebAssembly | `bash scripts/build-wasm.sh` |
 | Chạy website | `cd website && npm install && npm run dev` |

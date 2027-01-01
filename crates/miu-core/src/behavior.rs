@@ -103,6 +103,9 @@ pub struct Pet {
     blink_timer: f32,
     blink_t: Option<f32>,
     rng: u64,
+    prev_vel: Vec2,
+    accel_smooth: Vec2,
+    tail_swing_v: f32,
     pose: Pose,
 }
 
@@ -123,6 +126,9 @@ impl Pet {
             blink_timer: 2.0,
             blink_t: None,
             rng: 0x9E37_79B9_7F4A_7C15,
+            prev_vel: Vec2::ZERO,
+            accel_smooth: Vec2::ZERO,
+            tail_swing_v: 0.0,
             pose: Pose::default(),
         }
     }
@@ -252,9 +258,24 @@ impl Pet {
         let state = self.state;
         let startle_on = state == State::Startled && self.state_time < c.startle_time * 0.7;
 
+        // Gia tốc làm mượt, dùng cho nghiêng thân và lò xo đuôi.
+        if dt > 0.0 {
+            let a = (self.vel - self.prev_vel) * (1.0 / dt);
+            self.accel_smooth.x = approach(self.accel_smooth.x, a.x, 10.0, dt);
+            self.accel_smooth.y = approach(self.accel_smooth.y, a.y, 10.0, dt);
+        }
+        self.prev_vel = self.vel;
+        let forward_accel = (self.accel_smooth.x * self.facing / c.accel).clamp(-1.0, 1.0);
+
         let p = &mut self.pose;
         p.time += dt;
-        p.facing = approach(p.facing, self.facing, 14.0, dt);
+        p.facing = approach(p.facing, self.facing, 16.0, dt);
+        p.lean = approach(p.lean, forward_accel * 7.0, 8.0, dt);
+        // Lò xo tắt dần: đuôi bị hất ngược khi tăng tốc rồi đung đưa về chỗ cũ.
+        let target = -forward_accel;
+        let force = (target - p.tail_swing) * 70.0 - self.tail_swing_v * 7.0;
+        self.tail_swing_v += force * dt;
+        p.tail_swing = (p.tail_swing + self.tail_swing_v * dt).clamp(-1.0, 1.0);
         p.gait_phase = (p.gait_phase + speed * dt / stride * TAU) % TAU;
         p.gait = approach(p.gait, (speed / walk_full).clamp(0.0, 1.0), 10.0, dt);
         let run_target = ((speed - run_speed * 0.8) / (run_speed * 0.6)).clamp(0.0, 1.0);

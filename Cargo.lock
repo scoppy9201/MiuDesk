@@ -654,6 +654,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "miu-wasm"
+version = "0.1.0"
+dependencies = [
+ "miu-core",
+ "miu-render",
+]
+
+[[package]]
 name = "miudesk"
 version = "0.1.0"
 dependencies = [

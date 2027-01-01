@@ -5,6 +5,7 @@ use std::ffi::c_void;
 use std::ptr;
 
 use windows::Win32::Foundation::{COLORREF, HWND, LPARAM, LRESULT, POINT, SIZE, WPARAM};
+use windows::Win32::Graphics::Dwm::DwmFlush;
 use windows::Win32::Graphics::Gdi::{
     AC_SRC_ALPHA, AC_SRC_OVER, BI_RGB, BITMAPINFO, BITMAPINFOHEADER, BLENDFUNCTION,
     CreateCompatibleDC, CreateDIBSection, DIB_RGB_COLORS, DeleteDC, DeleteObject, GetDC, HBITMAP,
@@ -207,6 +208,12 @@ impl Overlay {
                 SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE,
             );
         }
+    }
+
+    /// Chờ tới lần làm tươi màn hình kế tiếp của trình tổng hợp (DWM).
+    /// Trả về `false` nếu DWM không sẵn sàng, khi đó người gọi tự ngủ.
+    pub fn wait_vsync(&self) -> bool {
+        unsafe { DwmFlush().is_ok() }
     }
 
     /// Hiển thị ảnh RGBA đã nhân trước alpha tại (x, y) trên màn hình.

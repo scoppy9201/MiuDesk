@@ -72,25 +72,23 @@ pub fn run() -> Result<(), Box<dyn Error>> {
         );
         was_down = down;
 
+        // Cửa sổ dời theo pixel nguyên, phần lẻ được vẽ bên trong khung.
         let (ox, oy) = renderer.origin_px();
         let at = pet.position();
-        let frame = renderer.render(pet.pose());
-        overlay.present(
-            (at.x - ox).round() as i32,
-            (at.y - oy).round() as i32,
-            frame.data(),
-        )?;
+        let (wx, wy) = ((at.x - ox).floor(), (at.y - oy).floor());
+        let frame = renderer.render_at(pet.pose(), at.x - ox - wx, at.y - oy - wy);
+        overlay.present(wx as i32, wy as i32, frame.data())?;
 
         if now - last_raise > RAISE_EVERY {
             overlay.raise();
             last_raise = now;
         }
-        let budget = if pet.state() == State::Sleep {
-            SLEEP_FRAME
-        } else {
-            FRAME
-        };
-        sleep(budget.saturating_sub(now.elapsed()));
+        // Khi thức: bám nhịp màn hình (60/120/144 Hz) cho mượt. Khi ngủ: 20 khung/giây cho nhẹ.
+        if pet.state() == State::Sleep {
+            sleep(SLEEP_FRAME.saturating_sub(now.elapsed()));
+        } else if !overlay.wait_vsync() {
+            sleep(FRAME.saturating_sub(now.elapsed()));
+        }
     }
     Ok(())
 }

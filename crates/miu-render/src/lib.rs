@@ -61,16 +61,18 @@ impl CatRenderer {
 
     /// Vẽ một khung hình. Ảnh trả về ở dạng RGBA đã nhân trước alpha.
     pub fn render(&mut self, pose: &Pose) -> &Pixmap {
+        self.render_at(pose, 0.0, 0.0)
+    }
+
+    /// Vẽ lệch đi một phần pixel (0..1) để chuyển động mượt dù cửa sổ chỉ dời theo pixel nguyên.
+    pub fn render_at(&mut self, pose: &Pose, dx: f32, dy: f32) -> &Pixmap {
         self.pixmap.fill(Color::TRANSPARENT);
         let s = self.scale;
-        // Đi qua 0 khi quay đầu tạo hiệu ứng xoay người; giữ tối thiểu để không biến mất.
-        let f = pose.facing;
-        let fx = if f.abs() < 0.15 {
-            0.15f32.copysign(f)
-        } else {
-            f
-        };
-        let base = Transform::from_row(s * fx, 0.0, 0.0, s, ORIGIN.0 * s, ORIGIN.1 * s);
+        // Quay đầu: co ngang còn khoảng một nửa rồi lật, không bẹp thành vệt mỏng.
+        let f = pose.facing.clamp(-1.0, 1.0);
+        let fx = f.signum() * (0.55 + 0.45 * f.abs());
+        let (ox, oy) = (ORIGIN.0 * s + dx, ORIGIN.1 * s + dy);
+        let base = Transform::from_row(s * fx, 0.0, 0.0, s, ox, oy);
         cat::draw(&mut self.pixmap, pose, &self.palette, base, s);
         &self.pixmap
     }

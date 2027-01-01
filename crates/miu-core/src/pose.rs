@@ -21,6 +21,10 @@ pub struct Pose {
     /// Mí mắt khép, 0 là mở hẳn, 1 là nhắm.
     pub blink: f32,
     pub tail_phase: f32,
+    /// Độ lệch đuôi do quán tính (lò xo), khoảng -1..1.
+    pub tail_swing: f32,
+    /// Góc nghiêng thân theo gia tốc, độ.
+    pub lean: f32,
     pub breath: f32,
     /// Hướng nhìn theo toạ độ màn hình, độ dài tối đa 1.
     pub look: Vec2,
@@ -40,6 +44,8 @@ impl Default for Pose {
             startle: 0.0,
             blink: 0.0,
             tail_phase: 0.0,
+            tail_swing: 0.0,
+            lean: 0.0,
             breath: 0.0,
             look: Vec2::ZERO,
             time: 0.0,

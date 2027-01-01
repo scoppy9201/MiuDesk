@@ -30,6 +30,7 @@ Tệp chưa tồn tại thì MiuDesk dùng giá trị mặc định và tạo t�
 | `theme` | chữ | `"ginger"` | `ginger`, `matcha` | Giao diện cửa sổ cài đặt: Gừng hoặc Trà xanh |
 | `polite` | đúng/sai | `true` | | Con trỏ đứng yên trên nhân vật một lúc thì nhân vật bước sang bên nhường chỗ |
 | `hide_after` | số | `0` | 0 tới 86400 | Không đụng tới chuột, phím bấy nhiêu giây thì ẩn nhân vật (cửa sổ cài đặt có 1, 5, 15 phút); động vào máy là hiện lại. 0 là không tự ẩn |
+| `quiet` | danh sách | `[]` | `calls`, `play`, `yawn`, `purr` | Nhóm tiếng tắt riêng: tiếng kêu khi thức dậy, giật mình; tiếng khi vồ, vả, lăn; tiếng ngáp; gừ gừ và tiếng vui. Ví dụ `["calls", "yawn"]` chỉ giữ tiếng chơi và gừ gừ |
 
 Giá trị nằm ngoài giới hạn được kéo về mép gần nhất. Giá trị hỏng (ví dụ không phải số) được thay bằng mặc định. Trường thiếu cũng dùng mặc định, nên tệp chỉ cần chứa những gì bạn muốn đổi.
 

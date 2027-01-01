@@ -2,6 +2,9 @@
 
 ## Chưa phát hành
 
+- Bật tắt riêng từng nhóm tiếng trong thẻ Âm thanh (`quiet` trong cấu hình).
+- README có ảnh động và bảng nhân vật, xuất bằng `cargo run -p miu-render --example media`.
+
 - Ăn cà rốt: động tác mới `Trick::Eat` (trạng thái `Eat`, `miu_state` trả 17, `miu_feed` trên web). Nhân vật ngồi gặm từng miếng, củ ngắn dần. Thỏ tự ăn lúc rảnh (`PetConfig.snack_chance`).
 - Thỏ dễ thương hơn: mũi khẽ nhúc nhích, hai răng cửa, đuôi bông to hơn.
 - Nhân vật mới: mèo trắng hai màu mắt Âm Dương và cún corgi Bánh Mì (`Appearance::with_odd_eye`).

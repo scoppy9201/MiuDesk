@@ -113,7 +113,7 @@ const SCENARIOS: &[Scenario] = &[
                 ..Input::at(c)
             }
         },
-        shots: &[0.45, 0.8, 1.2, 1.9, 2.1, 2.6],
+        shots: &[1.2, 1.95, 2.05, 2.15, 2.25, 2.6],
     },
     Scenario {
         name: "dizzy",

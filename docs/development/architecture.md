@@ -22,7 +22,8 @@ miudesk (bin) ──► miu-config ──► serde_json
 | `miu-render` | `Appearance` (ngoại hình sinh từ tên: màu, kiểu lông, tỉ lệ, phụ kiện). Vẽ nhân vật vector từ `Pose` và `Appearance`: thân, chân, đuôi thon, đầu, tô chuyển màu. Ví dụ `preview` xuất PNG. |
 | `miu-platform` | Cửa sổ `WS_EX_LAYERED` trong suốt từng điểm ảnh, không lấy focus. Bấm xuyên qua (`WS_EX_TRANSPARENT`) trừ khi con trỏ nằm trên hình mèo; khi đó cú bấm, lăn chuột tới thủ tục cửa sổ và `SetCapture` giữ chuột lúc kéo. `GetCursorPos`, vùng làm việc theo màn hình, DPI theo màn hình, `DwmFlush` để bám nhịp màn hình. |
 | `miu-config` | `Config` lưu ở `%APPDATA%\MiuDesk\config.json`, ghi qua tệp tạm rồi đổi tên; `Watcher` báo khi tệp đổi. |
-| `miudesk` | Vòng lặp chính, khay hệ thống (`tray-icon`), cửa sổ cài đặt egui chạy ở tiến trình riêng (`--settings`). |
+| `miudesk` | Vòng lặp chính, khay hệ thống (`tray-icon`); `--settings` mở cửa sổ cài đặt của `miu-settings` ở tiến trình riêng, đóng là trả hết bộ nhớ. |
+| `miu-settings` | Cửa sổ cài đặt dựng bằng GPUI và gpui-component: sân khấu có nhân vật sống, thẻ cài đặt, dải nhân vật, hai giao diện Gừng và Trà xanh. |
 | `miu-wasm` | Giao diện C tối giản (`miu_*`) để trang web chạy cùng lõi và bộ vẽ. |
 
 ## Vòng lặp khung hình

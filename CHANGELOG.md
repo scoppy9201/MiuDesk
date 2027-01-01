@@ -2,6 +2,11 @@
 
 ## Chưa phát hành
 
+- Cửa sổ cài đặt mới dựng bằng GPUI (crate `miu-settings`), thay egui: sân khấu có nhân vật sống thật (bấm để vuốt ve, 11 nút động tác), thẻ Tên, Hiển thị, Âm thanh, Đồ chơi, Hệ thống, dải 15 nhân vật có nút Ngẫu nhiên, hai giao diện Gừng và Trà xanh (`theme` trong cấu hình). Sân khấu nghỉ khi cửa sổ không được chọn.
+- `Pet::perform(Trick)`: bảo nhân vật ngồi, ngủ, ngáp, liếm lông, vươn vai, chơi, lăn ngửa, giật mình, chóng mặt ngay lập tức.
+- Tiếng vui khi được vuốt ve và kiểu gừ gừ riêng cho từng loài (`Sound::Happy`, `purr_voice`); `miu_sound` thêm mã 5.
+- Sửa: bàn chân không còn trượt trên mặt đất, chân vung liền mạch khi đi và chạy.
+- App Windows trả bộ nhớ thừa cho hệ điều hành lúc nhân vật ngủ, tạm dừng hoặc bị ẩn; bản release build với `panic = "abort"`.
 - Sửa: vòng cổ, chuông và khăn quàng quấn quanh cổ trong không gian 3D và vẽ dưới lớp đầu; trước đây chúng đè lên má và miệng.
 - Chơi một mình: khi rảnh, nhân vật lấy đồ chơi ra vả và đuổi theo. Chọn cuộn len, chuột đồ chơi, lông vũ hoặc không chơi trong cửa sổ cài đặt (`toy` trong cấu hình) và trên trang web (`miu_set_toy`).
 - Sửa: khi liếm chân, bàn chân giờ giơ lên tới miệng và không bị cái đầu to che mất.

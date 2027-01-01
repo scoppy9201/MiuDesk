@@ -1,23 +1,23 @@
 <script setup lang="ts">
+import { computed, onMounted, onBeforeUnmount } from 'vue'
 import SiteHeader from './components/SiteHeader.vue'
-import HeroSection from './components/HeroSection.vue'
-import FeatureGrid from './components/FeatureGrid.vue'
-import PlaygroundSection from './components/PlaygroundSection.vue'
-import DownloadSection from './components/DownloadSection.vue'
-import FaqSection from './components/FaqSection.vue'
 import SiteFooter from './components/SiteFooter.vue'
 import PetOverlay from './components/PetOverlay.vue'
+import HomePage from './pages/HomePage.vue'
+import DocsPage from './pages/DocsPage.vue'
+import { useRoute } from './composables/useRoute'
+
+const { path, onLinkClick } = useRoute()
+const isDocs = computed(() => path.value === 'docs' || path.value.startsWith('docs/'))
+
+onMounted(() => document.addEventListener('click', onLinkClick))
+onBeforeUnmount(() => document.removeEventListener('click', onLinkClick))
 </script>
 
 <template>
-    <SiteHeader />
-    <main>
-        <HeroSection />
-        <FeatureGrid />
-        <PlaygroundSection />
-        <DownloadSection />
-        <FaqSection />
-    </main>
+    <SiteHeader :docs="isDocs" />
+    <DocsPage v-if="isDocs" :path="path" />
+    <HomePage v-else />
     <SiteFooter />
     <PetOverlay />
 </template>

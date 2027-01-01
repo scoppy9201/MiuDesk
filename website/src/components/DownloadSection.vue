@@ -3,7 +3,7 @@ import { RELEASES, REPO } from '../data/content'
 </script>
 
 <template>
-    <section id="tai-ve" class="px-6">
+    <section id="download" class="px-6">
         <div class="mx-auto max-w-6xl rounded-[2rem] bg-ink px-8 py-16 text-cream md:px-14">
             <div class="grid gap-10 md:grid-cols-[1.3fr_1fr] md:items-end">
                 <div>

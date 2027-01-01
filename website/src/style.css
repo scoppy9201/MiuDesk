@@ -1,4 +1,5 @@
 @import 'tailwindcss';
+@plugin '@tailwindcss/typography';
 
 @theme {
     --font-sans: 'Be Vietnam Pro', ui-sans-serif, system-ui, sans-serif;
@@ -22,4 +23,37 @@ body {
 
 ::selection {
     background: #f6c99a;
+}
+
+/* Tài liệu: chỉnh bảng màu typography cho hợp tông kem. */
+.doc-body {
+    --tw-prose-body: var(--color-ink);
+    --tw-prose-headings: var(--color-ink);
+    --tw-prose-links: var(--color-ginger-deep);
+    --tw-prose-code: var(--color-ink);
+    --tw-prose-th-borders: var(--color-line);
+    --tw-prose-td-borders: var(--color-line);
+    --tw-prose-hr: var(--color-line);
+}
+.doc-body :where(h2, h3) {
+    scroll-margin-top: 5rem;
+}
+.doc-body :where(code):not(pre code) {
+    background: var(--color-paper);
+    border: 1px solid var(--color-line);
+    border-radius: 0.35rem;
+    padding: 0.1rem 0.35rem;
+    font-weight: 500;
+}
+.doc-body :where(code):not(pre code)::before,
+.doc-body :where(code):not(pre code)::after {
+    content: none;
+}
+.doc-body pre {
+    background: #2b1e16;
+    color: #fbf5ec;
+    border-radius: 0.75rem;
+}
+.doc-body td:first-child code {
+    white-space: nowrap;
 }

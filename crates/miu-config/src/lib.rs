@@ -31,6 +31,8 @@ pub struct Config {
     pub polite: bool,
     /// Không đụng tới chuột, phím bấy nhiêu giây thì ẩn nhân vật; 0 là không tự ẩn.
     pub hide_after: u32,
+    /// Nhóm tiếng đang tắt riêng, theo mã trong `SOUND_GROUPS`. Tắt tiếng hẳn thì dùng `muted`.
+    pub quiet: Vec<String>,
 }
 
 impl Default for Config {
@@ -46,9 +48,18 @@ impl Default for Config {
             theme: "ginger".into(),
             polite: true,
             hide_after: 0,
+            quiet: Vec::new(),
         }
     }
 }
+
+/// Các nhóm tiếng bật tắt được riêng: mã lưu trong tệp, tên hiển thị.
+pub const SOUND_GROUPS: [(&str, &str); 4] = [
+    ("calls", "Tiếng kêu khi thức dậy, giật mình"),
+    ("play", "Tiếng khi vồ, vả, lăn ngửa"),
+    ("yawn", "Tiếng ngáp"),
+    ("purr", "Gừ gừ và tiếng vui khi được vuốt ve, được ăn"),
+];
 
 pub const SIZE_RANGE: (f32, f32) = (0.6, 1.6);
 pub const SPEED_RANGE: (f32, f32) = (0.5, 1.8);
@@ -96,10 +107,27 @@ impl Config {
             self.toy = Config::default().toy;
         }
         self.hide_after = self.hide_after.min(24 * 3600);
+        self.quiet
+            .retain(|id| SOUND_GROUPS.iter().any(|(g, _)| g == id));
+        self.quiet.sort();
+        self.quiet.dedup();
         if !THEMES.iter().any(|(id, _)| *id == self.theme) {
             self.theme = Config::default().theme;
         }
         self
+    }
+
+    /// Nhóm tiếng `group` có đang bật không.
+    pub fn sound_on(&self, group: &str) -> bool {
+        !self.quiet.iter().any(|g| g == group)
+    }
+
+    pub fn set_sound(&mut self, group: &str, on: bool) {
+        self.quiet.retain(|g| g != group);
+        if !on {
+            self.quiet.push(group.to_string());
+            self.quiet.sort();
+        }
     }
 
     /// Đồ chơi đã chọn; `None` là không chơi.
@@ -201,6 +229,20 @@ fn modified(path: &Path) -> Option<SystemTime> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn sound_groups_turn_off_one_by_one() {
+        let mut cfg = Config::default();
+        assert!(SOUND_GROUPS.iter().all(|(g, _)| cfg.sound_on(g)));
+        cfg.set_sound("yawn", false);
+        cfg.set_sound("yawn", false);
+        assert!(!cfg.sound_on("yawn") && cfg.sound_on("purr"));
+        assert_eq!(cfg.quiet, ["yawn"]);
+        cfg.set_sound("yawn", true);
+        assert!(cfg.quiet.is_empty());
+        cfg.quiet = vec!["bogus".into(), "play".into(), "play".into()];
+        assert_eq!(cfg.clamped().quiet, ["play"]);
+    }
 
     fn temp_path(tag: &str) -> PathBuf {
         let dir = std::env::temp_dir().join(format!("miudesk-test-{tag}-{}", std::process::id()));

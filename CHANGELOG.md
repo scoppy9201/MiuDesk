@@ -2,6 +2,8 @@
 
 ## Chưa phát hành
 
+- Sửa: với hai màn hình đặt cạnh nhau, nhân vật đi qua chỗ nối sang màn hình có con trỏ thay vì đứng kẹt ở mép.
+
 - Menu khay có mục Cho ăn cà rốt.
 
 - Menu khay có mục Kích thước để đổi nhanh cỡ nhân vật.

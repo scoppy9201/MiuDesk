@@ -10,6 +10,7 @@ use miu_render::{Appearance, CatRenderer, Palette, Species};
 
 use crate::pacing;
 use crate::presence::Presence;
+use crate::screens::roam_area;
 use crate::tray::{Action, Tray};
 
 const FRAME: Duration = Duration::from_micros(16_667);
@@ -328,7 +329,9 @@ fn step(overlay: &mut Overlay, pet: &mut Pet, frame: &mut FrameState, dt: f32) {
     // Không để mèo lọt xuống dưới thanh tác vụ hay ra ngoài màn hình (trừ lúc đang xách).
     if pet.state() != State::Dragged {
         let at = pet.position();
-        let (l, t, r, b) = overlay.work_area(at.x, at.y);
+        let own = overlay.work_area(at.x, at.y);
+        let target = overlay.work_area(cx, cy);
+        let (l, t, r, b) = roam_area(at.x, own, target);
         let h = pet.config().body_height;
         pet.confine(Vec2::new(l + h, t + h * 1.8), Vec2::new(r - h, b));
     }

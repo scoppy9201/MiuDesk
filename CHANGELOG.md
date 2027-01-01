@@ -2,6 +2,8 @@
 
 ## Chưa phát hành
 
+- Hiệu ứng kiểu truyện tranh có viền trắng: chữ "z" bay lên khi ngủ, tim khi được vuốt ve, sao quay quanh đầu khi chóng mặt, bong bóng "!" khi giật mình.
+
 - Đầu to hơn khoảng 15%, mắt to hơn khoảng 15%: nhân vật tròn trịa, dễ thương kiểu chibi hơn.
 
 - Nhân vật có viền sticker trắng dày và quầng màu nhạt bên ngoài, nổi rõ trên mọi nền. Thời gian vẽ mỗi khung tăng từ khoảng 0,95 lên 1,5 ms.

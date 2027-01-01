@@ -2,6 +2,10 @@
 
 ## Chưa phát hành
 
+- Nhân vật có viền sticker trắng dày và quầng màu nhạt bên ngoài, nổi rõ trên mọi nền. Thời gian vẽ mỗi khung tăng từ khoảng 0,95 lên 1,5 ms.
+
+- Chuột để yên một lúc, nhân vật thỉnh thoảng hứng lên chạy vòng vòng quanh con trỏ; động chuột là thôi. Có thêm nút "Chạy vòng" trong danh sách động tác.
+
 - Thanh "Độ rõ khi gõ phím" (khoá `typing_opacity`): chọn nhân vật mờ bao nhiêu khi bạn gõ, kéo hết cỡ là không mờ.
 
 - Thanh "Khoảng cách tới con trỏ" trong thẻ Hiển thị (khoá `distance`, 50–250%): nhân vật đứng chờ xa hoặc gần con trỏ tuỳ ý.

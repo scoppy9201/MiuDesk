@@ -30,6 +30,7 @@ order: 7
 | Đang xách mà lắc mạnh qua lại | Thả ra thì mèo chóng mặt: mắt xoáy ốc, đầu lắc vòng tròn |
 | Bấm bất kỳ nút nào khi mèo đang ngủ | Giật mình thức dậy |
 | Bấm "Ăn cà rốt" trong cửa sổ cài đặt hoặc "Cho ăn cà rốt" trên trang web | Ngồi xuống ôm củ cà rốt gặm từng miếng, củ ngắn dần tới hết. Thỏ còn tự lôi cà rốt ra gặm lúc rảnh. |
+| Để chuột yên vài giây | Thỉnh thoảng hứng lên chạy vòng vòng quanh con trỏ chừng ba giây; động chuột là thôi ngay. Nút "Chạy vòng" trong cửa sổ cài đặt cho chạy luôn. |
 
 Chỉ khi con trỏ nằm đúng trên hình mèo thì cú bấm mới tới mèo. Bấm ở chỗ khác vẫn đi xuyên qua như bình thường.
 

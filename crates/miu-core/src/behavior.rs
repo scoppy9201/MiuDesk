@@ -39,6 +39,8 @@ pub enum State {
     Play,
     /// Ngồi ôm củ cà rốt gặm từng miếng nhỏ.
     Eat,
+    /// Hứng lên chạy vòng vòng quanh con trỏ đang đứng yên.
+    Zoom,
 }
 
 impl State {
@@ -65,10 +67,11 @@ pub enum Trick {
     Startle,
     Dizzy,
     Eat,
+    Zoom,
 }
 
 impl Trick {
-    pub const ALL: [Trick; 11] = [
+    pub const ALL: [Trick; 12] = [
         Trick::Sit,
         Trick::Sleep,
         Trick::Yawn,
@@ -80,6 +83,7 @@ impl Trick {
         Trick::Startle,
         Trick::Dizzy,
         Trick::Eat,
+        Trick::Zoom,
     ];
 
     /// Tên hiển thị tiếng Việt.
@@ -96,6 +100,7 @@ impl Trick {
             Trick::Startle => "Giật mình",
             Trick::Dizzy => "Chóng mặt",
             Trick::Eat => "Ăn cà rốt",
+            Trick::Zoom => "Chạy vòng",
         }
     }
 }
@@ -118,6 +123,9 @@ pub enum Event {
     Dropped,
     Dizzy,
 }
+
+/// Vòng chạy quanh con trỏ dẹt theo chiều dọc bấy nhiêu lần.
+const ZOOM_SQUASH: f32 = 0.45;
 
 /// Thông số hành vi. Khoảng cách tính bằng pixel màn hình, thời gian bằng giây.
 #[derive(Clone, Debug)]
@@ -151,6 +159,10 @@ pub struct PetConfig {
     pub eat_time: f32,
     /// Tỉ lệ chọn ăn cà rốt trong các động tác rảnh rỗi, 0..1 (thỏ thích ăn).
     pub snack_chance: f32,
+    /// Tỉ lệ nổi hứng chạy vòng quanh con trỏ trong các động tác rảnh rỗi, 0..1.
+    pub zoom_chance: f32,
+    /// Mỗi lần chạy vòng kéo dài chừng này giây.
+    pub zoom_time: f32,
     /// Thời gian con trỏ lắc lư gần mèo để mèo nổi hứng vồ.
     pub pounce_interest: f32,
     pub crouch_time: f32,
@@ -204,6 +216,8 @@ impl Default for PetConfig {
             stretch_time: 1.8,
             eat_time: 5.0,
             snack_chance: 0.0,
+            zoom_chance: 0.12,
+            zoom_time: 3.5,
             pounce_interest: 0.7,
             crouch_time: 0.75,
             pounce_time: 0.38,
@@ -339,6 +353,9 @@ pub struct Pet {
     toy: Option<Toy>,
     /// Số động tác rảnh rỗi từ lần chơi đồ chơi gần nhất.
     since_play: u8,
+    /// Góc hiện tại trên vòng chạy quanh con trỏ và chiều chạy (+1 hoặc -1).
+    zoom_angle: f32,
+    zoom_dir: f32,
     /// Thời gian từ lúc bắt đầu vả đồ chơi, nếu đang vả.
     toy_swat: Option<f32>,
     /// Con trỏ đã đứng yên trên nhân vật bao lâu.
@@ -400,6 +417,8 @@ impl Pet {
             near_time: 0.0,
             toy: None,
             since_play: 0,
+            zoom_angle: 0.0,
+            zoom_dir: 1.0,
             toy_swat: None,
             cover_time: 0.0,
             aside: None,
@@ -527,6 +546,7 @@ impl Pet {
                 self.restart(State::Dizzy);
             }
             Trick::Eat => self.eat(),
+            Trick::Zoom => self.start_zoom(self.last_cursor),
         }
     }
 
@@ -534,6 +554,39 @@ impl Pet {
         self.events.push(Event::Ate);
         self.still_time = self.still_time.max(self.cfg.sit_after + 0.1);
         self.restart(State::Eat);
+    }
+
+    /// Bắt đầu chạy vòng quanh `cursor`, từ chỗ đang đứng, chiều ngẫu nhiên.
+    fn start_zoom(&mut self, cursor: Vec2) {
+        let from = self.pos - cursor;
+        self.zoom_angle = from.y.atan2(from.x / ZOOM_SQUASH);
+        self.zoom_dir = if self.next_random() < 0.5 { -1.0 } else { 1.0 };
+        self.restart(State::Zoom);
+    }
+
+    /// Chạy theo một điểm trượt trên vòng bầu dục quanh con trỏ. Con trỏ động là thôi.
+    fn zoom(&mut self, dt: f32, cursor: Vec2) {
+        let c = &self.cfg;
+        let moved = self.quiet_time < self.state_time.min(0.2);
+        if moved || self.state_time >= c.zoom_time {
+            self.still_time = 0.0;
+            self.enter(State::Idle);
+            return;
+        }
+        let radius = c.follow_distance * 1.9;
+        let top = c.max_speed * 0.8;
+        self.zoom_angle += self.zoom_dir * top / radius * dt;
+        let spot = cursor
+            + Vec2::new(
+                self.zoom_angle.cos() * radius,
+                self.zoom_angle.sin() * radius * ZOOM_SQUASH,
+            );
+        let desired = ((spot - self.pos) * 6.0).clamp_length(c.max_speed);
+        self.vel += (desired - self.vel).clamp_length(c.accel * 1.5 * dt);
+        if self.vel.x.abs() > c.still_speed {
+            self.facing = self.vel.x.signum();
+        }
+        self.still_time = 0.0;
     }
 
     /// Tiếp đất sau khi được thả: hai phần ba cuối là cú nhún bốn chân cho đỡ lực rơi.
@@ -647,6 +700,7 @@ impl Pet {
             }
             State::Petted | State::Swat | State::Rolling | State::Dizzy => self.play(dt, to),
             State::Play => self.play_with_toy(dt, to, dist),
+            State::Zoom => self.zoom(dt, input.cursor),
             State::Dragged => {}
             State::Yawn | State::Groom | State::Stretch | State::Eat => {
                 self.vel = self.vel * (-10.0 * dt).exp();
@@ -1039,6 +1093,15 @@ impl Pet {
             self.eat();
             return;
         }
+        // Chỉ chạy vòng khi con trỏ đã yên một lúc, để không chạy loạn lúc người dùng làm việc.
+        if self.cfg.zoom_chance > 0.0
+            && self.quiet_time > 2.0
+            && self.next_random() < self.cfg.zoom_chance
+        {
+            let cursor = self.last_cursor;
+            self.start_zoom(cursor);
+            return;
+        }
         let x = self.next_random();
         let mut action = if x < 0.4 {
             0
@@ -1386,6 +1449,7 @@ mod tests {
         let cfg = PetConfig {
             sleep_after: 1_000.0,
             toy: None,
+            zoom_chance: 0.0,
             ..still_config()
         };
         let mut pet = Pet::new(cfg, Vec2::ZERO);
@@ -1722,6 +1786,63 @@ mod tests {
     }
 
     #[test]
+    fn zoomies_circle_the_still_cursor_then_stop_when_it_moves() {
+        let cursor = Vec2::new(400.0, 300.0);
+        let mut pet = settled(cursor);
+        pet.perform(Trick::Zoom);
+        assert_eq!(pet.state(), State::Zoom);
+        let follow = pet.config().follow_distance;
+        let (mut left, mut right, mut above, mut below) = (false, false, false, false);
+        let mut fastest = 0.0f32;
+        for i in 0..(2.5 / DT) as usize {
+            pet.update(DT, Input::at(cursor));
+            assert_eq!(pet.state(), State::Zoom, "khung {i}");
+            let d = pet.position() - cursor;
+            if i > 30 {
+                assert!(d.length() < follow * 3.0, "chạy lạc xa: {d:?}");
+                assert!(d.length() > follow * 0.5, "đè lên con trỏ: {d:?}");
+            }
+            left |= d.x < -follow;
+            right |= d.x > follow;
+            above |= d.y < -follow * 0.3;
+            below |= d.y > follow * 0.3;
+            fastest = fastest.max(pet.velocity().length());
+        }
+        assert!(left && right && above && below, "chưa chạy hết một vòng");
+        assert!(fastest > pet.config().run_speed, "phải chạy, không đi bộ");
+        pet.update(DT, Input::at(cursor + Vec2::new(30.0, 0.0)));
+        assert_ne!(pet.state(), State::Zoom);
+    }
+
+    #[test]
+    fn zoomies_end_by_themselves_and_come_back_to_rest() {
+        let cursor = Vec2::new(0.0, 0.0);
+        let mut pet = settled(cursor);
+        pet.perform(Trick::Zoom);
+        let time = pet.config().zoom_time;
+        run(&mut pet, cursor, time + 0.1);
+        assert_ne!(pet.state(), State::Zoom);
+        run(&mut pet, cursor, 4.0);
+        let dist = pet.position().length();
+        assert!(dist < pet.config().follow_distance * 1.6, "dist = {dist}");
+    }
+
+    #[test]
+    fn zoomies_start_on_their_own_only_when_the_cursor_rests() {
+        let cursor = Vec2::new(0.0, 0.0);
+        let mut pet = settled(cursor);
+        let mut cfg = pet.config().clone();
+        cfg.zoom_chance = 1.0;
+        cfg.toy = None;
+        pet.set_config(cfg);
+        let zoomed = (0..120 * 30).any(|_| {
+            pet.update(DT, Input::at(cursor));
+            pet.state() == State::Zoom
+        });
+        assert!(zoomed);
+    }
+
+    #[test]
     fn every_trick_starts_its_state_and_settles_back() {
         let cursor = Vec2::new(0.0, 0.0);
         for trick in Trick::ALL {
@@ -1739,6 +1860,7 @@ mod tests {
                 Trick::Startle => State::Startled,
                 Trick::Dizzy => State::Dizzy,
                 Trick::Eat => State::Eat,
+                Trick::Zoom => State::Zoom,
             };
             assert_eq!(pet.state(), want, "{trick:?}");
             pet.update(DT, Input::at(cursor));

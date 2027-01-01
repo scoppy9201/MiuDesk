@@ -296,8 +296,97 @@ fn shade(base: [f32; 3], normal: V2, inside: f32, light: f32) -> [f32; 3] {
     [base[0] * k, base[1] * k, base[2] * k]
 }
 
+/// Viền sticker: dải trắng dày quanh cả hình bóng nhân vật, ngoài cùng là quầng màu
+/// lông nhạt mờ dần. Tính khoảng cách nhỏ nhất qua mọi lớp để chỗ các lớp chồng nhau
+/// không bị đậm lên.
+pub fn sticker(canvas: &mut Canvas, layers: &[Layer], surf: &Surface) {
+    let grow = 3.6 * surf.scale;
+    let soft = 2.2 * surf.scale;
+    let pad = grow + soft;
+    let mut area: Option<(usize, usize, usize, usize)> = None;
+    for layer in layers {
+        if let Some((a, b, c, d)) = bounds_padded(layer, canvas.width, canvas.height, pad) {
+            area = Some(match area {
+                None => (a, b, c, d),
+                Some((x0, y0, x1, y1)) => (x0.min(a), y0.min(b), x1.max(c), y1.max(d)),
+            });
+        }
+    }
+    let Some((x0, y0, x1, y1)) = area else {
+        return;
+    };
+    let paper = [255.0, 253.0, 250.0];
+    // Quầng ngoài theo màu viền pha nhạt: lông trắng vẫn có mép ấm tách khỏi nền sáng.
+    let fur = rgb(surf.look.palette.fur);
+    let ink = rgb(surf.look.palette.outline);
+    let glow = mix(mix(paper, fur, 0.3), ink, 0.35);
+    let reach = (TILE as f32) * std::f32::consts::FRAC_1_SQRT_2 + pad + 2.0;
+    let mut active: Vec<Vec<usize>> = layers.iter().map(|_| Vec::new()).collect();
+    let mut ty = y0;
+    while ty < y1 {
+        let mut tx = x0;
+        while tx < x1 {
+            let c = V2::new(tx as f32 + TILE as f32 * 0.5, ty as f32 + TILE as f32 * 0.5);
+            let mut any = false;
+            // Khoảng cách tới khối gần nhất ở tâm ô: ô nằm sâu trong thân thì lớp lông
+            // sẽ phủ kín, khỏi tô viền ở đó.
+            let mut inner = f32::INFINITY;
+            for (layer, list) in layers.iter().zip(active.iter_mut()) {
+                list.clear();
+                for (i, pr) in layer.prims.iter().enumerate() {
+                    let d = round_cone(c, pr.a, pr.b, pr.ra, pr.rb).0;
+                    inner = inner.min(d);
+                    if d < reach + layer.blend {
+                        list.push(i);
+                    }
+                }
+                any |= !list.is_empty();
+            }
+            let buried = inner < -(TILE as f32 * std::f32::consts::FRAC_1_SQRT_2 + 2.0);
+            if any && !buried {
+                for y in ty..(ty + TILE).min(y1) {
+                    for x in tx..(tx + TILE).min(x1) {
+                        let p = V2::new(x as f32 + 0.5, y as f32 + 0.5);
+                        // Viền không cần chỗ nối hoà mềm hay pháp tuyến: lấy khối gần nhất là đủ.
+                        let mut d = f32::INFINITY;
+                        for (layer, list) in layers.iter().zip(&active) {
+                            for &i in list {
+                                let pr = &layer.prims[i];
+                                d = d.min(round_cone(p, pr.a, pr.b, pr.ra, pr.rb).0);
+                            }
+                        }
+                        if d < -2.0 {
+                            continue;
+                        }
+                        let solid = (0.5 - (d - grow)).clamp(0.0, 1.0);
+                        if solid >= 1.0 {
+                            canvas.over(x, y, paper, 1.0);
+                            continue;
+                        }
+                        let fade = 1.0 - smoothstep(grow - 0.5, grow + soft, d);
+                        let a = solid + (1.0 - solid) * fade * 0.55;
+                        let col = mix(glow, paper, solid);
+                        canvas.over(x, y, col, a);
+                    }
+                }
+            }
+            tx += TILE;
+        }
+        ty += TILE;
+    }
+}
+
 fn bounds(layer: &Layer, w: usize, h: usize) -> Option<(usize, usize, usize, usize)> {
-    let pad = layer.blend + 2.0;
+    bounds_padded(layer, w, h, 0.0)
+}
+
+fn bounds_padded(
+    layer: &Layer,
+    w: usize,
+    h: usize,
+    extra: f32,
+) -> Option<(usize, usize, usize, usize)> {
+    let pad = layer.blend + 2.0 + extra;
     let (mut x0, mut y0, mut x1, mut y1) = (f32::MAX, f32::MAX, f32::MIN, f32::MIN);
     for p in &layer.prims {
         let r = p.ra.max(p.rb) + pad;

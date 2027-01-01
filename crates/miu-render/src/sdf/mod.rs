@@ -51,6 +51,7 @@ pub fn draw(
         if let Some(t) = &pose.toy {
             toy::shadow(&mut canvas, t, frame.origin, scale);
         }
+        raster::sticker(&mut canvas, &shapes.layers, &surf);
     }
     for layer in &shapes.layers {
         if layer.kind == LayerKind::Head {

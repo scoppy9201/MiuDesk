@@ -4,10 +4,12 @@
 //! ngáp, chơi đồ chơi... như trên màn hình. Phần này không phụ thuộc GPUI.
 
 use miu_config::Config;
-use miu_core::{Button, Input, Pet, PetConfig, Trick, Vec2};
+use miu_core::{Button, Input, Pet, PetConfig, State, Trick, Vec2};
 use miu_render::{Appearance, CatRenderer, Palette};
 
-use crate::preview::Portrait;
+use std::time::Duration;
+
+use crate::preview::{Portrait, crop};
 
 /// Kích thước sân khấu, pixel logic.
 pub const WIDTH: f32 = 440.0;
@@ -98,18 +100,29 @@ impl Stage {
         let pm = self
             .renderer
             .render_rig(self.pet.rig().skeleton(), self.pet.pose(), 0.0, 0.0);
+        // Cắt sát hình: ảnh nhỏ hơn nhiều lần, đẩy lên GPU ít hơn.
+        let (image, cx, cy) = crop(pm.width(), pm.height(), pm.data(), 1);
         Frame {
-            image: Portrait::from_premultiplied(pm.width(), pm.height(), pm.data()),
-            x: pos.x - ox,
-            y: pos.y - oy,
+            image,
+            x: pos.x - ox + cx as f32,
+            y: pos.y - oy + cy as f32,
         }
+    }
+
+    /// Khoảng cách tới khung hình sau: nhân vật đứng yên thì vẽ thưa hơn.
+    pub fn frame_interval(&self) -> Duration {
+        let ms = match self.pet.state() {
+            State::Sleep => 100,
+            State::Sit | State::Idle if self.pet.velocity().length() < 1.0 => 50,
+            _ => 33,
+        };
+        Duration::from_millis(ms)
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use miu_core::State;
 
     fn run(stage: &mut Stage, seconds: f32) -> Frame {
         let mut frame = stage.step(0.0);
@@ -127,6 +140,27 @@ mod tests {
         let p = stage.pet.position();
         assert!(p.x > 0.0 && p.x < WIDTH, "{p:?}");
         assert!(f.image.rgba.chunks_exact(4).any(|px| px[3] > 200));
+    }
+
+    #[test]
+    fn sleeping_pet_is_drawn_less_often() {
+        let mut stage = Stage::new(&Config::default());
+        run(&mut stage, 0.5);
+        let awake = stage.frame_interval();
+        stage.perform(Trick::Sleep);
+        run(&mut stage, 0.5);
+        assert!(stage.frame_interval() > awake);
+    }
+
+    #[test]
+    fn frames_are_cropped_tight() {
+        let mut stage = Stage::new(&Config::default());
+        let f = run(&mut stage, 1.0);
+        let (w, h) = stage.renderer.size();
+        assert!(
+            f.image.width * f.image.height * 2 < w * h,
+            "ảnh chưa được cắt"
+        );
     }
 
     #[test]

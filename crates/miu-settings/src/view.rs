@@ -1,0 +1,487 @@
+//! Nội dung cửa sổ cài đặt: chọn nhân vật, kích thước, tốc độ, âm thanh, đồ chơi, hệ thống.
+//!
+//! Mọi thay đổi được ghi ngay vào tệp cấu hình; app nhân vật theo dõi tệp và áp dụng
+//! liền. Thanh trượt chỉ ghi khi thả tay để khỏi ghi tệp liên tục lúc kéo.
+
+use std::collections::HashMap;
+use std::sync::Arc;
+
+use gpui::prelude::*;
+use gpui::{
+    AnyElement, Context, Entity, FontWeight, Hsla, ObjectFit, RenderImage, SharedString,
+    Subscription, Window, div, img, px, rgb,
+};
+use gpui_component::input::{Input, InputEvent, InputState};
+use gpui_component::slider::{Slider, SliderEvent, SliderState};
+use gpui_component::switch::Switch;
+use gpui_component::{h_flex, v_flex};
+use image::{Frame, RgbaImage};
+use miu_config::{Config, SIZE_RANGE, SPEED_RANGE, TOYS};
+use miu_render::Appearance;
+use smallvec::SmallVec;
+
+use crate::Hooks;
+use crate::preview::{Portrait, portrait};
+
+/// Bảng màu kiểu Windows 11: nền trung tính, thẻ trắng, màu cam chỉ cho lựa chọn.
+mod color {
+    pub const PAGE: u32 = 0xf3f3f3;
+    pub const CARD: u32 = 0xffffff;
+    pub const LINE: u32 = 0xe5e5e5;
+    pub const TEXT: u32 = 0x1b1b1b;
+    pub const MUTED: u32 = 0x5f5f5f;
+    pub const SUBTLE: u32 = 0xf6f0e8;
+    pub const ACCENT: u32 = 0xd9731f;
+}
+
+fn hsla(c: u32) -> Hsla {
+    rgb(c).into()
+}
+
+/// Đổi ảnh RGBA sang `RenderImage` của GPUI (GPUI cần BGRA).
+fn to_image(p: &Portrait) -> Option<Arc<RenderImage>> {
+    let mut bgra = p.rgba.clone();
+    for px in bgra.chunks_exact_mut(4) {
+        px.swap(0, 2);
+    }
+    let buf = RgbaImage::from_raw(p.width, p.height, bgra)?;
+    let mut frames = SmallVec::<[Frame; 1]>::new();
+    frames.push(Frame::new(buf));
+    Some(Arc::new(RenderImage::new(frames)))
+}
+
+pub struct SettingsView {
+    cfg: Config,
+    saved: Config,
+    hooks: Hooks,
+    name: Entity<InputState>,
+    size: Entity<SliderState>,
+    speed: Entity<SliderState>,
+    volume: Entity<SliderState>,
+    /// Ảnh nhân vật theo tên, vẽ một lần rồi giữ lại.
+    thumbs: HashMap<String, Arc<RenderImage>>,
+    hero: Option<(String, Arc<RenderImage>)>,
+    status: Option<SharedString>,
+    _subs: Vec<Subscription>,
+}
+
+impl SettingsView {
+    pub fn new(hooks: Hooks, window: &mut Window, cx: &mut Context<Self>) -> Self {
+        let mut cfg = Config::load();
+        if let Some(get) = hooks.autostart_get {
+            cfg.autostart = get();
+        }
+        let name = cx.new(|cx| {
+            InputState::new(window, cx)
+                .placeholder("Miu")
+                .default_value(cfg.name.clone())
+        });
+        let slider = |min: f32, max: f32, value: f32, step: f32| {
+            SliderState::new()
+                .min(min)
+                .max(max)
+                .step(step)
+                .default_value(value)
+        };
+        let size = cx.new(|_| slider(SIZE_RANGE.0, SIZE_RANGE.1, cfg.size, 0.05));
+        let speed = cx.new(|_| slider(SPEED_RANGE.0, SPEED_RANGE.1, cfg.speed, 0.05));
+        let volume = cx.new(|_| slider(0.0, 1.0, cfg.volume, 0.05));
+
+        let mut subs =
+            vec![
+                cx.subscribe_in(&name, window, |this, input, ev: &InputEvent, _, cx| {
+                    if matches!(ev, InputEvent::Change) {
+                        this.cfg.name = input.read(cx).value().to_string();
+                        this.save(cx);
+                    }
+                }),
+            ];
+        for (state, field) in [
+            (&size, Field::Size),
+            (&speed, Field::Speed),
+            (&volume, Field::Volume),
+        ] {
+            subs.push(cx.subscribe(state, move |this, _, ev: &SliderEvent, cx| {
+                let (value, release) = match ev {
+                    SliderEvent::Change(v) => (v.start(), false),
+                    SliderEvent::Release(v) => (v.start(), true),
+                };
+                match field {
+                    Field::Size => this.cfg.size = value,
+                    Field::Speed => this.cfg.speed = value,
+                    Field::Volume => this.cfg.volume = value,
+                }
+                if release {
+                    this.save(cx);
+                } else {
+                    cx.notify();
+                }
+            }));
+        }
+        let saved = cfg.clone();
+        Self {
+            cfg,
+            saved,
+            hooks,
+            name,
+            size,
+            speed,
+            volume,
+            thumbs: HashMap::new(),
+            hero: None,
+            status: None,
+            _subs: subs,
+        }
+    }
+
+    /// Ghi cấu hình nếu có thay đổi.
+    fn save(&mut self, cx: &mut Context<Self>) {
+        let cfg = self.cfg.clone().clamped();
+        if cfg != self.saved {
+            if cfg.autostart != self.saved.autostart
+                && let Some(set) = self.hooks.autostart_set
+                && let Err(e) = set(cfg.autostart)
+            {
+                self.cfg.autostart = self.saved.autostart;
+                self.status = Some(format!("Không đổi được chế độ chạy cùng Windows: {e}").into());
+                cx.notify();
+                return;
+            }
+            self.status = Some(match cfg.save() {
+                Ok(()) => "Đã lưu. Nhân vật đổi ngay.".into(),
+                Err(e) => format!("Không lưu được: {e}").into(),
+            });
+            self.saved = cfg;
+        }
+        cx.notify();
+    }
+
+    fn pick_name(&mut self, name: &str, window: &mut Window, cx: &mut Context<Self>) {
+        self.cfg.name = name.to_string();
+        self.name
+            .update(cx, |s, cx| s.set_value(name.to_string(), window, cx));
+        self.save(cx);
+    }
+
+    fn thumb(&mut self, name: &str) -> Option<Arc<RenderImage>> {
+        if let Some(t) = self.thumbs.get(name) {
+            return Some(t.clone());
+        }
+        let t = to_image(&portrait(name, 1.0, 2))?;
+        self.thumbs.insert(name.to_string(), t.clone());
+        Some(t)
+    }
+
+    fn hero_image(&mut self) -> Option<Arc<RenderImage>> {
+        let name = self.cfg.name.trim().to_string();
+        if let Some((n, im)) = &self.hero
+            && *n == name
+        {
+            return Some(im.clone());
+        }
+        let im = to_image(&portrait(&name, 2.0, 4))?;
+        self.hero = Some((name, im.clone()));
+        Some(im)
+    }
+}
+
+#[derive(Clone, Copy)]
+enum Field {
+    Size,
+    Speed,
+    Volume,
+}
+
+/// Một khối có tiêu đề, nền trắng, viền mảnh.
+fn card(title: &str, body: impl IntoElement) -> impl IntoElement {
+    v_flex()
+        .gap_2()
+        .child(
+            div()
+                .text_sm()
+                .font_weight(FontWeight::SEMIBOLD)
+                .text_color(hsla(color::TEXT))
+                .child(title.to_string()),
+        )
+        .child(
+            v_flex()
+                .gap_3()
+                .p_4()
+                .rounded(px(8.))
+                .bg(hsla(color::CARD))
+                .border_1()
+                .border_color(hsla(color::LINE))
+                .child(body),
+        )
+}
+
+/// Một hàng nhãn bên trái, điều khiển bên phải.
+fn row(label: &str, hint: Option<String>, control: impl IntoElement) -> impl IntoElement {
+    h_flex()
+        .gap_4()
+        .items_center()
+        .justify_between()
+        .child(
+            v_flex()
+                .child(div().text_sm().child(label.to_string()))
+                .children(hint.map(|h| div().text_xs().text_color(hsla(color::MUTED)).child(h))),
+        )
+        .child(control)
+}
+
+fn percent(v: f32) -> String {
+    format!("{:.0}%", v * 100.0)
+}
+
+impl SettingsView {
+    fn header(&mut self) -> AnyElement {
+        let look = Appearance::from_name(&self.cfg.name);
+        h_flex()
+            .gap_4()
+            .items_center()
+            .child(
+                div()
+                    .size(px(120.))
+                    .flex()
+                    .items_end()
+                    .justify_center()
+                    .rounded(px(8.))
+                    .bg(hsla(color::SUBTLE))
+                    .children(self.hero_image().map(|im| {
+                        img(im)
+                            .max_w(px(112.))
+                            .max_h(px(112.))
+                            .object_fit(ObjectFit::Contain)
+                    })),
+            )
+            .child(
+                v_flex()
+                    .flex_1()
+                    .gap_2()
+                    .child(
+                        div()
+                            .text_sm()
+                            .text_color(hsla(color::MUTED))
+                            .child("Tên nhân vật"),
+                    )
+                    .child(Input::new(&self.name))
+                    .child(
+                        div()
+                            .text_xs()
+                            .text_color(hsla(color::MUTED))
+                            .child(look.describe()),
+                    ),
+            )
+            .into_any_element()
+    }
+
+    fn characters(&mut self, cx: &mut Context<Self>) -> AnyElement {
+        let current = self.cfg.name.trim().to_lowercase();
+        let list = Appearance::characters();
+        let mut grid = div().flex().flex_wrap().gap_2();
+        for (name, look) in list {
+            let picked = current == name.to_lowercase();
+            let thumb = self.thumb(name);
+            let label = format!("{name} · {}", look.species.name());
+            grid = grid.child(
+                v_flex()
+                    .id(SharedString::from(format!("char-{name}")))
+                    .w(px(88.))
+                    .items_center()
+                    .gap_1()
+                    .p_1()
+                    .rounded(px(6.))
+                    .border_1()
+                    .border_color(hsla(if picked { color::ACCENT } else { color::LINE }))
+                    .bg(hsla(if picked { color::SUBTLE } else { color::CARD }))
+                    .hover(|s| s.bg(hsla(color::SUBTLE)))
+                    .cursor_pointer()
+                    .child(
+                        div()
+                            .h(px(64.))
+                            .flex()
+                            .items_end()
+                            .justify_center()
+                            .children(thumb.map(|im| {
+                                img(im)
+                                    .max_h(px(62.))
+                                    .max_w(px(80.))
+                                    .object_fit(ObjectFit::Contain)
+                            })),
+                    )
+                    .child(div().text_xs().child(name))
+                    .on_click(cx.listener(move |this, _, window, cx| {
+                        this.pick_name(name, window, cx);
+                    }))
+                    .tooltip(move |window, cx| {
+                        gpui_component::tooltip::Tooltip::new(label.clone()).build(window, cx)
+                    }),
+            );
+        }
+        grid.into_any_element()
+    }
+
+    fn toys(&mut self, cx: &mut Context<Self>) -> AnyElement {
+        let mut bar = h_flex().gap_1();
+        for (id, label, _) in TOYS {
+            let picked = self.cfg.toy == id;
+            bar = bar.child(
+                div()
+                    .id(SharedString::from(format!("toy-{id}")))
+                    .px_3()
+                    .py_1()
+                    .text_sm()
+                    .rounded(px(6.))
+                    .border_1()
+                    .border_color(hsla(if picked { color::ACCENT } else { color::LINE }))
+                    .bg(hsla(if picked { color::SUBTLE } else { color::CARD }))
+                    .hover(|s| s.bg(hsla(color::SUBTLE)))
+                    .cursor_pointer()
+                    .child(label)
+                    .on_click(cx.listener(move |this, _, _, cx| {
+                        this.cfg.toy = id.to_string();
+                        this.save(cx);
+                    })),
+            );
+        }
+        bar.into_any_element()
+    }
+}
+
+impl Render for SettingsView {
+    fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let header = self.header();
+        let characters = self.characters(cx);
+        let toys = self.toys(cx);
+        let muted = self.cfg.muted;
+        let autostart = self.cfg.autostart;
+        let has_autostart = self.hooks.autostart_set.is_some();
+        v_flex()
+            .id("settings")
+            .size_full()
+            .overflow_y_scroll()
+            .bg(hsla(color::PAGE))
+            .text_color(hsla(color::TEXT))
+            .p_5()
+            .gap_5()
+            .child(header)
+            .child(card("Nhân vật", characters))
+            .child(card(
+                "Hiển thị",
+                v_flex()
+                    .gap_3()
+                    .child(row(
+                        "Kích thước",
+                        Some(percent(self.cfg.size)),
+                        div().w(px(220.)).child(Slider::new(&self.size)),
+                    ))
+                    .child(row(
+                        "Tốc độ chạy",
+                        Some(percent(self.cfg.speed)),
+                        div().w(px(220.)).child(Slider::new(&self.speed)),
+                    )),
+            ))
+            .child(card(
+                "Âm thanh",
+                v_flex()
+                    .gap_3()
+                    .child(row(
+                        "Âm lượng",
+                        Some(percent(self.cfg.volume)),
+                        div()
+                            .w(px(220.))
+                            .child(Slider::new(&self.volume).disabled(muted)),
+                    ))
+                    .child(row(
+                        "Tắt tiếng",
+                        None,
+                        Switch::new("muted").checked(muted).on_click(cx.listener(
+                            |this, on: &bool, _, cx| {
+                                this.cfg.muted = *on;
+                                this.save(cx);
+                            },
+                        )),
+                    )),
+            ))
+            .child(card(
+                "Chơi một mình",
+                row(
+                    "Đồ chơi khi rảnh",
+                    Some("Thỉnh thoảng nhân vật lấy ra chơi".into()),
+                    toys,
+                ),
+            ))
+            .when(has_autostart, |this| {
+                this.child(card(
+                    "Hệ thống",
+                    row(
+                        "Chạy MiuDesk cùng Windows",
+                        None,
+                        Switch::new("autostart")
+                            .checked(autostart)
+                            .on_click(cx.listener(|this, on: &bool, _, cx| {
+                                this.cfg.autostart = *on;
+                                this.save(cx);
+                            })),
+                    ),
+                ))
+            })
+            .child(
+                h_flex()
+                    .justify_between()
+                    .items_center()
+                    .child(
+                        div()
+                            .text_xs()
+                            .text_color(hsla(color::MUTED))
+                            .children(self.status.clone()),
+                    )
+                    .child(
+                        div()
+                            .id("reset")
+                            .px_3()
+                            .py_1()
+                            .text_sm()
+                            .rounded(px(6.))
+                            .border_1()
+                            .border_color(hsla(color::LINE))
+                            .bg(hsla(color::CARD))
+                            .hover(|s| s.bg(hsla(color::SUBTLE)))
+                            .cursor_pointer()
+                            .child("Đặt lại mặc định")
+                            .on_click(cx.listener(|this, _, window, cx| this.reset(window, cx))),
+                    ),
+            )
+    }
+}
+
+impl SettingsView {
+    fn reset(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let d = Config {
+            autostart: self.cfg.autostart,
+            ..Config::default()
+        };
+        self.name
+            .update(cx, |s, cx| s.set_value(d.name.clone(), window, cx));
+        for (state, v) in [
+            (&self.size, d.size),
+            (&self.speed, d.speed),
+            (&self.volume, d.volume),
+        ] {
+            state.update(cx, |s, cx| s.set_value(v, window, cx));
+        }
+        self.cfg = d;
+        self.save(cx);
+    }
+}
+
+/// Cho thanh trượt, công tắc và viền chọn dùng màu cam của MiuDesk.
+pub fn apply_theme(cx: &mut gpui::App) {
+    let theme = gpui_component::Theme::global_mut(cx);
+    let accent = hsla(color::ACCENT);
+    theme.primary = accent;
+    theme.primary_hover = accent.opacity(0.9);
+    theme.primary_active = accent;
+    theme.tokens.slider_bar = accent.into();
+    theme.ring = accent;
+}

@@ -318,46 +318,11 @@ fn draw_accessory(pm: &mut Pixmap, h: &Head, look: &Appearance) {
     let c = look.accessory_color;
     let edge = darken(c, 0.55);
     let (fwd, left, up) = (h.fwd, h.left, h.up);
-    let facing = fwd.dot(h.viewer);
     let at = |d: Vec3| h.f.at(h.s.head, d);
-    // Vòng cổ nằm ngay dưới cằm.
-    let chin = -up * (HEAD_R * 1.04) - fwd * 1.0;
     match look.accessory {
         Accessory::None => {}
-        Accessory::Bell | Accessory::Scarf => {
-            let scarf = look.accessory == Accessory::Scarf;
-            let w = HEAD_R * 0.62;
-            let pts = [
-                at(chin + left * (w * 0.62) + fwd * (w * 0.3)),
-                at(chin + fwd * (w * 0.55) - up * 2.0),
-                at(chin - left * (w * 0.62) + fwd * (w * 0.3)),
-            ];
-            if let Some(path) = curve(pts[0], pts[1], pts[2]) {
-                let width = if scarf { 5.0 } else { 2.6 } * k;
-                stroke(pm, &path, edge, 1.0, width + 1.2 * k.sqrt());
-                stroke(pm, &path, c, 1.0, width);
-            }
-            if facing > -0.3 {
-                let front = at(chin + fwd * (w * 0.55) - up * 3.0);
-                if scarf {
-                    let end = at(chin + fwd * (w * 0.5) - up * 10.0 - left * 2.5);
-                    if let Some(path) = line(&[front, end]) {
-                        stroke(pm, &path, edge, 1.0, 5.2 * k);
-                        stroke(pm, &path, c, 1.0, 3.8 * k);
-                    }
-                } else if let Some(bell) =
-                    ellipse(front + V2::new(0.0, 1.6 * k), 2.6 * k, 2.6 * k, 0.0)
-                {
-                    fill(pm, &bell, [248, 204, 84], 1.0);
-                    stroke(pm, &bell, [150, 110, 40], 1.0, 0.9 * k.sqrt());
-                    if let Some(g) =
-                        ellipse(front + V2::new(-0.8 * k, 0.9 * k), 0.8 * k, 0.8 * k, 0.0)
-                    {
-                        fill(pm, &g, [255, 248, 220], 1.0);
-                    }
-                }
-            }
-        }
+        // Vòng cổ, chuông, khăn vẽ quanh cổ trước lớp đầu: xem `draw_neckwear`.
+        Accessory::Bell | Accessory::Scarf => {}
         Accessory::Bow | Accessory::Flower => {
             // Cài ở gốc tai bên gần người xem.
             let side = if left.dot(h.viewer) >= 0.0 { 1.0 } else { -1.0 };
@@ -391,6 +356,87 @@ fn draw_accessory(pm: &mut Pixmap, h: &Head, look: &Appearance) {
                     fill(pm, &mid, [250, 210, 90], 1.0);
                 }
             }
+        }
+    }
+}
+
+/// Vòng cổ có chuông hoặc khăn quàng, quấn quanh cổ trong không gian 3D.
+///
+/// Gọi trước khi vẽ lớp đầu: cái đầu to tự che nửa trên, chỉ phần dưới cằm lộ ra như
+/// thật. Chỉ vẽ nửa vòng quay về phía người xem.
+pub fn draw_neckwear(pm: &mut Pixmap, s: &Skeleton, look: &Appearance, f: &Frame) {
+    let scarf = match look.accessory {
+        Accessory::Bell => false,
+        Accessory::Scarf => true,
+        _ => return,
+    };
+    let k = f.scale;
+    let c = look.accessory_color;
+    let edge = darken(c, 0.55);
+    let viewer = f.cam.toward_viewer();
+    // Vòng nằm ở gốc cổ, hơi lệch về phía ngực cho khỏi bị đầu che hết.
+    let center = s.neck.lerp(s.chest, 0.3);
+    let axis = (s.head - s.chest).normalize_or(Vec3::new(0.0, 0.0, 1.0));
+    let (fwd, _, _) = s.head_basis();
+    let u = (fwd - axis * fwd.dot(axis)).normalize_or(Vec3::new(1.0, 0.0, 0.0));
+    let w = axis.cross(u);
+    let radius = 10.5 * look.chubby.max(0.9);
+    let ring = |a: f32| u * a.cos() + w * a.sin();
+    let at = |d: Vec3| f.at(center, d);
+
+    // Nửa vòng phía trước: gom các đoạn liền nhau có mặt quay ra người xem.
+    let width = if scarf { 5.5 } else { 2.8 } * k;
+    let steps = 36;
+    let mut run: Vec<V2> = Vec::new();
+    let mut flush = |run: &mut Vec<V2>| {
+        if run.len() >= 2
+            && let Some(path) = line(run)
+        {
+            stroke(pm, &path, edge, 1.0, width + 1.3 * k.sqrt());
+            stroke(pm, &path, c, 1.0, width);
+        }
+        run.clear();
+    };
+    for i in 0..=steps {
+        let a = i as f32 / steps as f32 * std::f32::consts::TAU;
+        let d = ring(a);
+        if d.dot(viewer) > -0.1 {
+            run.push(at(d * radius));
+        } else {
+            flush(&mut run);
+        }
+    }
+    flush(&mut run);
+
+    // Chuông hoặc hai vạt khăn treo ở trước cổ.
+    if u.dot(viewer) < -0.25 {
+        return;
+    }
+    let front = u * radius;
+    let down = Vec3::new(0.0, 0.0, -1.0);
+    if scarf {
+        for (side, len) in [(-1.0, 9.0), (1.0, 7.0)] {
+            let a = at(front + w * (1.5 * side));
+            let b = at(front + w * (2.5 * side) + down * len + u * 1.5);
+            if let Some(path) = line(&[a, b]) {
+                stroke(pm, &path, edge, 1.0, 5.0 * k);
+                stroke(pm, &path, c, 1.0, 3.6 * k);
+            }
+        }
+    } else {
+        let p = at(front + down * 2.6 + u * 0.8);
+        if let Some(bell) = ellipse(p, 2.8 * k, 2.8 * k, 0.0) {
+            fill(pm, &bell, [248, 204, 84], 1.0);
+            stroke(pm, &bell, [150, 110, 40], 1.0, 0.9 * k.sqrt());
+        }
+        if let Some(g) = ellipse(p + V2::new(-0.9 * k, -0.9 * k), 0.8 * k, 0.8 * k, 0.0) {
+            fill(pm, &g, [255, 248, 220], 1.0);
+        }
+        if let Some(slot) = line(&[
+            p + V2::new(-1.2 * k, 1.0 * k),
+            p + V2::new(1.2 * k, 1.0 * k),
+        ]) {
+            stroke(pm, &slot, [150, 110, 40], 1.0, 0.7 * k.sqrt());
         }
     }
 }

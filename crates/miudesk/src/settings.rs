@@ -5,7 +5,7 @@ use std::f32::consts::TAU;
 use std::time::{Duration, Instant};
 
 use eframe::egui::{self, Color32, FontData, FontDefinitions, FontFamily, RichText, TextureHandle};
-use miu_config::{Config, SIZE_RANGE, SPEED_RANGE};
+use miu_config::{Config, SIZE_RANGE, SPEED_RANGE, TOYS};
 use miu_core::{Pose, Vec2};
 use miu_render::{Appearance, CatRenderer, Palette};
 
@@ -194,6 +194,26 @@ fn percent(v: f64, _: std::ops::RangeInclusive<usize>) -> String {
     format!("{:.0}%", v * 100.0)
 }
 
+impl SettingsApp {
+    /// Chọn đồ chơi nhân vật chơi khi rảnh.
+    fn toy_picker(&mut self, ui: &mut egui::Ui) {
+        ui.horizontal(|ui| {
+            ui.label("Đồ chơi khi rảnh");
+            let current = TOYS
+                .iter()
+                .find(|t| t.0 == self.cfg.toy)
+                .map_or("Cuộn len", |t| t.1);
+            egui::ComboBox::from_id_salt("toy")
+                .selected_text(current)
+                .show_ui(ui, |ui| {
+                    for (id, label, _) in TOYS {
+                        ui.selectable_value(&mut self.cfg.toy, id.to_string(), label);
+                    }
+                });
+        });
+    }
+}
+
 impl eframe::App for SettingsApp {
     fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
         let tex = self.preview(ctx).clone();
@@ -275,6 +295,8 @@ impl eframe::App for SettingsApp {
                     });
                     ui.checkbox(&mut self.cfg.muted, "Tắt tiếng mèo");
                 });
+
+                section(ui, "Chơi một mình", |ui| self.toy_picker(ui));
 
                 section(ui, "Hệ thống", |ui| {
                     ui.checkbox(&mut self.cfg.autostart, "Chạy MiuDesk cùng Windows");

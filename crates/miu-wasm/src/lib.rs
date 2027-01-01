@@ -6,7 +6,7 @@
 use std::cell::RefCell;
 
 use miu_audio::{Sound, Voice};
-use miu_core::{Button, Event, Input, Pet, PetConfig, Pose, Vec2};
+use miu_core::{Button, Event, Input, Pet, PetConfig, Pose, ToyKind, Vec2};
 use miu_render::{Appearance, CatRenderer, Palette, Species};
 
 struct Demo {
@@ -69,6 +69,21 @@ pub extern "C" fn miu_init(scale: f32, x: f32, y: f32) {
 #[unsafe(no_mangle)]
 pub extern "C" fn miu_set_palette(index: u32) {
     with(|d| d.renderer.set_palette(palette(index)));
+}
+
+/// Đồ chơi khi rảnh: 0 không chơi, 1 cuộn len, 2 chuột đồ chơi, 3 lông vũ.
+#[unsafe(no_mangle)]
+pub extern "C" fn miu_set_toy(kind: u32) {
+    with(|d| {
+        let mut cfg = d.pet.config().clone();
+        cfg.toy = match kind {
+            1 => Some(ToyKind::Yarn),
+            2 => Some(ToyKind::Mouse),
+            3 => Some(ToyKind::Feather),
+            _ => None,
+        };
+        d.pet.set_config(cfg);
+    });
 }
 
 /// Vùng nhớ để JavaScript ghi tên (UTF-8, tối đa 256 byte) trước khi gọi `miu_set_name`.

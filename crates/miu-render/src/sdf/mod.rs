@@ -53,6 +53,9 @@ pub fn draw(
         }
     }
     for layer in &shapes.layers {
+        if layer.kind == LayerKind::Head {
+            face::draw_neckwear(pm, skel, look, &frame);
+        }
         {
             let mut canvas = Canvas {
                 data: pm.data_mut(),

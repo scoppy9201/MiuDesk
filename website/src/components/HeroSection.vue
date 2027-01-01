@@ -3,8 +3,8 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import CatPortrait from './CatPortrait.vue'
 import DesktopProps from './DesktopProps.vue'
 import WinTitleBar from './WinTitleBar.vue'
-import { DOCS, RELEASES, characters, stateLabels, suggestedNames } from '../data/content'
-import { petDescription, petFailed, petName, petReady, petState, setName, soundOn, toggleSound } from '../composables/usePet'
+import { DOCS, RELEASES, characters, stateLabels, suggestedNames, toys } from '../data/content'
+import { petDescription, petFailed, petName, petReady, petState, petToy, setName, setToy, soundOn, toggleSound } from '../composables/usePet'
 
 const base = import.meta.env.BASE_URL
 // Đủ loài trong một hàng ngắn.
@@ -104,6 +104,21 @@ onBeforeUnmount(() => clearInterval(timer))
                                 <button type="button" class="rounded-md border border-line bg-sky px-3.5 text-[13px] hover:bg-paper" @click="roll">Tên khác</button>
                             </div>
                             <p class="mt-3 min-h-10 text-[13px] leading-relaxed" aria-live="polite">{{ petDescription }}</p>
+                            <div class="mt-3 flex flex-wrap items-center gap-1.5 text-[13px]" role="radiogroup" aria-label="Đồ chơi khi rảnh">
+                                <span class="mr-1 text-muted">Đồ chơi khi rảnh</span>
+                                <button
+                                    v-for="t in toys"
+                                    :key="t.kind"
+                                    type="button"
+                                    role="radio"
+                                    :aria-checked="petToy === t.kind"
+                                    class="rounded-md border px-2.5 py-0.5"
+                                    :class="petToy === t.kind ? 'border-ginger bg-sky' : 'border-line hover:bg-sky'"
+                                    @click="setToy(t.kind)"
+                                >
+                                    {{ t.label }}
+                                </button>
+                            </div>
                             <div class="mt-3 flex flex-wrap gap-2">
                                 <label class="flex items-center gap-2.5 text-[13px]">
                                     <input type="checkbox" class="win-switch" :checked="soundOn" @change="toggleSound" />

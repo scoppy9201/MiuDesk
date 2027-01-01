@@ -26,6 +26,7 @@ Tệp chưa tồn tại thì MiuDesk dùng giá trị mặc định và tạo t�
 | `volume` | số | `0.7` | `0.0` – `1.0` | Âm lượng tiếng mèo |
 | `muted` | đúng/sai | `false` | | Tắt hẳn tiếng mèo |
 | `autostart` | đúng/sai | `false` | | Chạy MiuDesk khi đăng nhập Windows |
+| `toy` | chữ | `"yarn"` | `yarn`, `mouse`, `feather`, `none` | Đồ chơi khi rảnh: cuộn len, chuột đồ chơi, lông vũ, hoặc không chơi |
 
 Giá trị nằm ngoài giới hạn được kéo về mép gần nhất. Giá trị hỏng (ví dụ không phải số) được thay bằng mặc định. Trường thiếu cũng dùng mặc định, nên tệp chỉ cần chứa những gì bạn muốn đổi.
 
@@ -38,7 +39,8 @@ Giá trị nằm ngoài giới hạn được kéo về mép gần nhất. Giá 
   "speed": 0.8,
   "volume": 0.5,
   "muted": false,
-  "autostart": true
+  "autostart": true,
+  "toy": "feather"
 }
 ```
 

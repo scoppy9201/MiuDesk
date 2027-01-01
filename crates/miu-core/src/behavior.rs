@@ -238,6 +238,9 @@ pub struct Pet {
     state: State,
     state_time: f32,
     still_time: f32,
+    /// Thời gian người dùng không động tới chuột; quyết định lúc nào buồn ngủ.
+    /// Nhân vật tự đi lại (đuổi đồ chơi) không làm mất cơn buồn ngủ.
+    quiet_time: f32,
     wake_accum: f32,
     last_cursor: Vec2,
     idle_action_timer: f32,
@@ -265,6 +268,8 @@ pub struct Pet {
     roll_timer: f32,
     near_time: f32,
     toy: Option<Toy>,
+    /// Số động tác rảnh rỗi từ lần chơi đồ chơi gần nhất.
+    since_play: u8,
     /// Thời gian từ lúc bắt đầu vả đồ chơi, nếu đang vả.
     toy_swat: Option<f32>,
 }
@@ -289,6 +294,7 @@ impl Pet {
             state: State::Idle,
             state_time: 0.0,
             still_time: 0.0,
+            quiet_time: 0.0,
             wake_accum: 0.0,
             last_cursor: pos,
             idle_action_timer: first_action,
@@ -298,7 +304,11 @@ impl Pet {
             pounce_to: pos,
             blink_timer: 2.0,
             blink_t: None,
-            rng: 0x9E37_79B9_7F4A_7C15,
+            // Hạt giống theo chỗ xuất hiện: mỗi lần chạy một chuỗi động tác khác nhau,
+            // còn kiểm thử (luôn xuất hiện ở cùng chỗ) vẫn lặp lại được.
+            rng: 0x9E37_79B9_7F4A_7C15
+                ^ (u64::from(pos.x.to_bits()) << 32)
+                ^ u64::from(pos.y.to_bits()),
             prev_vel: Vec2::ZERO,
             accel_smooth: Vec2::ZERO,
             tail_swing_v: 0.0,
@@ -313,6 +323,7 @@ impl Pet {
             roll_timer: 0.0,
             near_time: 0.0,
             toy: None,
+            since_play: 0,
             toy_swat: None,
         }
     }
@@ -400,6 +411,11 @@ impl Pet {
         let dt = dt.clamp(0.0, 0.1);
         let moved = (input.cursor - self.last_cursor).length();
         self.last_cursor = input.cursor;
+        if moved > 0.5 || input.press.is_some() || input.held || input.scroll != 0.0 {
+            self.quiet_time = 0.0;
+        } else {
+            self.quiet_time += dt.clamp(0.0, 0.1);
+        }
 
         let to = input.cursor - self.pos;
         let dist = to.length();
@@ -487,7 +503,7 @@ impl Pet {
                 let busy = self.state == State::Stretch && self.state_time < length * 0.7;
                 if dist > self.cfg.follow_distance * 1.6 && !busy {
                     self.chase(dt, to, dist);
-                } else if self.still_time > self.cfg.sleep_after {
+                } else if self.sleepy() {
                     self.enter(State::Sleep);
                 } else if self.state_time >= length {
                     let rest = self.resting_state();
@@ -728,6 +744,11 @@ impl Pet {
         t.map_or(0.0, |t| (t / self.cfg.swat_time).min(1.0))
     }
 
+    /// Người dùng để yên đủ lâu và nhân vật đang đứng yên: đi ngủ.
+    fn sleepy(&self) -> bool {
+        self.quiet_time > self.cfg.sleep_after && self.still_time > self.cfg.sit_after
+    }
+
     fn resting_state(&self) -> State {
         if self.still_time > self.cfg.sit_after {
             State::Sit
@@ -761,9 +782,12 @@ impl Pet {
         let (lo, hi) = self.cfg.idle_action_every;
         self.idle_action_timer = lo + (hi - lo) * self.next_random();
         // Bốc ngẫu nhiên, nhưng không lặp một động tác quá hai lần liền.
+        // Chơi đồ chơi chen giữa các động tác khác, chậm nhất là mỗi động tác thứ ba.
+        let play = self.next_random() < 0.3 || self.since_play >= 2;
         if let Some(kind) = self.cfg.toy
-            && self.next_random() < 0.3
+            && play
         {
+            self.since_play = 0;
             // Đặt đồ chơi ngay trước mặt rồi chơi.
             let size = self.cfg.body_height;
             self.toy = None;
@@ -771,6 +795,7 @@ impl Pet {
             self.toy = Some(Toy::new(kind, self.pos.x + self.facing * size * 1.1));
             return;
         }
+        self.since_play = self.since_play.saturating_add(1);
         let x = self.next_random();
         let mut action = if x < 0.4 {
             0
@@ -819,7 +844,7 @@ impl Pet {
         };
         if next == State::Idle {
             self.still_time += dt;
-            let idle = if self.still_time > c.sleep_after {
+            let idle = if self.quiet_time > c.sleep_after && self.still_time > c.sit_after {
                 State::Sleep
             } else if self.still_time > c.sit_after {
                 State::Sit
@@ -1057,8 +1082,15 @@ mod tests {
         let cursor = Vec2::new(30.0, -40.0);
         run(&mut pet, cursor, sit + 0.5);
         assert_eq!(pet.state(), State::Sit);
-        run(&mut pet, cursor, sleep - sit);
-        assert_eq!(pet.state(), State::Sleep);
+        run(&mut pet, cursor, sleep - sit - 1.0);
+        assert_ne!(pet.state(), State::Sleep, "chưa tới giờ ngủ");
+        // Có thể đang chơi dở hoặc đi về chỗ cũ: cho thêm ít giây rồi phải ngủ.
+        let mut waited = 0.0;
+        while pet.state() != State::Sleep && waited < 15.0 {
+            run(&mut pet, cursor, 0.5);
+            waited += 0.5;
+        }
+        assert_eq!(pet.state(), State::Sleep, "để yên lâu phải ngủ");
         run(&mut pet, cursor, 3.0);
         assert!(pet.pose().sleep > 0.9 && pet.pose().blink > 0.9);
         assert!(pet.is_purring());

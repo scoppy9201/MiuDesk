@@ -2,6 +2,8 @@
 
 ## Chưa phát hành
 
+- Thỏ đi bằng cách nhảy cóc: hai chân sau cùng đạp, cả người bật lên thành vòng cung mỗi nhịp.
+
 - Tô màu hai tông kiểu hoạt hình thay cho đổ bóng bóng loáng: lông trông mềm, không còn giống nhựa.
 
 - Cửa sổ cài đặt: công tắc dùng màu của giao diện (trước đây màu đen), bệ đứng trên sân khấu mềm hơn, nhân vật hiện ngay cả khi cửa sổ chưa được chọn.

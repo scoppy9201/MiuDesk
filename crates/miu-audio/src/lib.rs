@@ -25,15 +25,18 @@ pub enum Sound {
     Yawn,
     /// Tiếng vui khi được vuốt ve: mèo "mrrr", cún rên khe khẽ, cáo "kékéké".
     Happy,
+    /// Tiếng rộp khi cắn cà rốt, giống nhau ở mọi loài.
+    Munch,
 }
 
 impl Sound {
-    pub const ALL: [Sound; 5] = [
+    pub const ALL: [Sound; 6] = [
         Sound::Meow,
         Sound::Mew,
         Sound::Chirp,
         Sound::Yawn,
         Sound::Happy,
+        Sound::Munch,
     ];
 }
 

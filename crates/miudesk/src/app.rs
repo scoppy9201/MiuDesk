@@ -168,7 +168,7 @@ pub fn run() -> Result<(), Box<dyn Error>> {
         }
 
         step(&mut overlay, &mut pet, &mut frame, dt);
-        play_sounds(&mut pet, &player);
+        play_sounds(&mut pet, &player, &look.cfg);
         frame.present(&mut overlay, &mut renderer, &pet)?;
 
         if now - last_raise > RAISE_EVERY {
@@ -312,23 +312,26 @@ fn step(overlay: &mut Overlay, pet: &mut Pet, frame: &mut FrameState, dt: f32) {
     }
 }
 
-fn play_sounds(pet: &mut Pet, player: &Option<Player>) {
+fn play_sounds(pet: &mut Pet, player: &Option<Player>, cfg: &Config) {
     let Some(p) = player else {
         pet.drain_events().for_each(drop);
         return;
     };
     for event in pet.drain_events() {
-        p.play(match event {
-            Event::Woke => Sound::Meow,
-            Event::Startled | Event::Picked | Event::Dizzy => Sound::Mew,
-            Event::Pounced | Event::Swatted | Event::Rolled => Sound::Chirp,
-            Event::Yawned => Sound::Yawn,
+        let (group, sound) = match event {
+            Event::Woke => ("calls", Sound::Meow),
+            Event::Startled | Event::Picked | Event::Dizzy => ("calls", Sound::Mew),
+            Event::Pounced | Event::Swatted | Event::Rolled => ("play", Sound::Chirp),
+            Event::Yawned => ("yawn", Sound::Yawn),
             // Vuốt ve thì gừ gừ (qua `is_purring`), thả xuống thì im lặng.
-            Event::Petted | Event::Ate => Sound::Happy,
+            Event::Petted | Event::Ate => ("purr", Sound::Happy),
             Event::Dropped => continue,
-        });
+        };
+        if cfg.sound_on(group) {
+            p.play(sound);
+        }
     }
-    p.set_purring(pet.is_purring());
+    p.set_purring(pet.is_purring() && cfg.sound_on("purr"));
 }
 
 /// Mở cửa sổ cài đặt trong một tiến trình riêng để vòng lặp vẽ mèo không bị chặn.

@@ -36,6 +36,7 @@ Chỉ khi con trỏ nằm đúng trên hình mèo thì cú bấm mới tới mè
 
 - **Đang gõ phím:** chuột đứng yên mà bạn vẫn thao tác thì mèo mờ dần còn khoảng một phần ba. Thôi gõ hoặc rê chuột tới là mèo rõ lại.
 - **Xem phim, chơi game, trình chiếu:** khi cửa sổ đang chọn phủ kín màn hình, mèo ẩn hẳn và im tiếng. Thoát toàn màn hình thì mèo quay lại.
+- **Tự ẩn khi để yên:** bật trong thẻ Hiển thị (1, 5 hoặc 15 phút). Không đụng tới máy đủ lâu thì mèo mờ dần rồi ẩn; động chuột hay gõ phím là hiện lại.
 
 ## Âm thanh
 

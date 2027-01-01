@@ -29,6 +29,7 @@ Tệp chưa tồn tại thì MiuDesk dùng giá trị mặc định và tạo t�
 | `toy` | chữ | `"yarn"` | `yarn`, `mouse`, `feather`, `fish`, `surprise`, `none` | Đồ chơi khi rảnh: cuộn len, chuột đồ chơi, lông vũ, cá bông, bất ngờ (mỗi lần một món), hoặc không chơi |
 | `theme` | chữ | `"ginger"` | `ginger`, `matcha` | Giao diện cửa sổ cài đặt: Gừng hoặc Trà xanh |
 | `polite` | đúng/sai | `true` | | Con trỏ đứng yên trên nhân vật một lúc thì nhân vật bước sang bên nhường chỗ |
+| `hide_after` | số | `0` | 0 tới 86400 | Không đụng tới chuột, phím bấy nhiêu giây thì ẩn nhân vật (cửa sổ cài đặt có 1, 5, 15 phút); động vào máy là hiện lại. 0 là không tự ẩn |
 
 Giá trị nằm ngoài giới hạn được kéo về mép gần nhất. Giá trị hỏng (ví dụ không phải số) được thay bằng mặc định. Trường thiếu cũng dùng mặc định, nên tệp chỉ cần chứa những gì bạn muốn đổi.
 

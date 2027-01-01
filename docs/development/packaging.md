@@ -5,7 +5,7 @@ order: 8
 
 # Đóng gói và phát hành
 
-Workflow [release.yml](https://github.com/scoppy9201/MiuDesk/blob/main/.github/workflows/release.yml) chạy khi đẩy tag `v*` lên `main`: build `miudesk.exe` bản release trên Windows và đính vào GitHub Release cùng tệp SHA-256.
+Workflow [release.yml](https://github.com/scoppy9201/MiuDesk/blob/main/.github/workflows/release.yml) chạy khi đẩy tag `v*` lên `main`: build `miudesk.exe` bản release trên Windows và đính vào GitHub Release cùng tệp SHA-256. Nội dung bản phát hành lấy từ mục cùng số phiên bản trong `CHANGELOG.md` (`scripts/release_notes.py`); thiếu mục đó thì workflow dừng.
 
 ## Các bước
 

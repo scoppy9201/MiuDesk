@@ -10,12 +10,12 @@ use miu_render::{Appearance, CatRenderer, Palette};
 use crate::preview::Portrait;
 
 /// Kích thước sân khấu, pixel logic.
-pub const WIDTH: f32 = 360.0;
-pub const HEIGHT: f32 = 210.0;
+pub const WIDTH: f32 = 440.0;
+pub const HEIGHT: f32 = 250.0;
 /// Mặt đất cách đáy khung.
-const GROUND: f32 = HEIGHT - 34.0;
+pub const GROUND: f32 = HEIGHT - 44.0;
 /// Tỉ lệ vẽ cố định, để nhân vật vừa khung dù người dùng chọn cỡ nào.
-const SCALE: f32 = 1.15;
+const SCALE: f32 = 1.45;
 
 /// Một khung hình: ảnh nhân vật và chỗ đặt góc trên trái trong sân khấu.
 pub struct Frame {

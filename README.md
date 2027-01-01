@@ -6,7 +6,7 @@
 
 **Người bạn nhỏ trên màn hình máy tính.**
 
-Một chú mèo vector chạy theo con trỏ chuột, ngồi chờ khi bạn dừng tay, ngáp, rình vồ con trỏ và cuộn tròn ngủ khi bạn đi vắng. Viết bằng Rust, giao diện tiếng Việt, mã nguồn mở.
+Một chú mèo (hay thỏ, cáo, cún…) chạy theo con trỏ chuột, ngồi chờ khi bạn dừng tay, ngáp, rình vồ con trỏ và cuộn tròn ngủ khi bạn đi vắng. Viết bằng Rust, giao diện tiếng Việt, mã nguồn mở.
 
 [![CI](https://github.com/scoppy9201/MiuDesk/actions/workflows/ci.yml/badge.svg)](https://github.com/scoppy9201/MiuDesk/actions/workflows/ci.yml)
 [![Giấy phép](https://img.shields.io/badge/license-MIT%20%2F%20Apache--2.0-ef8f3c)](#giấy-phép)
@@ -14,6 +14,10 @@ Một chú mèo vector chạy theo con trỏ chuột, ngồi chờ khi bạn d�
 ![Nền tảng](https://img.shields.io/badge/platform-Windows%2010%2F11-6aa85a)
 
 [Trang giới thiệu](https://scoppy9201.github.io/MiuDesk/) · [Tài liệu](https://scoppy9201.github.io/MiuDesk/docs/guide/introduction) · [Tải về](https://github.com/scoppy9201/MiuDesk/releases) · [Báo lỗi](https://github.com/scoppy9201/MiuDesk/issues)
+
+<br />
+
+<img src="docs/media/play.png" alt="Mèo mướp đi theo con trỏ, thỏ trắng gặm cà rốt, cáo vả cuộn len" width="720" />
 
 </div>
 
@@ -23,14 +27,21 @@ Một chú mèo vector chạy theo con trỏ chuột, ngồi chờ khi bạn d�
 - **Chuyển động mềm:** có gia tốc và quán tính; thân nghiêng theo hướng chạy, đuôi đung đưa như lò xo; bám nhịp làm tươi của màn hình.
 - **Biết chơi:** đi, chạy, ngồi, ngáp, liếm chân, rình rồi vồ con trỏ, ngủ khi bạn vắng mặt.
 - **Chơi cùng bạn:** bấm để vuốt ve, chuột phải bị vả, lăn chuột thì nằm ngửa, kéo để xách đi, lắc mạnh là chóng mặt.
+- **17 nhân vật dựng sẵn:** mèo nhiều kiểu lông, cáo, thỏ, gấu, gấu trúc, cún, hổ con; thỏ còn tự lôi cà rốt ra gặm.
 - **Mỗi tên một chú mèo:** tên quyết định màu lông, kiểu lông (mướp, tam thể, Xiêm, tuxedo…), màu mắt và phụ kiện.
 - **Có tiếng kêu:** tiếng meo, "mrrp" và gừ gừ được tổng hợp bằng code, không dùng tệp âm thanh.
 - **Cửa sổ cài đặt tiếng Việt:** tên, kích thước, tốc độ, âm lượng, chạy cùng Windows. Thay đổi áp dụng ngay.
 - **Nhẹ:** chỉ vẽ một khung nhỏ quanh mèo và giảm nhịp khung hình khi mèo ngủ. Vẽ bằng vector nên sắc nét ở mọi DPI.
 
+<p align="center"><img src="docs/media/characters.png" alt="17 nhân vật dựng sẵn của MiuDesk" width="860" /></p>
+
+Ảnh trên do chính bộ vẽ của MiuDesk xuất ra: `cargo run --release -p miu-render --example media -- docs/media`.
+
 ## Cài đặt
 
 Tải `miudesk.exe` ở trang [Releases](https://github.com/scoppy9201/MiuDesk/releases) rồi chạy. Cần Windows 10 hoặc 11; bản macOS đang được làm.
+
+Tệp chưa được ký số nên Windows SmartScreen có thể cảnh báo: bấm **Thông tin thêm → Vẫn chạy**. Xem [cách xử lý](https://scoppy9201.github.io/MiuDesk/docs/guide/troubleshooting) nếu Smart App Control chặn.
 
 Build từ mã nguồn cần [Rust](https://rustup.rs) bản stable:
 

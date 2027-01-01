@@ -5,7 +5,7 @@ use std::time::{Duration, Instant};
 use miu_audio::{Player, Sound};
 use miu_core::{Event, Input, Pet, PetConfig, State, Vec2};
 use miu_platform::Overlay;
-use miu_render::{CatRenderer, Palette};
+use miu_render::{Appearance, CatRenderer, Palette};
 
 use crate::tray::{Action, Tray};
 
@@ -18,6 +18,10 @@ pub fn run() -> Result<(), Box<dyn Error>> {
     let mut overlay = Overlay::new(1, 1)?;
     let mut scale = overlay.dpi_scale();
     let mut renderer = CatRenderer::new(scale, palette);
+    // Tạm thời chọn mèo bằng tham số `--ten <tên>`; cửa sổ cài đặt sẽ thay ở giai đoạn 4.
+    if let Some(name) = name_from_args(std::env::args()) {
+        renderer.set_appearance(Appearance::from_name(&name));
+    }
     let (w, h) = renderer.size();
     overlay.resize(w, h)?;
 
@@ -122,4 +126,17 @@ pub fn run() -> Result<(), Box<dyn Error>> {
         }
     }
     Ok(())
+}
+
+fn name_from_args(args: impl Iterator<Item = String>) -> Option<String> {
+    let mut args = args.skip(1);
+    while let Some(a) = args.next() {
+        if let Some(v) = a.strip_prefix("--ten=") {
+            return Some(v.to_string());
+        }
+        if a == "--ten" {
+            return args.next();
+        }
+    }
+    None
 }

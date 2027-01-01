@@ -16,13 +16,16 @@ interface MiuExports {
     miu_sound(kind: number): number
     miu_sound_len(): number
     miu_sample_rate(): number
+    miu_text_buffer(): number
+    miu_set_name(len: number): number
 }
 
 // Trạng thái dùng chung cho cả trang: chỉ có một chú mèo.
 export const petState = ref(0)
 export const petReady = ref(false)
 export const petFailed = ref(false)
-export const petPalette = ref(0)
+export const petName = ref(new URLSearchParams(location.search).get('ten') ?? 'Miu')
+export const petDescription = ref('')
 export const petVisible = ref(true)
 
 export const soundOn = ref(false)
@@ -80,9 +83,19 @@ function handleEvents(bits: number) {
     purr?.gain.gain.setTargetAtTime(bits & 16 ? 0.35 : 0, audio.currentTime, 0.3)
 }
 
-export function setPalette(index: number) {
-    petPalette.value = index
-    wasm?.miu_set_palette(index)
+/** Đổi mèo theo tên; cùng tên luôn ra cùng một chú mèo (xem Appearance::from_name). */
+export function setName(name: string) {
+    petName.value = name
+    const url = new URL(location.href)
+    if (name.trim()) url.searchParams.set('ten', name.trim())
+    else url.searchParams.delete('ten')
+    history.replaceState(null, '', url)
+    if (!wasm) return
+    const bytes = new TextEncoder().encode(name).slice(0, 256)
+    new Uint8Array(wasm.memory.buffer, wasm.miu_text_buffer(), 256).set(bytes)
+    const len = wasm.miu_set_name(bytes.length)
+    const text = new Uint8Array(wasm.memory.buffer, wasm.miu_text_buffer(), len)
+    petDescription.value = new TextDecoder().decode(text)
 }
 
 /** Nạp WebAssembly và cho mèo chạy trên `canvas` (đặt cố định, phủ theo toạ độ màn hình). */
@@ -100,7 +113,7 @@ export async function startPet(canvas: HTMLCanvasElement): Promise<() => void> {
     const dpr = Math.min(window.devicePixelRatio || 1, 2)
     let cursor = { x: window.innerWidth * 0.62 * dpr, y: window.innerHeight * 0.55 * dpr }
     w.miu_init(dpr, cursor.x - 160 * dpr, cursor.y + 60 * dpr)
-    w.miu_set_palette(petPalette.value)
+    setName(petName.value)
 
     const ctx = canvas.getContext('2d')!
     let clicked = false

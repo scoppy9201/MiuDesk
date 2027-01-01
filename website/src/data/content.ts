@@ -14,11 +14,7 @@ export const stateLabels = [
     'Vồ!',
 ]
 
-export const palettes = [
-    { name: 'Mướp cam', swatch: '#f6a656' },
-    { name: 'Xám tro', swatch: '#b0b6c4' },
-    { name: 'Mun đen', swatch: '#403e4a' },
-]
+export const suggestedNames = ['Miu', 'Mun', 'Bơ', 'Mochi', 'Tiêu', 'Xíu', 'Sữa', 'Đậu', 'Bông', 'Mít']
 
 export const features = [
     {
@@ -46,8 +42,8 @@ export const features = [
         body: 'Viết bằng Rust, chỉ vẽ một khung nhỏ quanh mèo. Bám nhịp màn hình khi thức, giảm khung hình khi ngủ.',
     },
     {
-        title: 'Vẽ bằng vector',
-        body: 'Nhân vật được vẽ từ từng bộ phận bằng code, sắc nét ở mọi độ phân giải và dễ đổi màu lông.',
+        title: 'Mỗi tên một chú mèo',
+        body: 'Gõ một cái tên là ra một chú mèo riêng: mướp, tam thể, Xiêm, tuxedo, đeo chuông hay cài hoa. Vẽ bằng vector nên sắc nét ở mọi độ phân giải.',
     },
     {
         title: 'Thuần tiếng Việt, mã nguồn mở',

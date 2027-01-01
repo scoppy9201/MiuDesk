@@ -6,7 +6,7 @@
 | 1 | Cửa sổ trong suốt, mèo vector chạy theo chuột, khay hệ thống; vẽ lại kiểu chibi, bám nhịp màn hình | Xong (chờ chạy thử trên máy thật) |
 | 2 | Thêm hành vi: ngáp, liếm lông, vờn con trỏ; âm thanh (`miu-audio`) | Xong (chờ chạy thử trên máy thật) |
 | 3 | `miu-wasm` và trang giới thiệu trong `website/` | Đã có bản đầu |
-| 3b | Ghép nhân vật theo seed, sân chơi tạo mèo trên web | |
+| 3b | Ghép nhân vật theo tên, sân chơi tạo mèo trên web | Xong |
 | 4 | Cửa sổ cài đặt tiếng Việt (`miu-settings`, egui), lưu cấu hình JSON | |
 | 5 | Thêm loài (chó, cáo, thỏ), đồ chơi | |
 | 6 | Bộ cài `.msi`, tự cập nhật; sau đó macOS | |

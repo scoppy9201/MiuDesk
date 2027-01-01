@@ -6,7 +6,8 @@
 
 - Cửa sổ trong suốt, luôn nằm trên, chuột bấm xuyên qua: không cản trở công việc.
 - Chuyển động có gia tốc, quán tính, thân nghiêng và đuôi đung đưa theo lò xo; bám nhịp màn hình; tự đổi giữa đứng, đi, chạy, ngồi, ngủ, giật mình.
-- Nhân vật vẽ bằng vector nên sắc nét ở mọi DPI, đổi màu lông dễ dàng.
+- Mỗi tên một chú mèo: gõ tên là ra màu lông, kiểu lông (mướp, tam thể, Xiêm, tuxedo...), màu mắt và phụ kiện riêng. Chạy `miudesk --ten Mochi` để đón mèo của bạn.
+- Nhân vật vẽ bằng vector nên sắc nét ở mọi DPI.
 - Biết chơi: ngáp, liếm chân, rình rồi vồ con trỏ khi bạn rê chuột lắc lư sát bên.
 - Có tiếng meo, "mrrp", gừ gừ, tổng hợp bằng code (không dùng tệp âm thanh).
 - Biểu tượng ở khay hệ thống: tạm ẩn, tắt tiếng, thoát.

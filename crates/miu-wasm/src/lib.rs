@@ -7,7 +7,7 @@ use std::cell::RefCell;
 
 use miu_audio::Sound;
 use miu_core::{Event, Input, Pet, PetConfig, Vec2};
-use miu_render::{CatRenderer, Palette};
+use miu_render::{Appearance, CatRenderer, Palette};
 
 struct Demo {
     pet: Pet,
@@ -16,6 +16,7 @@ struct Demo {
     straight: Vec<u8>,
     events: u32,
     sound: Vec<f32>,
+    text: Vec<u8>,
 }
 
 thread_local! {
@@ -44,6 +45,7 @@ pub extern "C" fn miu_init(scale: f32, x: f32, y: f32) {
         straight: Vec::new(),
         events: 0,
         sound: Vec::new(),
+        text: vec![0; 256],
     };
     DEMO.with(|d| *d.borrow_mut() = Some(demo));
 }
@@ -51,6 +53,32 @@ pub extern "C" fn miu_init(scale: f32, x: f32, y: f32) {
 #[unsafe(no_mangle)]
 pub extern "C" fn miu_set_palette(index: u32) {
     with(|d| d.renderer.set_palette(palette(index)));
+}
+
+/// Vùng nhớ để JavaScript ghi tên (UTF-8, tối đa 256 byte) trước khi gọi `miu_set_name`.
+#[unsafe(no_mangle)]
+pub extern "C" fn miu_text_buffer() -> *mut u8 {
+    with(|d| {
+        d.text.resize(256, 0);
+        d.text.as_mut_ptr()
+    })
+    .unwrap_or(std::ptr::null_mut())
+}
+
+/// Đổi mèo theo tên vừa ghi vào `miu_text_buffer` (dài `len` byte). Sau khi gọi,
+/// bộ đệm chứa mô tả tiếng Việt của mèo, độ dài là giá trị trả về.
+#[unsafe(no_mangle)]
+pub extern "C" fn miu_set_name(len: u32) -> u32 {
+    with(|d| {
+        let len = (len as usize).min(d.text.len());
+        let name = String::from_utf8_lossy(&d.text[..len]).into_owned();
+        let look = Appearance::from_name(&name);
+        let text = look.describe().into_bytes();
+        d.renderer.set_appearance(look);
+        d.text = text;
+        d.text.len() as u32
+    })
+    .unwrap_or(0)
 }
 
 /// Tiến một bước; toạ độ con trỏ cùng đơn vị với vị trí đã khởi tạo.
@@ -198,5 +226,15 @@ mod tests {
         assert!(miu_left() > 100.0 - 120.0);
         assert!(!miu_sound(0).is_null() && miu_sound_len() > 1000);
         assert_eq!(miu_take_events(), 0);
+
+        let name = "Mochi".as_bytes();
+        let buf = miu_text_buffer();
+        unsafe { std::ptr::copy_nonoverlapping(name.as_ptr(), buf, name.len()) };
+        let len = miu_set_name(name.len() as u32) as usize;
+        let text = unsafe { std::slice::from_raw_parts(miu_text_buffer(), len) };
+        assert_eq!(
+            std::str::from_utf8(text).unwrap(),
+            Appearance::from_name("Mochi").describe()
+        );
     }
 }

@@ -13,7 +13,7 @@ miudesk (bin) ──► miu-platform ──► Win32 (cửa sổ layered, chuộ
 |---|---|
 | `miu-core` | `Pet`: chuyển động có gia tốc, máy trạng thái (đứng, đi, chạy, ngồi, ngủ, giật mình), `Pose` đã làm mượt. Thuần Rust, không phụ thuộc ngoài. |
 | `miu-audio` | Tổng hợp tiếng mèo bằng nguồn răng cưa qua các bộ cộng hưởng formant (meo, mew, mrrp, ngáp) và vòng gừ gừ; `Player` (rodio) phát trên Windows. Ví dụ `export_wav` xuất tệp để nghe thử. |
-| `miu-render` | Vẽ nhân vật vector từ `Pose`: thân, chân, đuôi thon, đầu, tô chuyển màu. Ví dụ `preview` xuất PNG. |
+| `miu-render` | `Appearance` (ngoại hình sinh từ tên: màu, kiểu lông, tỉ lệ, phụ kiện). Vẽ nhân vật vector từ `Pose` và `Appearance`: thân, chân, đuôi thon, đầu, tô chuyển màu. Ví dụ `preview` xuất PNG. |
 | `miu-platform` | Cửa sổ `WS_EX_LAYERED` trong suốt từng điểm ảnh, bấm xuyên qua, không lấy focus; `GetCursorPos`, `GetAsyncKeyState`, DPI theo màn hình, `DwmFlush` để bám nhịp màn hình. |
 | `miudesk` | Vòng lặp chính, khay hệ thống (`tray-icon`). |
 | `miu-wasm` | Giao diện C tối giản (`miu_*`) để trang web chạy cùng lõi và bộ vẽ. |

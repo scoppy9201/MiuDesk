@@ -1250,7 +1250,9 @@ impl Pet {
         } else {
             (0.0, 0.0)
         };
+        let dive = f32::from(c.dive_pounce);
         let p = &mut self.pose;
+        p.dive = dive;
         p.wag = approach(p.wag, wag, 4.0, dt);
         p.pant = approach(p.pant, pant, 5.0, dt);
     }
@@ -1282,7 +1284,6 @@ impl Pet {
         let startle_on = state == State::Startled && t < c.startle_time * 0.7;
         self.count_bites();
         self.mood(dt, dist);
-        self.pose.dive = f32::from(self.cfg.dive_pounce);
         let c = &self.cfg;
         // Ngáp: há dần, giữ, rồi khép lại.
         let yawn_target = if state == State::Yawn {

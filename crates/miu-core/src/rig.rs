@@ -601,7 +601,19 @@ fn apply_gestures(s: &mut Skeleton, p: &Pose) {
         }
         s.chest += wobble * 0.3;
     }
-    // Nhảy cẫng: bật cao, giữa không trung vặn đầu một phía, hông một phía, đá hai chân sau.
+    binky(s, p);
+    // Thỏ giật mình thì dậm mạnh chân sau xuống đất, "thịch" hai cái.
+    if p.bound > 0.5 && p.startle > 0.05 {
+        let stomp = (p.time * 14.0).sin().max(0.0) * 7.0 * p.startle;
+        for leg in &mut s.legs[2..] {
+            leg.paw.z += stomp;
+        }
+    }
+    pounce(s, p);
+}
+
+/// Nhảy cẫng: bật cao, giữa không trung vặn đầu một phía, hông một phía, đá hai chân sau.
+fn binky(s: &mut Skeleton, p: &Pose) {
     if p.binky > 0.0 {
         let arc = (PI * p.binky).sin();
         let twist = (TAU * p.binky).sin() * 9.0;
@@ -631,14 +643,10 @@ fn apply_gestures(s: &mut Skeleton, p: &Pose) {
         }
         *s = up;
     }
-    // Thỏ giật mình thì dậm mạnh chân sau xuống đất, "thịch" hai cái.
-    if p.bound > 0.5 && p.startle > 0.05 {
-        let stomp = (p.time * 14.0).sin().max(0.0) * 7.0 * p.startle;
-        for leg in &mut s.legs[2..] {
-            leg.paw.z += stomp;
-        }
-    }
-    // Nhảy vồ: cả thân bay lên, chân trước vươn ra, chân sau duỗi về sau.
+}
+
+/// Nhảy vồ: cả thân bay lên, chân trước vươn ra, chân sau duỗi về sau. Cáo còn cong lưng chúi đầu.
+fn pounce(s: &mut Skeleton, p: &Pose) {
     if p.hop > 0.0 {
         let lift = p.hop * (26.0 + 20.0 * p.dive);
         let mut up = s.map(|q| q + v(0.0, 0.0, lift));

@@ -26,6 +26,7 @@ Gõ đúng một trong các tên dưới đây để chọn nhân vật dựng s
 | Trúc | Gấu trúc | trắng đen, quầng mắt, cài hoa |
 | Lu Lu | Cún | kem, tai cụp nâu, chuông xanh |
 | Bánh Mì | Cún | corgi cam, ngực trắng, chân ngắn, khăn xanh |
+| Su Su | Chuột hamster | vàng cam, bụng trắng, má phúng phính, nơ đỏ |
 | Sô Cô La | Cún | nâu yếm trắng, khăn vàng |
 | Hổ Con | Hổ | cam vằn đen, tai tròn |
 

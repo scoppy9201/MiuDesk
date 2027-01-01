@@ -64,6 +64,7 @@ export const characters = [
     { name: 'Hạt Dẻ', species: 'Thỏ' },
     { name: 'Âm Dương', species: 'Mèo' },
     { name: 'Bánh Mì', species: 'Cún' },
+    { name: 'Su Su', species: 'Chuột hamster' },
 ]
 
 /** Vài tên tự do, mỗi tên sinh một chú mèo riêng. */

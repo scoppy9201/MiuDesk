@@ -26,6 +26,8 @@ pub struct Config {
     pub toy: String,
     /// Giao diện cửa sổ cài đặt: "ginger" hoặc "matcha".
     pub theme: String,
+    /// Con trỏ đứng yên trên nhân vật thì nhân vật bước sang bên nhường chỗ.
+    pub polite: bool,
 }
 
 impl Default for Config {
@@ -39,6 +41,7 @@ impl Default for Config {
             autostart: false,
             toy: "yarn".into(),
             theme: "ginger".into(),
+            polite: true,
         }
     }
 }
@@ -99,6 +102,9 @@ impl Config {
         c.accel *= self.speed;
         c.run_speed *= self.speed;
         c.toy = self.toy_kind();
+        if !self.polite {
+            c.polite_after = f32::INFINITY;
+        }
         c
     }
 
@@ -252,6 +258,16 @@ mod tests {
         }
         .clamped();
         assert_eq!(bad.toy, "yarn");
+    }
+
+    #[test]
+    fn polite_switch_reaches_the_pet() {
+        assert!(Config::default().pet_config(1.0).polite_after.is_finite());
+        let off = Config {
+            polite: false,
+            ..Config::default()
+        };
+        assert!(off.pet_config(1.0).polite_after.is_infinite());
     }
 
     #[test]

@@ -466,6 +466,19 @@ impl SettingsView {
                     Some(percent(self.cfg.speed)),
                     Slider::new(&self.speed),
                 ))
+                .child(
+                    Switch::new("polite")
+                        .checked(self.cfg.polite)
+                        .label("Nhường chỗ cho con trỏ")
+                        .on_click(cx.listener(|this, on: &bool, _, cx| {
+                            this.cfg.polite = *on;
+                            this.save(cx);
+                        })),
+                )
+                .child(div().text_xs().text_color(hsla(p.muted)).child(
+                    "Để con trỏ yên trên nhân vật một lúc, nó sẽ bước sang bên \
+                     cho bạn thấy chỗ đang trỏ.",
+                ))
                 .into_any_element(),
             Tab::Sound => {
                 let muted = self.cfg.muted;

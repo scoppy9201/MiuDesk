@@ -640,11 +640,34 @@ fn apply_gestures(s: &mut Skeleton, p: &Pose) {
     }
     // Nhảy vồ: cả thân bay lên, chân trước vươn ra, chân sau duỗi về sau.
     if p.hop > 0.0 {
-        let lift = p.hop * 26.0;
+        let lift = p.hop * (26.0 + 20.0 * p.dive);
         let mut up = s.map(|q| q + v(0.0, 0.0, lift));
         for (i, leg) in up.legs.iter_mut().enumerate() {
             let reach = if i < 2 { 9.0 } else { -9.0 };
             leg.paw += v(reach * p.hop, 0.0, 6.0 * p.hop);
+        }
+        // Cáo cong lưng như cầu vồng: đầu và chân trước chúi xuống, hông vểnh lên.
+        let arch = p.dive * p.hop;
+        if arch > 0.0 {
+            for j in [
+                &mut up.head,
+                &mut up.snout,
+                &mut up.ear_left,
+                &mut up.ear_right,
+                &mut up.neck,
+            ] {
+                j.z -= 12.0 * arch;
+                j.x += 4.0 * arch;
+            }
+            up.chest.z -= 6.0 * arch;
+            up.hips.z += 8.0 * arch;
+            for leg in &mut up.legs[..2] {
+                leg.paw += v(6.0 * arch, 0.0, -14.0 * arch);
+            }
+            for leg in &mut up.legs[2..] {
+                leg.root.z += 8.0 * arch;
+                leg.paw += v(-6.0 * arch, 0.0, 10.0 * arch);
+            }
         }
         *s = up;
     }
@@ -1016,6 +1039,20 @@ mod tests {
         assert!(s.head.z > s.chest.z && s.snout.x > s.head.x);
         assert!(s.tail[0].x < s.hips.x, "đuôi mọc ở phía sau");
         assert!(s.ear_left.y > 0.0 && s.ear_right.y < 0.0);
+    }
+
+    #[test]
+    fn fox_dive_jumps_higher_and_goes_nose_down() {
+        let at = |dive: f32| {
+            target_skeleton(&Pose {
+                hop: 1.0,
+                dive,
+                ..still_pose()
+            })
+        };
+        let (cat, fox) = (at(0.0), at(1.0));
+        assert!(fox.hips.z > cat.hips.z + 15.0);
+        assert!(fox.snout.z - fox.hips.z < cat.snout.z - cat.hips.z - 15.0);
     }
 
     #[test]

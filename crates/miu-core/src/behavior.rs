@@ -170,6 +170,8 @@ pub struct PetConfig {
     pub hop_gait: bool,
     /// Vẫy đuôi tít khi ở gần con trỏ hay được vuốt ve, thở hổn hển sau khi chạy (cún).
     pub happy_wag: bool,
+    /// Vồ chúi đầu như cáo bắt chuột dưới tuyết, và tự phục rình lúc rảnh.
+    pub dive_pounce: bool,
     /// Tỉ lệ nổi hứng chạy vòng quanh con trỏ trong các động tác rảnh rỗi, 0..1.
     pub zoom_chance: f32,
     /// Mỗi lần chạy vòng kéo dài chừng này giây.
@@ -231,6 +233,7 @@ impl Default for PetConfig {
             snack_chance: 0.0,
             hop_gait: false,
             happy_wag: false,
+            dive_pounce: false,
             zoom_chance: 0.12,
             zoom_time: 3.5,
             binky_time: 0.75,
@@ -1132,6 +1135,12 @@ impl Pet {
             self.eat();
             return;
         }
+        // Cáo thỉnh thoảng phục xuống rình rồi vồ như nghe thấy chuột dưới tuyết.
+        if self.cfg.dive_pounce && self.next_random() < 0.25 {
+            self.interest = 0.0;
+            self.enter(State::Crouch);
+            return;
+        }
         // Thỏ thỉnh thoảng nhảy cẫng một mình. Loài khác không bốc thêm số ngẫu nhiên.
         if self.cfg.hop_gait && self.next_random() < 0.2 {
             self.restart(State::Binky);
@@ -1273,6 +1282,7 @@ impl Pet {
         let startle_on = state == State::Startled && t < c.startle_time * 0.7;
         self.count_bites();
         self.mood(dt, dist);
+        self.pose.dive = f32::from(self.cfg.dive_pounce);
         let c = &self.cfg;
         // Ngáp: há dần, giữ, rồi khép lại.
         let yawn_target = if state == State::Yawn {
@@ -1890,6 +1900,20 @@ mod tests {
             pet.state() == State::Eat
         });
         assert!(ate);
+    }
+
+    #[test]
+    fn foxes_crouch_and_pounce_on_their_own() {
+        let cfg = PetConfig {
+            dive_pounce: true,
+            toy: None,
+            ..PetConfig::default()
+        };
+        let cursor = Vec2::new(60.0, -20.0);
+        let mut pet = Pet::new(cfg, Vec2::ZERO);
+        let seen = states_seen(&mut pet, |_| cursor, 60.0);
+        assert!(seen.contains(&State::Pounce), "{seen:?}");
+        assert_eq!(pet.pose().dive, 1.0);
     }
 
     #[test]

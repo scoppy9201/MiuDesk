@@ -62,6 +62,8 @@ pub struct Pose {
     pub wag: f32,
     /// Mức há miệng thè lưỡi thở hổn hển sau khi chạy (cún), 0..1.
     pub pant: f32,
+    /// Vồ kiểu cáo bắt chuột, 0..1: bật cao hơn, chúi đầu xuống khi rơi.
+    pub dive: f32,
     /// Đồ chơi đang chơi, nếu có. `x` tính từ điểm đứng của nhân vật, pixel.
     pub toy: Option<Toy>,
     /// Hướng nhìn theo toạ độ màn hình, độ dài tối đa 1.
@@ -102,6 +104,7 @@ impl Default for Pose {
             binky: 0.0,
             wag: 0.0,
             pant: 0.0,
+            dive: 0.0,
             toy: None,
             look: Vec2::ZERO,
             time: 0.0,

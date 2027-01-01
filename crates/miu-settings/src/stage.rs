@@ -41,6 +41,7 @@ fn pet_config(cfg: &Config) -> PetConfig {
     c.accel *= cfg.speed;
     c.run_speed *= cfg.speed;
     c.toy = cfg.toy_kind();
+    c.snack_chance = Appearance::from_name(&cfg.name).species.snack_chance();
     c
 }
 

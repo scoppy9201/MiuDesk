@@ -90,6 +90,12 @@ pub extern "C" fn miu_set_toy(kind: u32) {
     });
 }
 
+/// Đưa cho nhân vật một củ cà rốt: ngồi xuống gặm ngay.
+#[unsafe(no_mangle)]
+pub extern "C" fn miu_feed() {
+    with(|d| d.pet.perform(miu_core::Trick::Eat));
+}
+
 /// Vùng nhớ để JavaScript ghi tên (UTF-8, tối đa 256 byte) trước khi gọi `miu_set_name`.
 #[unsafe(no_mangle)]
 pub extern "C" fn miu_text_buffer() -> *mut u8 {
@@ -109,6 +115,9 @@ pub extern "C" fn miu_set_name(len: u32) -> u32 {
         let name = String::from_utf8_lossy(&d.text[..len]).into_owned();
         let look = Appearance::from_name(&name);
         let text = look.describe().into_bytes();
+        let mut cfg = d.pet.config().clone();
+        cfg.snack_chance = look.species.snack_chance();
+        d.pet.set_config(cfg);
         d.renderer.set_appearance(look);
         d.text = text;
         d.text.len() as u32
@@ -206,7 +215,7 @@ fn event_bit(e: Event) -> u32 {
         Event::Startled => 1,
         Event::Pounced => 2,
         Event::Yawned => 3,
-        Event::Petted => 5,
+        Event::Petted | Event::Ate => 5,
         Event::Swatted => 6,
         Event::Rolled => 7,
         Event::Picked => 8,
@@ -267,7 +276,7 @@ pub extern "C" fn miu_sample_rate() -> u32 {
 
 /// Trạng thái hiện tại: 0 đứng, 1 đi, 2 chạy, 3 ngồi, 4 ngủ, 5 giật mình,
 /// 6 ngáp, 7 liếm chân, 8 phục rình, 9 vồ, 10 được vuốt ve, 11 vả, 12 lăn ngửa,
-/// 13 bị xách, 14 chóng mặt, 15 vươn vai, 16 chơi đồ chơi.
+/// 13 bị xách, 14 chóng mặt, 15 vươn vai, 16 chơi đồ chơi, 17 ăn cà rốt.
 #[unsafe(no_mangle)]
 pub extern "C" fn miu_state() -> u32 {
     use miu_core::State::*;
@@ -289,6 +298,7 @@ pub extern "C" fn miu_state() -> u32 {
         Dizzy => 14,
         Stretch => 15,
         Play => 16,
+        Eat => 17,
     })
     .unwrap_or(0)
 }

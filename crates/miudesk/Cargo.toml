@@ -8,6 +8,7 @@ repository.workspace = true
 rust-version.workspace = true
 
 [target.'cfg(windows)'.dependencies]
+miu-audio.workspace = true
 miu-core.workspace = true
 miu-render.workspace = true
 miu-platform.workspace = true

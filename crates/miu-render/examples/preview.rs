@@ -57,6 +57,42 @@ fn main() {
                 ..Pose::default()
             },
         ),
+        (
+            "a-ngap",
+            Pose {
+                sit: 1.0,
+                yawn: 1.0,
+                blink: 1.0,
+                ..Pose::default()
+            },
+        ),
+        (
+            "b-liem-chan",
+            Pose {
+                sit: 1.0,
+                groom: 1.0,
+                blink: 0.9,
+                time: 0.2,
+                ..Pose::default()
+            },
+        ),
+        (
+            "c-phuc",
+            Pose {
+                crouch: 1.0,
+                tail_phase: 1.0,
+                ..Pose::default()
+            },
+        ),
+        (
+            "d-vo",
+            Pose {
+                hop: 1.0,
+                gait: 0.6,
+                gait_phase: 1.0,
+                ..Pose::default()
+            },
+        ),
     ];
     for (name, pose) in poses {
         r.render(&pose)
@@ -70,6 +106,23 @@ fn main() {
             ..Pose::default()
         })
         .save_png(format!("{dir}/{name}.png"))
+        .unwrap();
+    }
+    // Bộ sưu tập mèo theo tên.
+    let names = [
+        "Miu", "Mun", "Bơ", "Sữa", "Cam", "Mochi", "Tiêu", "Đậu", "Na", "Bông", "Xíu", "Mít",
+    ];
+    for name in names {
+        let look = miu_render::Appearance::from_name(name);
+        println!("{name}: {}", look.describe());
+        r.set_appearance(look);
+        let file = format!("{dir}/ten-{}.png", name.to_lowercase());
+        r.render(&Pose {
+            sit: 1.0,
+            look: miu_core::Vec2::new(0.5, -0.4),
+            ..Pose::default()
+        })
+        .save_png(file)
         .unwrap();
     }
     println!("Đã xuất ảnh vào {dir}/");

@@ -1,13 +1,20 @@
 export const REPO = 'https://github.com/scoppy9201/MiuDesk'
 export const RELEASES = `${REPO}/releases`
 
-export const stateLabels = ['Đang đứng ngó', 'Đang đi theo bạn', 'Đang chạy vù vù', 'Ngồi chờ bạn', 'Ngủ khò khò', 'Giật cả mình!']
-
-export const palettes = [
-    { name: 'Mướp cam', swatch: '#f6a656' },
-    { name: 'Xám tro', swatch: '#b0b6c4' },
-    { name: 'Mun đen', swatch: '#403e4a' },
+export const stateLabels = [
+    'Đang đứng ngó',
+    'Đang đi theo bạn',
+    'Đang chạy vù vù',
+    'Ngồi chờ bạn',
+    'Ngủ khò khò',
+    'Giật cả mình!',
+    'Ngáp một cái thật dài',
+    'Đang liếm chân rửa mặt',
+    'Phục xuống, ngoáy mông rình…',
+    'Vồ!',
 ]
+
+export const suggestedNames = ['Miu', 'Mun', 'Bơ', 'Mochi', 'Tiêu', 'Xíu', 'Sữa', 'Đậu', 'Bông', 'Mít']
 
 export const features = [
     {
@@ -19,6 +26,14 @@ export const features = [
         body: 'Dừng tay một lúc là mèo ngồi chờ, đi vắng lâu thì cuộn tròn ngủ. Bấm trúng là giật mình dựng đuôi.',
     },
     {
+        title: 'Biết chơi đùa',
+        body: 'Rê chuột lắc lư sát mèo là nó phục xuống, ngoáy mông rồi vồ. Lúc rảnh thì ngáp, liếm chân rửa mặt.',
+    },
+    {
+        title: 'Có tiếng kêu',
+        body: 'Meo khi thức dậy, "mrrp" khi vồ, gừ gừ khi ngủ. Mọi tiếng đều tổng hợp bằng code, tắt được từ khay hệ thống.',
+    },
+    {
         title: 'Không cản việc',
         body: 'Cửa sổ trong suốt, chuột bấm xuyên qua. Mèo không chiếm focus, không hiện trên thanh tác vụ.',
     },
@@ -27,8 +42,8 @@ export const features = [
         body: 'Viết bằng Rust, chỉ vẽ một khung nhỏ quanh mèo. Bám nhịp màn hình khi thức, giảm khung hình khi ngủ.',
     },
     {
-        title: 'Vẽ bằng vector',
-        body: 'Nhân vật được vẽ từ từng bộ phận bằng code, sắc nét ở mọi độ phân giải và dễ đổi màu lông.',
+        title: 'Mỗi tên một chú mèo',
+        body: 'Gõ một cái tên là ra một chú mèo riêng: mướp, tam thể, Xiêm, tuxedo, đeo chuông hay cài hoa. Vẽ bằng vector nên sắc nét ở mọi độ phân giải.',
     },
     {
         title: 'Thuần tiếng Việt, mã nguồn mở',

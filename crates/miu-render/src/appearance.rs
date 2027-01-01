@@ -1,0 +1,365 @@
+//! Ngoại hình của một chú mèo: màu, kiểu lông, tỉ lệ và phụ kiện.
+//!
+//! `Appearance::from_name` biến một cái tên bất kỳ thành một chú mèo riêng. Cùng tên
+//! (không phân biệt hoa thường, khoảng trắng hai đầu) luôn ra cùng một con.
+
+use crate::palette::{Palette, Rgb};
+
+/// Kiểu lông.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum Pattern {
+    /// Mướp: vằn trên lưng, trán và đuôi.
+    Tabby,
+    /// Lông trơn một màu.
+    Solid,
+    /// Tuxedo: yếm, mõm và bàn chân trắng.
+    Tuxedo,
+    /// Tam thể: nền trắng, mảng cam và đen.
+    Calico,
+    /// Xiêm: thân kem, tai, mặt, đuôi và chân sẫm.
+    Points,
+}
+
+/// Phụ kiện đeo trên người.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum Accessory {
+    None,
+    Bell,
+    Bow,
+    Flower,
+    Scarf,
+}
+
+/// Một mảng màu của mèo tam thể, toạ độ tương đối trong hình elip của thân hoặc đầu.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Patch {
+    pub x: f32,
+    pub y: f32,
+    pub size: f32,
+    pub color: Rgb,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct Appearance {
+    pub palette: Palette,
+    pub pattern: Pattern,
+    pub accessory: Accessory,
+    pub accessory_color: Rgb,
+    /// Độ mũm mĩm của thân, khoảng 0.92..1.12.
+    pub chubby: f32,
+    pub ear_size: f32,
+    pub eye_size: f32,
+    pub tail_length: f32,
+    /// Màu đuôi, bàn chân, mặt (khác màu lông với mèo Xiêm, tuxedo).
+    pub tail_color: Rgb,
+    pub paw_color: Rgb,
+    pub ear_color: Rgb,
+    pub patches: Vec<Patch>,
+    fur_name: &'static str,
+    eye_name: &'static str,
+    accessory_color_name: &'static str,
+}
+
+struct Fur {
+    name: &'static str,
+    fur: Rgb,
+    shade: Rgb,
+    stripe: Rgb,
+    cream: Rgb,
+    outline: Rgb,
+}
+
+const FURS: [Fur; 7] = [
+    Fur {
+        name: "cam",
+        fur: [246, 166, 86],
+        shade: [222, 134, 62],
+        stripe: [214, 116, 48],
+        cream: [255, 240, 222],
+        outline: [92, 52, 36],
+    },
+    Fur {
+        name: "kem",
+        fur: [247, 214, 160],
+        shade: [228, 186, 128],
+        stripe: [214, 158, 98],
+        cream: [255, 246, 232],
+        outline: [110, 72, 44],
+    },
+    Fur {
+        name: "xám",
+        fur: [176, 182, 196],
+        shade: [146, 152, 168],
+        stripe: [120, 126, 146],
+        cream: [240, 242, 248],
+        outline: [52, 54, 70],
+    },
+    Fur {
+        name: "xanh tro",
+        fur: [140, 156, 182],
+        shade: [114, 130, 158],
+        stripe: [96, 110, 140],
+        cream: [226, 232, 242],
+        outline: [40, 46, 66],
+    },
+    Fur {
+        name: "nâu",
+        fur: [170, 120, 84],
+        shade: [140, 96, 64],
+        stripe: [110, 72, 46],
+        cream: [246, 228, 208],
+        outline: [60, 36, 24],
+    },
+    Fur {
+        name: "mun",
+        fur: [64, 62, 74],
+        shade: [46, 44, 54],
+        stripe: [40, 38, 48],
+        cream: [92, 90, 104],
+        outline: [20, 18, 26],
+    },
+    Fur {
+        name: "trắng",
+        fur: [248, 246, 242],
+        shade: [224, 220, 214],
+        stripe: [206, 200, 192],
+        cream: [255, 255, 255],
+        outline: [96, 88, 84],
+    },
+];
+
+const EYES: [(&str, Rgb); 5] = [
+    ("xanh lá", [112, 186, 96]),
+    ("hổ phách", [236, 176, 60]),
+    ("xanh dương", [96, 160, 230]),
+    ("màu đồng", [214, 128, 60]),
+    ("ngọc lục bảo", [64, 170, 150]),
+];
+
+const ACCESSORY_COLORS: [(&str, Rgb); 6] = [
+    ("đỏ", [226, 72, 80]),
+    ("hồng", [240, 130, 170]),
+    ("xanh", [80, 140, 220]),
+    ("vàng", [240, 190, 60]),
+    ("tím", [150, 110, 210]),
+    ("xanh lá", [90, 170, 100]),
+];
+
+const WHITE: Rgb = [252, 250, 246];
+const GINGER: Rgb = [240, 150, 70];
+const INK: Rgb = [58, 54, 64];
+const POINT_BROWN: Rgb = [112, 82, 66];
+
+/// Bộ sinh số ngẫu nhiên nhỏ, ổn định giữa các phiên bản (không phụ thuộc thư viện ngoài).
+struct Rng(u64);
+
+impl Rng {
+    fn next(&mut self) -> f32 {
+        self.0 = self
+            .0
+            .wrapping_mul(6_364_136_223_846_793_005)
+            .wrapping_add(1_442_695_040_888_963_407);
+        ((self.0 >> 40) as f32) / (1u64 << 24) as f32
+    }
+
+    fn range(&mut self, lo: f32, hi: f32) -> f32 {
+        lo + (hi - lo) * self.next()
+    }
+
+    fn index(&mut self, n: usize) -> usize {
+        ((self.next() * n as f32) as usize).min(n - 1)
+    }
+
+    /// Chọn theo trọng số.
+    fn weighted<T: Copy>(&mut self, items: &[(T, u32)]) -> T {
+        let total: u32 = items.iter().map(|i| i.1).sum();
+        let mut x = (self.next() * total as f32) as u32;
+        for &(item, w) in items {
+            if x < w {
+                return item;
+            }
+            x -= w;
+        }
+        items[items.len() - 1].0
+    }
+}
+
+/// FNV-1a 64 bit trên tên đã chuẩn hoá.
+fn hash_name(name: &str) -> u64 {
+    let normalized = name.trim().to_lowercase();
+    normalized.bytes().fold(0xcbf2_9ce4_8422_2325, |h, b| {
+        (h ^ b as u64).wrapping_mul(0x0100_0000_01b3)
+    })
+}
+
+impl Default for Appearance {
+    /// Mèo mướp cam mắt xanh lá, không phụ kiện.
+    fn default() -> Self {
+        Self::from_palette(Palette::default())
+    }
+}
+
+impl Appearance {
+    /// Mèo mướp với bảng màu cho trước.
+    pub fn from_palette(palette: Palette) -> Self {
+        Self {
+            tail_color: palette.fur,
+            paw_color: palette.cream,
+            ear_color: palette.fur,
+            palette,
+            pattern: Pattern::Tabby,
+            accessory: Accessory::None,
+            accessory_color: ACCESSORY_COLORS[0].1,
+            chubby: 1.0,
+            ear_size: 1.0,
+            eye_size: 1.0,
+            tail_length: 1.0,
+            patches: Vec::new(),
+            fur_name: "cam",
+            eye_name: "xanh lá",
+            accessory_color_name: "đỏ",
+        }
+    }
+
+    pub fn from_name(name: &str) -> Self {
+        let mut rng = Rng(hash_name(name));
+        // Vài vòng đầu để trộn đều các bit của hash.
+        for _ in 0..3 {
+            rng.next();
+        }
+        let pattern = rng.weighted(&[
+            (Pattern::Tabby, 35),
+            (Pattern::Solid, 20),
+            (Pattern::Tuxedo, 15),
+            (Pattern::Calico, 15),
+            (Pattern::Points, 15),
+        ]);
+        let mut fur = &FURS[rng.index(FURS.len())];
+        match pattern {
+            Pattern::Calico => fur = &FURS[6],
+            Pattern::Points => fur = &FURS[1],
+            Pattern::Tuxedo if fur.name == "trắng" || fur.name == "kem" => fur = &FURS[5],
+            _ => {}
+        }
+        let (mut eye_name, mut eye) = EYES[rng.index(EYES.len())];
+        if pattern == Pattern::Points {
+            (eye_name, eye) = EYES[2];
+        }
+        let accessory = rng.weighted(&[
+            (Accessory::None, 30),
+            (Accessory::Bell, 25),
+            (Accessory::Bow, 20),
+            (Accessory::Flower, 15),
+            (Accessory::Scarf, 10),
+        ]);
+        let (accessory_color_name, accessory_color) =
+            ACCESSORY_COLORS[rng.index(ACCESSORY_COLORS.len())];
+
+        let palette = Palette {
+            fur: fur.fur,
+            fur_shade: fur.shade,
+            stripe: fur.stripe,
+            cream: fur.cream,
+            outline: fur.outline,
+            eye,
+            ..Palette::default()
+        };
+        let point = if rng.next() < 0.5 { POINT_BROWN } else { INK };
+        let (tail_color, paw_color, ear_color) = match pattern {
+            Pattern::Points => (point, point, point),
+            Pattern::Tuxedo => (fur.fur, WHITE, fur.fur),
+            _ => (fur.fur, fur.cream, fur.fur),
+        };
+        let patches = if pattern == Pattern::Calico {
+            (0..4)
+                .map(|i| Patch {
+                    x: rng.range(-0.8, 0.8),
+                    y: rng.range(-1.0, 0.2),
+                    size: rng.range(0.35, 0.6),
+                    color: if i % 2 == 0 { GINGER } else { INK },
+                })
+                .collect()
+        } else {
+            Vec::new()
+        };
+        let palette = if pattern == Pattern::Tuxedo {
+            Palette {
+                cream: WHITE,
+                ..palette
+            }
+        } else {
+            palette
+        };
+        Self {
+            palette,
+            pattern,
+            accessory,
+            accessory_color,
+            chubby: rng.range(0.92, 1.12),
+            ear_size: rng.range(0.88, 1.12),
+            eye_size: rng.range(0.9, 1.12),
+            tail_length: rng.range(0.9, 1.15),
+            tail_color,
+            paw_color,
+            ear_color,
+            patches,
+            fur_name: fur.name,
+            eye_name,
+            accessory_color_name,
+        }
+    }
+
+    /// Mô tả ngắn bằng tiếng Việt, ví dụ "Mướp cam · mắt xanh lá · đeo chuông đỏ".
+    pub fn describe(&self) -> String {
+        let coat = match self.pattern {
+            Pattern::Tabby => format!("Mướp {}", self.fur_name),
+            Pattern::Solid => format!("Lông {} trơn", self.fur_name),
+            Pattern::Tuxedo => format!("Tuxedo {}", self.fur_name),
+            Pattern::Calico => "Tam thể".to_string(),
+            Pattern::Points => "Mèo Xiêm".to_string(),
+        };
+        let extra = match self.accessory {
+            Accessory::None => String::new(),
+            Accessory::Bell => format!(" · đeo chuông {}", self.accessory_color_name),
+            Accessory::Bow => format!(" · thắt nơ {}", self.accessory_color_name),
+            Accessory::Flower => format!(" · cài hoa {}", self.accessory_color_name),
+            Accessory::Scarf => format!(" · quàng khăn {}", self.accessory_color_name),
+        };
+        format!("{coat} · mắt {}{extra}", self.eye_name)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::collections::HashSet;
+
+    #[test]
+    fn same_name_gives_the_same_cat() {
+        assert_eq!(
+            Appearance::from_name("Miu"),
+            Appearance::from_name("  miu ")
+        );
+        assert_ne!(Appearance::from_name("Miu"), Appearance::from_name("Mun"));
+    }
+
+    #[test]
+    fn names_cover_every_pattern_and_accessory() {
+        let cats: Vec<_> = (0..300)
+            .map(|i| Appearance::from_name(&format!("mèo {i}")))
+            .collect();
+        let patterns: HashSet<_> = cats.iter().map(|c| c.pattern).collect();
+        let accessories: HashSet<_> = cats.iter().map(|c| c.accessory).collect();
+        let furs: HashSet<_> = cats.iter().map(|c| c.palette.fur).collect();
+        assert_eq!(patterns.len(), 5);
+        assert_eq!(accessories.len(), 5);
+        assert!(furs.len() >= 5);
+    }
+
+    #[test]
+    fn describe_is_vietnamese_and_mentions_the_eyes() {
+        let d = Appearance::from_name("Bơ").describe();
+        assert!(d.contains("mắt"), "{d}");
+        assert_eq!(Appearance::default().describe(), "Mướp cam · mắt xanh lá");
+    }
+}

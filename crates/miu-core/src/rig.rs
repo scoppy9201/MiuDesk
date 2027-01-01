@@ -126,15 +126,34 @@ fn smoothstep(t: f32) -> f32 {
     t * t * (3.0 - 2.0 * t)
 }
 
+/// Quãng đường thân đi trong một chu kỳ bước khi đi bộ, theo đơn vị bộ xương.
+/// Bằng `PetConfig::stride` đổi ra đơn vị (38 px ở tỉ lệ 1); khi chạy bước dài thêm
+/// `RUN_STRIDE` lần. Bàn chân chạm đất quét đúng quãng này nên không bị trượt.
+pub const STRIDE_UNITS: f32 = 38.0 / PIXELS_PER_UNIT;
+pub const RUN_STRIDE: f32 = 1.77;
+
 /// Bàn chân trong một chu kỳ bước: `u` là pha 0..1, `stance` là phần thời gian chạm đất.
 /// Trả về (dịch trước sau từ -1 tới 1, độ nhấc 0..1).
+///
+/// Lúc chạm đất bàn chân lùi đều (đứng yên so với mặt đất). Lúc vung, đường đi là
+/// đường cong Hermite có vận tốc đầu và cuối khớp với lúc chạm đất, nên chân không
+/// khựng lại ở điểm nhấc lên và đặt xuống.
 fn foot_cycle(u: f32, stance: f32) -> (f32, f32) {
     let u = u.rem_euclid(1.0);
     if u < stance {
         (1.0 - 2.0 * u / stance, 0.0)
     } else {
         let s = (u - stance) / (1.0 - stance);
-        (-1.0 + 2.0 * smoothstep(s), (PI * s).sin())
+        // Vận tốc lúc chạm đất, đổi sang thang của `s`.
+        let m = -2.0 * (1.0 - stance) / stance;
+        let (s2, s3) = (s * s, s * s * s);
+        let x = -(2.0 * s3 - 3.0 * s2 + 1.0)
+            + m * (s3 - 2.0 * s2 + s)
+            + (-2.0 * s3 + 3.0 * s2)
+            + m * (s3 - s2);
+        // Nhấc nhanh, hạ chậm hơn một chút như chân thật.
+        let up = (PI * s.powf(0.8)).sin();
+        (x, up)
     }
 }
 
@@ -460,14 +479,20 @@ fn apply_gait(s: &mut Skeleton, p: &Pose) {
     }
     let walk_offsets = [0.25, 0.75, 0.0, 0.5];
     let run_offsets = [0.5, 0.6, 0.0, 0.1];
-    let stance = 0.56 - 0.16 * p.run;
-    let reach = (6.0 + 7.0 * p.run) * p.gait;
-    let lift = (4.5 + 4.0 * p.run) * p.gait;
+    let stance = 0.6 - 0.2 * p.run;
+    // Chân chạm đất quét đúng quãng thân đi trong phần chạm đất của chu kỳ.
+    let stride = STRIDE_UNITS * (1.0 + (RUN_STRIDE - 1.0) * p.run);
+    let amount = smoothstep(p.gait * 2.5);
+    let reach = stride * stance * 0.5 * amount;
+    let lift = (4.5 + 4.0 * p.run) * amount;
     for (i, leg) in s.legs.iter_mut().enumerate() {
         let offset = walk_offsets[i] + (run_offsets[i] - walk_offsets[i]) * p.run;
         let (dx, up) = foot_cycle(p.gait_phase / TAU + offset, stance);
         leg.paw.x += dx * reach;
         leg.paw.z += up * lift;
+        // Vai và hông nhích theo chân, cho chân gắn liền với thân.
+        leg.root.x += dx * reach * 0.15;
+        leg.root.z += up * 0.8 * amount;
     }
     let phase = p.gait_phase;
     let bob = -(2.0 * phase).sin().abs() * 1.4 * p.gait * (1.0 - p.run);
@@ -975,6 +1000,51 @@ mod tests {
             airborne_together < 10,
             "đi bộ không được nhấc quá hai chân một lúc"
         );
+    }
+
+    #[test]
+    fn planted_paws_do_not_slide_on_the_ground() {
+        for run in [0.0, 1.0] {
+            let stride = STRIDE_UNITS * (1.0 + (RUN_STRIDE - 1.0) * run);
+            let steps = 400;
+            // Vị trí bàn chân trên mặt đất (toạ độ thế giới) ở đầu mỗi lần chạm đất.
+            let mut planted: [Option<f32>; 4] = [None; 4];
+            let mut worst = 0.0f32;
+            for i in 0..steps {
+                let phase = i as f32 / steps as f32 * 2.0 * TAU;
+                let pose = Pose {
+                    gait: 1.0,
+                    run,
+                    gait_phase: phase % TAU,
+                    ..Pose::default()
+                };
+                let travel = phase / TAU * stride;
+                let sk = target_skeleton(&pose);
+                for k in 0..4 {
+                    let paw = sk.legs[k].paw;
+                    if paw.z < 0.05 {
+                        let world = paw.x + travel;
+                        let start = *planted[k].get_or_insert(world);
+                        worst = worst.max((world - start).abs());
+                    } else {
+                        planted[k] = None;
+                    }
+                }
+            }
+            assert!(worst < 0.6, "run={run}: bàn chân trượt {worst:.2} đơn vị");
+        }
+    }
+
+    #[test]
+    fn swing_starts_and_ends_at_the_planted_speed() {
+        let stance = 0.6;
+        let e = 1e-3;
+        let speed =
+            |u: f32| (foot_cycle(u + e, stance).0 - foot_cycle(u - e, stance).0) / (2.0 * e);
+        for u in [stance, 1.0 - 2.0 * e] {
+            let planted = speed(0.3);
+            assert!((speed(u) - planted).abs() < planted.abs() * 0.15, "u={u}");
+        }
     }
 
     #[test]

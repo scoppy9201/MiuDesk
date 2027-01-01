@@ -174,7 +174,8 @@ impl Default for PetConfig {
             accel: 2400.0,
             run_speed: 360.0,
             still_speed: 20.0,
-            stride: 55.0,
+            // Khớp với rig::STRIDE_UNITS để chân không trượt.
+            stride: 38.0,
             sit_after: 2.5,
             sleep_after: 25.0,
             body_height: 45.0,
@@ -1012,6 +1013,7 @@ impl Pet {
         let force = (target - p.tail_swing) * 70.0 - self.tail_swing_v * 7.0;
         self.tail_swing_v += force * dt;
         p.tail_swing = (p.tail_swing + self.tail_swing_v * dt).clamp(-1.0, 1.0);
+        let stride = stride * (1.0 + (crate::rig::RUN_STRIDE - 1.0) * p.run);
         p.gait_phase = (p.gait_phase + speed * dt / stride * TAU) % TAU;
         p.gait = approach(p.gait, (speed / walk_full).clamp(0.0, 1.0), 10.0, dt);
         let run_target = ((speed - run_speed * 0.8) / (run_speed * 0.6)).clamp(0.0, 1.0);

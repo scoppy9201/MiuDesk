@@ -176,6 +176,7 @@ fn main() {
     coats(&dir, &mut r);
     characters(&dir, &mut r);
     toys(&dir, &mut r);
+    toy_icons(&dir);
     times.sort_by(f64::total_cmp);
     let avg = times.iter().sum::<f64>() / times.len() as f64;
     let p95 = times[times.len() * 95 / 100];
@@ -290,6 +291,28 @@ fn toys(dir: &str, r: &mut CatRenderer) {
         println!("{kind:?}: {shots} khung");
     }
     let path = format!("{dir}/rig-toys.png");
+    sheet.save_png(&path).expect("ghi ảnh");
+    println!("{path}");
+}
+
+/// Biểu tượng đồ chơi cho cửa sổ cài đặt.
+fn toy_icons(dir: &str) {
+    let size = 96;
+    let kinds = ToyKind::ALL;
+    let mut sheet = Pixmap::new(size * kinds.len() as u32, size).expect("kích thước ảnh");
+    sheet.fill(Color::WHITE);
+    for (i, kind) in kinds.into_iter().enumerate() {
+        let icon = miu_render::toy_icon(kind, size).expect("ảnh");
+        sheet.draw_pixmap(
+            (size * i as u32) as i32,
+            0,
+            icon.as_ref(),
+            &PixmapPaint::default(),
+            Transform::identity(),
+            None,
+        );
+    }
+    let path = format!("{dir}/rig-toy-icons.png");
     sheet.save_png(&path).expect("ghi ảnh");
     println!("{path}");
 }

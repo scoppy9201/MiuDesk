@@ -159,3 +159,43 @@ pub fn draw(pm: &mut Pixmap, toy: &Toy, origin: V2, k: f32) {
         }
     }
 }
+
+/// Ảnh vuông `size` pixel của một món đồ chơi nằm yên, dùng làm biểu tượng.
+pub fn icon(kind: ToyKind, size: u32) -> Option<Pixmap> {
+    let mut pm = Pixmap::new(size, size)?;
+    let s = size as f32;
+    // Mỗi món một cỡ và chỗ đặt riêng để trông to ngang nhau và nằm giữa ảnh.
+    let (k, ox, oy) = match kind {
+        ToyKind::Yarn => (s / 28.0, s * 0.36, s * 0.78),
+        ToyKind::Mouse => (s / 34.0, s * 0.62, s * 0.64),
+        ToyKind::Feather => (s / 34.0, s * 0.5, s * 0.56),
+    };
+    draw(&mut pm, &Toy::new(kind, 0.0), V2::new(ox, oy), k);
+    Some(pm)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn icons_fit_inside_and_are_not_empty() {
+        for kind in ToyKind::ALL {
+            let pm = icon(kind, 64).expect("ảnh");
+            let (w, data) = (pm.width() as usize, pm.data());
+            let mut filled = 0;
+            for (i, px) in data.chunks_exact(4).enumerate() {
+                if px[3] > 0 {
+                    filled += 1;
+                    let (x, y) = (i % w, i / w);
+                    // Không chạm mép: hình nằm gọn trong ảnh.
+                    assert!(
+                        x > 0 && y > 0 && x < w - 1 && y < w - 1,
+                        "{kind:?} chạm mép"
+                    );
+                }
+            }
+            assert!(filled > 250, "{kind:?} quá nhỏ: {filled}");
+        }
+    }
+}

@@ -1,31 +1,167 @@
 name: CI
 
 on:
-  push:
-    branches: [main]
   pull_request:
+    branches: [main, dev]
+    types: [opened, synchronize, reopened, ready_for_review]
+  push:
+    branches: [main, dev]
+    paths-ignore:
+      - '**.md'
+      - '.agents/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
-  check:
-    strategy:
-      matrix:
-        os: [ubuntu-latest, windows-latest]
-    runs-on: ${{ matrix.os }}
+  plan:
+    name: Chọn phần cần kiểm tra
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      rust: ${{ steps.plan.outputs.rust }}
+      windows: ${{ steps.plan.outputs.windows }}
+      website: ${{ steps.plan.outputs.website }}
+      auto: ${{ steps.plan.outputs.auto }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
-          components: rustfmt, clippy
-      - uses: Swatinem/rust-cache@v2
-      - run: cargo fmt --all --check
-      - run: cargo clippy --workspace --all-targets -- -D warnings
-      - run: cargo test --workspace
-      - if: runner.os == 'Linux'
-        run: rustup target add wasm32-unknown-unknown && bash scripts/build-wasm.sh
-      - if: runner.os == 'Windows'
-        run: cargo build --release -p miudesk
-      - if: runner.os == 'Windows'
-        uses: actions/upload-artifact@v4
+          fetch-depth: 2
+      - id: plan
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.base_ref }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+        run: bash .github/scripts/plan.sh
+
+  review:
+    name: Review chất lượng mã
+    needs: plan
+    if: github.event_name == 'pull_request' && needs.plan.outputs.rust == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 2
+      - name: Soát phần mã mới thêm
+        run: python3 scripts/review.py HEAD^1
+
+  linux:
+    name: Linux (fmt, clippy, test)
+    needs: plan
+    if: needs.plan.outputs.rust == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: ./.github/actions/setup-env
+        with:
+          cache-key: ci-linux
+      - name: Định dạng
+        run: cargo fmt --all --check
+      - name: Clippy
+        run: cargo clippy --locked --workspace --all-targets -- -D warnings
+      - name: Kiểm thử
+        run: cargo test --locked --workspace
+
+  windows:
+    name: Windows (clippy, test, build)
+    needs: plan
+    if: needs.plan.outputs.windows == 'true'
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: ./.github/actions/setup-env
+        with:
+          cache-key: ci-windows-x64
+      - name: Clippy
+        run: cargo clippy --locked --workspace --all-targets -- -D warnings
+      - name: Kiểm thử
+        run: cargo test --locked --workspace
+      - name: Build bản release
+        run: cargo build --locked --release -p miudesk
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: miudesk-windows
           path: target/release/miudesk.exe
+          retention-days: 14
+
+  website:
+    name: Website và tài liệu
+    needs: plan
+    if: needs.plan.outputs.website == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: ./.github/actions/setup-env
+        with:
+          cache-key: ci-wasm
+          targets: wasm32-unknown-unknown
+      - name: Build mèo WebAssembly
+        run: bash scripts/build-wasm.sh
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: website/package-lock.json
+      - name: Soát tài liệu và build
+        working-directory: website
+        run: |
+          npm ci
+          npm run docs:check
+          npm run build
+
+  result:
+    name: Kết quả CI
+    needs: [plan, review, linux, windows, website]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      # Job được bỏ qua có chủ ý là đạt. Job lỗi hoặc bị huỷ là không đạt.
+      - name: Tổng hợp
+        env:
+          FAILED: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}
+          RESULTS: ${{ join(needs.*.result, ', ') }}
+        run: |
+          echo "plan, review, linux, windows, website: $RESULTS"
+          [ "$FAILED" = false ]
+      - name: Báo dev lỗi sau khi gộp
+        if: failure() && github.event_name == 'workflow_dispatch' && github.actor == 'github-actions[bot]'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          gh issue create -R "$GITHUB_REPOSITORY" --title "CI trên dev bị lỗi sau khi gộp" \
+            --body "Từng PR đã đạt riêng, nhưng khi gộp chung thì dev không đạt tại ${GITHUB_SHA::7}. Xem $RUN_URL"
+
+  merge:
+    name: Tự gộp vào dev
+    needs: [plan, result]
+    if: ${{ !cancelled() && needs.result.result == 'success' && needs.plan.outputs.auto == 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      actions: write
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 2
+      - name: Gộp và xoá nhánh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: TESTED_BASE=$(git rev-parse HEAD^1) bash .github/scripts/merge-dev.sh

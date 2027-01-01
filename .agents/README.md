@@ -1,6 +1,6 @@
 # Hướng dẫn làm việc với MiuDesk
 
-Dùng chung cho lập trình viên và công cụ hỗ trợ lập trình. Trước khi sửa mã, đọc [kiến trúc](../docs/ARCHITECTURE.md), [quy ước Rust](rules/coding-standards.md) và [kiểm chứng](rules/verification.md).
+Dùng chung cho lập trình viên và công cụ hỗ trợ lập trình. Trước khi sửa mã, đọc [kiến trúc](../docs/development/architecture.md), [quy ước Rust](rules/coding-standards.md) và [kiểm chứng](rules/verification.md).
 
 | Công việc | Quy trình |
 |---|---|

@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Báo cáo lỗ hổng bảo mật (riêng tư)
+    url: https://github.com/scoppy9201/MiuDesk/security/advisories/new
+    about: Báo riêng các vấn đề bảo mật, không mở issue công khai
+  - name: Đọc tài liệu MiuDesk
+    url: https://scoppy9201.github.io/MiuDesk/docs/guide/introduction
+    about: Cài đặt, sử dụng và câu hỏi thường gặp

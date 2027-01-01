@@ -2,6 +2,8 @@
 
 ## Chưa phát hành
 
+- Cún vẫy đuôi tít khi ở gần con trỏ hay được vuốt ve, chạy xong thì há miệng thè lưỡi thở hổn hển vài giây.
+
 - Thỏ vui thì nhảy cẫng: bật cao, vặn người giữa không trung, đá hai chân sau (sau khi được vuốt ve và thỉnh thoảng lúc rảnh). Có nút "Nhảy cẫng" trong danh sách động tác.
 - Thỏ giật mình thì dậm chân sau "thịch" rồi mới kêu "chít".
 

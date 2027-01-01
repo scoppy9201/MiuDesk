@@ -179,6 +179,7 @@ fn main() {
     toy_icons(&dir);
     carrot(&dir, &mut r);
     hop(&dir, &mut r);
+    pant(&dir, &mut r);
     times.sort_by(f64::total_cmp);
     let avg = times.iter().sum::<f64>() / times.len() as f64;
     let p95 = times[times.len() * 95 / 100];
@@ -374,6 +375,40 @@ fn hop(dir: &str, r: &mut CatRenderer) {
         }
     }
     let path = format!("{dir}/rig-hop.png");
+    sheet.save_png(&path).expect("ghi ảnh");
+    println!("{path}");
+}
+
+/// Cún chạy rồi dừng cạnh con trỏ: vẫy đuôi, thở hổn hển thè lưỡi.
+fn pant(dir: &str, r: &mut CatRenderer) {
+    let shots = [1.0, 2.2, 2.35, 2.5, 2.65, 2.8, 6.5, 7.0];
+    let (cw, ch) = r.size();
+    let mut sheet = Pixmap::new(cw * shots.len() as u32, ch).expect("kích thước ảnh");
+    sheet.fill(Color::from_rgba8(251, 245, 236, 255));
+    let look = Appearance::from_name("Bánh Mì");
+    let mut cfg = PetConfig::default();
+    look.species.tune(&mut cfg);
+    r.set_appearance(look);
+    let mut pet = Pet::new(cfg, Vec2::ZERO);
+    // Con trỏ vọt xa rồi dừng: cún chạy theo, tới nơi thì đứng thở.
+    let cursor = |t: f32| Vec2::new(if t < 0.6 { 0.0 } else { 700.0 }, -30.0);
+    let mut t = 0.0;
+    for (col, &at) in shots.iter().enumerate() {
+        while t < at {
+            pet.update(1.0 / 120.0, Input::at(cursor(t)));
+            t += 1.0 / 120.0;
+        }
+        let pm = r.render_rig(pet.rig().skeleton(), pet.pose(), 0.0, 0.0);
+        sheet.draw_pixmap(
+            (cw * col as u32) as i32,
+            0,
+            pm.as_ref(),
+            &PixmapPaint::default(),
+            Transform::identity(),
+            None,
+        );
+    }
+    let path = format!("{dir}/rig-pant.png");
     sheet.save_png(&path).expect("ghi ảnh");
     println!("{path}");
 }

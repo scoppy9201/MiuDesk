@@ -5,6 +5,7 @@
 
 mod preview;
 mod stage;
+mod theme;
 mod view;
 
 use gpui::{App, AppContext as _, Bounds, TitlebarOptions, WindowBounds, WindowOptions, px, size};
@@ -25,15 +26,15 @@ pub struct Hooks {
 pub fn run(hooks: Hooks) {
     gpui_platform::application().run(move |cx: &mut App| {
         gpui_component::init(cx);
-        view::apply_theme(cx);
-        let bounds = Bounds::centered(None, size(px(600.), px(760.)), cx);
+        theme::apply(theme::palette(&miu_config::Config::load().theme), cx);
+        let bounds = Bounds::centered(None, size(px(980.), px(720.)), cx);
         let opts = WindowOptions {
             window_bounds: Some(WindowBounds::Windowed(bounds)),
             titlebar: Some(TitlebarOptions {
                 title: Some("Cài đặt MiuDesk".into()),
                 ..Default::default()
             }),
-            window_min_size: Some(size(px(520.), px(480.))),
+            window_min_size: Some(size(px(880.), px(640.))),
             app_id: Some("miudesk".into()),
             ..Default::default()
         };

@@ -1,4 +1,5 @@
-//! Đồ chơi để nhân vật chơi một mình: cuộn len lăn, chuột đồ chơi chạy, lông vũ bay.
+//! Đồ chơi để nhân vật chơi một mình: cuộn len lăn, chuột đồ chơi chạy, lông vũ bay,
+//! cá bông quẫy.
 //!
 //! Đồ chơi chỉ tồn tại khi nhân vật đang ở trạng thái `Play` và luôn ở ngay cạnh nó,
 //! nên được vẽ chung trong cửa sổ của nhân vật. Toạ độ tính bằng pixel màn hình.
@@ -12,10 +13,17 @@ pub enum ToyKind {
     Mouse,
     /// Lông vũ: bị vả thì bay bổng lên rồi rơi lả lướt.
     Feather,
+    /// Cá bông: bị vả thì văng lên, rơi xuống quẫy đuôi đành đạch.
+    Fish,
 }
 
 impl ToyKind {
-    pub const ALL: [ToyKind; 3] = [ToyKind::Yarn, ToyKind::Mouse, ToyKind::Feather];
+    pub const ALL: [ToyKind; 4] = [
+        ToyKind::Yarn,
+        ToyKind::Mouse,
+        ToyKind::Feather,
+        ToyKind::Fish,
+    ];
 }
 
 /// Trạng thái đồ chơi ở một khung hình.
@@ -61,6 +69,10 @@ impl Toy {
                 self.vx = dir * size * 1.6 * power;
                 self.vy = size * 5.0 * power;
             }
+            ToyKind::Fish => {
+                self.vx = dir * size * 3.2 * power;
+                self.vy = size * 3.5 * power;
+            }
         }
     }
 
@@ -71,6 +83,8 @@ impl Toy {
             ToyKind::Mouse => (size * 40.0, 0.0, 3.5),
             // Lông vũ rơi chậm, bị không khí cản mạnh và lắc qua lại.
             ToyKind::Feather => (size * 4.0, 2.2, 2.2),
+            // Cá bông nặng, mềm: rơi nhanh, nằm xuống là trượt ít.
+            ToyKind::Fish => (size * 34.0, 0.0, 4.5),
         };
         self.vy -= gravity * dt;
         if drag > 0.0 {
@@ -99,6 +113,8 @@ impl Toy {
             ToyKind::Yarn => self.vx * dt / (size * 0.21),
             ToyKind::Mouse => 0.0,
             ToyKind::Feather => dt * 3.0,
+            // Quẫy nhanh khi còn chuyển động, chậm dần khi nằm yên.
+            ToyKind::Fish => dt * (3.0 + (self.vx.abs() / size).min(14.0)),
         };
     }
 

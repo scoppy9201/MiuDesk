@@ -18,6 +18,9 @@ const QUILL: Rgb = [236, 226, 204];
 const VANE: Rgb = [78, 178, 168];
 const VANE_TIP: Rgb = [244, 150, 70];
 const INK: Rgb = [52, 46, 56];
+const FISH: Rgb = [104, 176, 230];
+const FISH_DARK: Rgb = [46, 98, 152];
+const FISH_BELLY: Rgb = [236, 244, 250];
 
 fn paint(c: Rgb) -> Paint<'static> {
     let mut p = Paint::default();
@@ -127,6 +130,48 @@ pub fn draw(pm: &mut Pixmap, toy: &Toy, origin: V2, k: f32) {
                 fill(pm, &nose, PINK, t);
             }
         }
+        ToyKind::Fish => {
+            // Quay đầu theo hướng văng; quẫy là lắc nghiêng quanh bụng.
+            let dir = if toy.vx < 0.0 { -1.0 } else { 1.0 };
+            let (rx, ry) = (9.0 * k, 5.2 * k);
+            let flop = toy.spin.sin() * 0.35;
+            let t = Transform::from_rotate(flop.to_degrees())
+                .pre_scale(dir, 1.0)
+                .post_translate(g.x, g.y - ry - toy.height);
+            let mut pb = PathBuilder::new();
+            pb.move_to(-rx * 0.8, 0.0);
+            pb.line_to(-rx * 1.55, -ry * 0.9);
+            pb.quad_to(-rx * 1.3, 0.0, -rx * 1.55, ry * 0.9);
+            pb.close();
+            if let Some(tail) = pb.finish() {
+                fill(pm, &tail, FISH, t);
+                stroke(pm, &tail, FISH_DARK, line, t);
+            }
+            let Some(body) = oval(0.0, 0.0, rx, ry) else {
+                return;
+            };
+            fill(pm, &body, FISH, t);
+            if let Some(belly) = oval(rx * 0.1, ry * 0.45, rx * 0.7, ry * 0.42) {
+                fill(pm, &belly, FISH_BELLY, t);
+            }
+            stroke(pm, &body, FISH_DARK, line, t);
+            // Vây lưng và đường chỉ may của thú bông.
+            let mut fin = PathBuilder::new();
+            fin.move_to(-rx * 0.3, -ry * 0.92);
+            fin.quad_to(0.0, -ry * 1.6, rx * 0.3, -ry * 0.9);
+            if let Some(fin) = fin.finish() {
+                stroke(pm, &fin, FISH_DARK, line, t);
+            }
+            let mut seam = PathBuilder::new();
+            seam.move_to(rx * 0.45, -ry * 0.7);
+            seam.quad_to(rx * 0.3, 0.0, rx * 0.45, ry * 0.7);
+            if let Some(seam) = seam.finish() {
+                stroke(pm, &seam, FISH_DARK, line * 0.7, t);
+            }
+            if let Some(eye) = oval(rx * 0.66, -ry * 0.18, line * 1.1, line * 1.1) {
+                fill(pm, &eye, INK, t);
+            }
+        }
         ToyKind::Feather => {
             let len = 18.0 * k;
             // Nằm nghiêng trên đất, bay lên thì lắc lư qua lại.
@@ -168,6 +213,7 @@ pub fn icon(kind: ToyKind, size: u32) -> Option<Pixmap> {
     let (k, ox, oy) = match kind {
         ToyKind::Yarn => (s / 28.0, s * 0.36, s * 0.78),
         ToyKind::Mouse => (s / 34.0, s * 0.62, s * 0.64),
+        ToyKind::Fish => (s / 34.0, s * 0.56, s * 0.66),
         ToyKind::Feather => (s / 34.0, s * 0.5, s * 0.56),
     };
     draw(&mut pm, &Toy::new(kind, 0.0), V2::new(ox, oy), k);

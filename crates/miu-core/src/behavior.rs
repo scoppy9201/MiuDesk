@@ -161,6 +161,8 @@ pub struct PetConfig {
     pub wake_near_time: f32,
     /// Đồ chơi khi rảnh; `None` là không chơi.
     pub toy: Option<ToyKind>,
+    /// Bất ngờ: mỗi lần chơi bốc ngẫu nhiên một món thay cho `toy`.
+    pub toy_mix: bool,
     /// Mỗi lần chơi kéo dài chừng này giây.
     pub play_time: f32,
     /// Con trỏ đứng yên trên nhân vật chừng này giây thì nhân vật bước sang bên,
@@ -202,6 +204,7 @@ impl Default for PetConfig {
             shakes_to_dizzy: 5.0,
             wake_near_time: 0.8,
             polite_after: 1.5,
+            toy_mix: false,
             toy: Some(ToyKind::Yarn),
             play_time: 10.0,
         }
@@ -492,7 +495,10 @@ impl Pet {
             }
             Trick::Groom => self.restart(State::Groom),
             Trick::Stretch => self.restart(State::Stretch),
-            Trick::Play => self.start_play(self.cfg.toy.unwrap_or(ToyKind::Yarn)),
+            Trick::Play => {
+                let kind = self.pick_toy().unwrap_or(ToyKind::Yarn);
+                self.start_play(kind);
+            }
             Trick::Pet => self.pet(),
             Trick::Roll => {
                 self.roll_timer = self.cfg.roll_time;
@@ -511,6 +517,17 @@ impl Pet {
     fn restart(&mut self, state: State) {
         self.enter(state);
         self.state_time = 0.0;
+    }
+
+    /// Đồ chơi cho lần chơi này: món đã chọn, hoặc bốc ngẫu nhiên khi chọn bất ngờ.
+    fn pick_toy(&mut self) -> Option<ToyKind> {
+        let kind = self.cfg.toy?;
+        if !self.cfg.toy_mix {
+            return Some(kind);
+        }
+        let all = ToyKind::ALL;
+        let i = (self.next_random() * all.len() as f32) as usize;
+        Some(all[i.min(all.len() - 1)])
     }
 
     /// Đặt đồ chơi ngay trước mặt rồi chơi.
@@ -972,7 +989,7 @@ impl Pet {
         // Bốc ngẫu nhiên, nhưng không lặp một động tác quá hai lần liền.
         // Chơi đồ chơi chen giữa các động tác khác, chậm nhất là mỗi động tác thứ ba.
         let play = self.next_random() < 0.3 || self.since_play >= 2;
-        if let Some(kind) = self.cfg.toy
+        if let Some(kind) = self.pick_toy()
             && play
         {
             self.start_play(kind);
@@ -1669,6 +1686,23 @@ mod tests {
         let on = off.position() + Vec2::new(0.0, -20.0);
         run(&mut off, on, 5.0);
         assert!(off.hits(on));
+    }
+
+    #[test]
+    fn surprise_mode_brings_out_different_toys() {
+        let mut pet = Pet::new(
+            PetConfig {
+                toy_mix: true,
+                ..PetConfig::default()
+            },
+            Vec2::ZERO,
+        );
+        let mut seen = std::collections::HashSet::new();
+        for _ in 0..40 {
+            pet.perform(Trick::Play);
+            seen.insert(pet.toy().map(|t| t.kind));
+        }
+        assert!(seen.len() >= 3, "chỉ thấy {seen:?}");
     }
 
     const ON_BODY: Vec2 = Vec2::new(0.0, -45.0);

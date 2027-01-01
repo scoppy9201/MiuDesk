@@ -46,8 +46,35 @@ impl Look {
             p.set_muted(self.cfg.muted);
         }
         tray.set_muted(self.cfg.muted);
+        tray.set_size(self.cfg.size);
         Ok(())
     }
+
+    /// Lưu cấu hình (để cửa sổ cài đặt cũng thấy) rồi áp dụng.
+    fn commit(
+        &self,
+        overlay: &mut Overlay,
+        renderer: &mut CatRenderer,
+        pet: &mut Pet,
+        player: &mut Option<Player>,
+        tray: &Tray,
+    ) -> Result<(), Box<dyn Error>> {
+        if let Err(e) = self.cfg.save() {
+            eprintln!("Không lưu được cấu hình: {e}");
+        }
+        self.apply(overlay, renderer, pet, player, tray)
+    }
+}
+
+/// Không có thiết bị âm thanh thì vẫn chạy, chỉ không có tiếng.
+fn open_player(volume: f32, tray: &Tray) -> Option<Player> {
+    let player = Player::new(volume)
+        .map_err(|e| eprintln!("Không mở được âm thanh: {e}"))
+        .ok();
+    if player.is_none() {
+        tray.set_sound_available(false);
+    }
+    player
 }
 
 /// Giọng kêu theo loài của nhân vật đang chọn.
@@ -77,13 +104,7 @@ pub fn run() -> Result<(), Box<dyn Error>> {
     };
     let mut renderer = CatRenderer::new(look.cfg.render_scale(look.dpi), Palette::default());
     let tray = Tray::new(&Palette::default())?;
-    // Không có thiết bị âm thanh thì vẫn chạy, chỉ không có tiếng.
-    let mut player = Player::new(look.cfg.volume)
-        .map_err(|e| eprintln!("Không mở được âm thanh: {e}"))
-        .ok();
-    if player.is_none() {
-        tray.set_sound_available(false);
-    }
+    let mut player = open_player(look.cfg.volume, &tray);
     let (cx, cy) = overlay.cursor();
     let spawn = Vec2::new(cx, cy + 90.0 * look.cfg.render_scale(look.dpi));
     let mut pet = Pet::new(look.cfg.pet_config(look.dpi), spawn);
@@ -117,12 +138,12 @@ pub fn run() -> Result<(), Box<dyn Error>> {
                 }
             }
             Some(Action::ToggleMute) => {
-                // Lưu vào cấu hình để cửa sổ cài đặt cũng thấy.
                 look.cfg.muted = !look.cfg.muted;
-                if let Err(e) = look.cfg.save() {
-                    eprintln!("Không lưu được cấu hình: {e}");
-                }
-                look.apply(&mut overlay, &mut renderer, &mut pet, &mut player, &tray)?;
+                look.commit(&mut overlay, &mut renderer, &mut pet, &mut player, &tray)?;
+            }
+            Some(Action::SetSize(size)) => {
+                look.cfg.size = size;
+                look.commit(&mut overlay, &mut renderer, &mut pet, &mut player, &tray)?;
             }
             None => {}
         }

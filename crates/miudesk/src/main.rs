@@ -7,6 +7,8 @@ mod app;
 mod pacing;
 #[cfg(any(windows, test))]
 mod presence;
+#[cfg(any(windows, test))]
+mod screens;
 #[cfg(windows)]
 mod settings;
 #[cfg(windows)]

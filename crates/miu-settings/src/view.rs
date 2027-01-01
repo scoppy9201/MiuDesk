@@ -21,6 +21,7 @@ use gpui_component::{Disableable, h_flex, v_flex};
 use image::{Frame, RgbaImage};
 use miu_config::{
     Config, DISTANCE_RANGE, HIDE_AFTER, SIZE_RANGE, SOUND_GROUPS, SPEED_RANGE, THEMES, TOYS,
+    TYPING_OPACITY_RANGE,
 };
 use miu_core::{ToyKind, Trick};
 use miu_render::Appearance;
@@ -70,6 +71,7 @@ enum Field {
     Size,
     Speed,
     Distance,
+    Typing,
     Volume,
 }
 
@@ -82,6 +84,7 @@ pub struct SettingsView {
     size: Entity<SliderState>,
     speed: Entity<SliderState>,
     distance: Entity<SliderState>,
+    typing: Entity<SliderState>,
     volume: Entity<SliderState>,
     /// Ảnh nhân vật và đồ chơi, vẽ một lần rồi giữ lại.
     thumbs: HashMap<String, Arc<RenderImage>>,
@@ -111,6 +114,10 @@ impl SettingsView {
         let size = cx.new(|_| slider(SIZE_RANGE.0, SIZE_RANGE.1, cfg.size, 0.05));
         let speed = cx.new(|_| slider(SPEED_RANGE.0, SPEED_RANGE.1, cfg.speed, 0.05));
         let distance = cx.new(|_| slider(DISTANCE_RANGE.0, DISTANCE_RANGE.1, cfg.distance, 0.1));
+        let typing = cx.new(|_| {
+            let (lo, hi) = TYPING_OPACITY_RANGE;
+            slider(lo, hi, cfg.typing_opacity, 0.05)
+        });
         let volume = cx.new(|_| slider(0.0, 1.0, cfg.volume, 0.05));
 
         let mut subs =
@@ -126,6 +133,7 @@ impl SettingsView {
             (&size, Field::Size),
             (&speed, Field::Speed),
             (&distance, Field::Distance),
+            (&typing, Field::Typing),
             (&volume, Field::Volume),
         ] {
             subs.push(cx.subscribe(state, move |this, _, ev: &SliderEvent, cx| {
@@ -137,6 +145,7 @@ impl SettingsView {
                     Field::Size => this.cfg.size = value,
                     Field::Speed => this.cfg.speed = value,
                     Field::Distance => this.cfg.distance = value,
+                    Field::Typing => this.cfg.typing_opacity = value,
                     Field::Volume => this.cfg.volume = value,
                 }
                 if release {
@@ -157,6 +166,7 @@ impl SettingsView {
             size,
             speed,
             distance,
+            typing,
             volume,
             thumbs: HashMap::new(),
             stage,
@@ -234,6 +244,7 @@ impl SettingsView {
             (&self.size, d.size),
             (&self.speed, d.speed),
             (&self.distance, d.distance),
+            (&self.typing, d.typing_opacity),
             (&self.volume, d.volume),
         ] {
             state.update(cx, |s, cx| s.set_value(v, window, cx));
@@ -490,6 +501,12 @@ impl SettingsView {
                             this.save(cx);
                         })),
                 )
+                .child(field(
+                    p,
+                    "Độ rõ khi gõ phím",
+                    Some(percent(self.cfg.typing_opacity)),
+                    Slider::new(&self.typing),
+                ))
                 .child(self.hide_after_row(cx))
                 .child(div().text_xs().text_color(hsla(p.muted)).child(
                     "Để con trỏ yên trên nhân vật một lúc, nó sẽ bước sang bên \

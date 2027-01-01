@@ -2,6 +2,8 @@
 
 ## Chưa phát hành
 
+- Thanh "Độ rõ khi gõ phím" (khoá `typing_opacity`): chọn nhân vật mờ bao nhiêu khi bạn gõ, kéo hết cỡ là không mờ.
+
 - Thanh "Khoảng cách tới con trỏ" trong thẻ Hiển thị (khoá `distance`, 50–250%): nhân vật đứng chờ xa hoặc gần con trỏ tuỳ ý.
 
 - Im lặng 20 giây, tắt tiếng hoặc ẩn nhân vật thì app đóng thiết bị âm thanh (bộ trộn của hệ điều hành thôi chạy), có tiếng mới thì mở lại.

@@ -3,10 +3,13 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import CatPortrait from './CatPortrait.vue'
 import DesktopProps from './DesktopProps.vue'
 import WinTitleBar from './WinTitleBar.vue'
-import { DOCS, RELEASES, stateLabels, suggestedNames } from '../data/content'
+import { DOCS, RELEASES, characters, stateLabels, suggestedNames } from '../data/content'
 import { petDescription, petFailed, petName, petReady, petState, setName, soundOn, toggleSound } from '../composables/usePet'
 
 const base = import.meta.env.BASE_URL
+// Đủ loài trong một hàng ngắn.
+const heroPicks = ['Miu', 'Cam Cam', 'Bánh Bao', 'Trúc', 'Gấu Mật', 'Lu Lu', 'Hổ Con', 'Mun', 'Tuyết', 'Sữa']
+const heroLineup = heroPicks.map((n) => characters.find((c) => c.name === n)!)
 const status = computed(() =>
     petFailed.value ? 'Trình duyệt này chưa chạy được WebAssembly' : petReady.value ? stateLabels[petState.value] : 'Đang gọi mèo…',
 )
@@ -42,9 +45,9 @@ onBeforeUnmount(() => clearInterval(timer))
 <template>
     <section class="mx-auto max-w-7xl px-4 pt-14 sm:px-6 md:pt-20">
         <div class="mx-auto max-w-3xl text-center">
-            <h1 class="text-[2.6rem] leading-[1.08] text-balance sm:text-6xl md:text-[4.25rem]">Một chú mèo nhỏ sống trên màn hình của bạn</h1>
+            <h1 class="text-[2.6rem] leading-[1.08] text-balance sm:text-6xl md:text-[4.25rem]">Một người bạn nhỏ sống trên màn hình của bạn</h1>
             <p class="mx-auto mt-5 max-w-xl text-[17px] leading-relaxed text-muted">
-                Mèo chạy theo con trỏ, ngồi chờ khi bạn dừng tay, rình vồ khi bạn trêu và cuộn tròn ngủ khi bạn đi vắng. Chuột vẫn bấm
+                Chọn mèo, cáo, thỏ, gấu hay cún. Bạn nhỏ chạy theo con trỏ, ngồi chờ khi bạn dừng tay, rình vồ khi bạn trêu và cuộn tròn ngủ khi bạn đi vắng. Chuột vẫn bấm
                 xuyên qua, công việc không bị cản.
             </p>
             <div class="mt-8 flex flex-wrap justify-center gap-2">
@@ -56,6 +59,24 @@ onBeforeUnmount(() => clearInterval(timer))
             </div>
             <p class="mt-4 text-xs text-muted">Chạy trên Windows 10 và 11. Miễn phí, mã nguồn mở.</p>
         </div>
+
+        <!-- Hàng nhân vật: bấm để đổi bạn đồng hành -->
+        <ul class="mx-auto mt-10 flex max-w-5xl flex-wrap items-end justify-center gap-x-1 gap-y-2" aria-label="Đổi nhân vật">
+            <li v-for="c in heroLineup" :key="c.name">
+                <button
+                    type="button"
+                    class="flex flex-col items-center rounded-lg px-1 pb-1 transition-transform hover:-translate-y-1 focus-visible:outline-2 focus-visible:outline-ginger"
+                    :class="petName.trim().toLowerCase() === c.name.toLowerCase() ? 'bg-sky' : ''"
+                    :title="`${c.name} (${c.species})`"
+                    @click="setName(c.name)"
+                >
+                    <span class="flex h-[4.5rem] w-[5.5rem] items-end justify-center overflow-hidden">
+                        <CatPortrait :name="c.name" :kind="0" :size="0.5" :animate="false" />
+                    </span>
+                    <span class="text-[12px] text-muted">{{ c.name }}</span>
+                </button>
+            </li>
+        </ul>
 
         <!-- Màn hình thu nhỏ -->
         <div class="relative mt-14 overflow-hidden rounded-xl border border-line bg-[#e8dccf]">

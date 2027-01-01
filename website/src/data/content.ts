@@ -24,15 +24,34 @@ export const suggestedNames = ['Miu', 'Mun', 'Bơ', 'Mochi', 'Tiêu', 'Xíu', 'S
 export const DOCS = `${import.meta.env.BASE_URL}docs`
 
 export const stats = [
-    { value: '10', label: 'hành vi' },
-    { value: '5', label: 'kiểu lông' },
-    { value: '7', label: 'màu lông' },
+    { value: '15', label: 'nhân vật' },
+    { value: '7', label: 'loài' },
+    { value: '15', label: 'hành vi' },
     { value: '4', label: 'phụ kiện' },
 ]
 
+/** Nhân vật dựng sẵn, cùng thứ tự với `crates/miu-render/src/roster.rs`. */
+export const characters = [
+    { name: 'Miu', species: 'Mèo' },
+    { name: 'Mun', species: 'Mèo' },
+    { name: 'Tiêu', species: 'Mèo' },
+    { name: 'Bông', species: 'Mèo' },
+    { name: 'Sữa', species: 'Mèo' },
+    { name: 'Khói', species: 'Mèo' },
+    { name: 'Cam Cam', species: 'Cáo' },
+    { name: 'Bánh Bao', species: 'Thỏ' },
+    { name: 'Gấu Mật', species: 'Gấu' },
+    { name: 'Lu Lu', species: 'Cún' },
+    { name: 'Trúc', species: 'Gấu trúc' },
+    { name: 'Hổ Con', species: 'Hổ con' },
+    { name: 'Sô Cô La', species: 'Cún' },
+    { name: 'Tuyết', species: 'Cáo' },
+    { name: 'Hạt Dẻ', species: 'Thỏ' },
+]
+
+/** Vài tên tự do, mỗi tên sinh một chú mèo riêng. */
 export const galleryNames = [
-    'Miu', 'Mun', 'Bơ', 'Mochi', 'Tiêu', 'Xíu', 'Sữa', 'Đậu', 'Bông', 'Mít', 'Na', 'Gấu',
-    'Kem', 'Cốm', 'Khoai', 'Bánh Bao', 'Sóc', 'Chanh',
+    'Bơ', 'Mochi', 'Xíu', 'Đậu', 'Mít', 'Na', 'Kem', 'Cốm', 'Khoai', 'Sóc', 'Chanh', 'Gạo',
 ]
 
 export const behaviors = [
@@ -107,7 +126,7 @@ export const footerColumns = [
         title: 'Sản phẩm',
         links: [
             { label: 'Tải về', href: RELEASES },
-                        { label: 'Cả đàn mèo', href: `${import.meta.env.BASE_URL}#gallery` },
+                        { label: 'Nhân vật', href: `${import.meta.env.BASE_URL}#gallery` },
             { label: 'Hành vi', href: `${import.meta.env.BASE_URL}#features` },
             { label: 'Nhật ký thay đổi', href: `${REPO}/blob/main/CHANGELOG.md` },
         ],
@@ -164,6 +183,6 @@ export const faqs = [
     },
     {
         q: 'Tôi muốn mèo của mình giống mèo thật ở nhà?',
-        a: 'Thử vài cái tên ở mục Cả đàn mèo hoặc Sân chơi. Cùng tên luôn ra cùng một con, nên tìm được rồi thì giữ tên đó.',
+        a: 'Thử vài cái tên ở mục Nhân vật hoặc Sân chơi. Cùng tên luôn ra cùng một con, nên tìm được rồi thì giữ tên đó.',
     },
 ]

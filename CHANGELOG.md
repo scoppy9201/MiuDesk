@@ -2,6 +2,8 @@
 
 ## Chưa phát hành
 
+- File chạy nhỏ hơn khoảng 30%: thư viện tối ưu theo kích thước, phần vẽ nhân vật vẫn tối ưu theo tốc độ (thời gian vẽ không đổi, khoảng 0,95 ms mỗi khung).
+
 - Thả nhân vật xuống thì rơi nhanh, tiếp đất bằng bốn chân và nhún một cái thay vì từ từ hạ chân.
 
 - Sửa: với hai màn hình đặt cạnh nhau, nhân vật đi qua chỗ nối sang màn hình có con trỏ thay vì đứng kẹt ở mép.

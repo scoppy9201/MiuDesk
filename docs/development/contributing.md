@@ -9,7 +9,8 @@ order: 7
 
 | Nhánh | Vai trò |
 |---|---|
-| `main` | Bản ổn định, chỉ nhận PR từ `dev` khi phát hành |
+| `main` | Bản ổn định, chỉ nhận PR từ `staging` khi phát hành |
+| `staging` | Bản chạy thử trước phát hành, chỉ nhận PR từ `dev` |
 | `dev` | Nhánh tích hợp, mọi PR tính năng hướng vào đây |
 | `feat/…`, `fix/…`, `docs/…`, `chore/…` | Một mục tiêu cho mỗi nhánh |
 
@@ -25,7 +26,7 @@ Mỗi PR chạy [CI](https://github.com/scoppy9201/MiuDesk/blob/dev/.github/CI.m
 
 ## Tự gộp vào `dev`
 
-PR vào `dev` được tự gộp khi mọi kiểm tra đạt, đúng commit đã kiểm tra, rồi nhánh được xoá. Không tự gộp khi PR là bản nháp, có nhãn `no-automerge`, sửa `.github`, đến từ fork hoặc hướng vào `main`.
+PR vào `dev` được tự gộp khi mọi kiểm tra đạt, đúng commit đã kiểm tra, rồi nhánh được xoá. Không tự gộp khi PR là bản nháp, có nhãn `no-automerge`, sửa `.github`, đến từ fork hoặc hướng vào `staging` hoặc `main`. Chỉ ba nhánh `main`, `staging`, `dev` tồn tại lâu dài; mọi nhánh khác bị xoá sau khi gộp.
 
 ## Trước khi mở PR
 

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import CatPortrait from './CatPortrait.vue'
+import DesktopProps from './DesktopProps.vue'
 import { DOCS, RELEASES, stateLabels, suggestedNames } from '../data/content'
 import { petDescription, petFailed, petName, petReady, petState, setName, soundOn, toggleSound } from '../composables/usePet'
 
@@ -57,12 +58,13 @@ onBeforeUnmount(() => clearInterval(timer))
 
         <!-- Màn hình thu nhỏ: hình nền, hai cửa sổ, thanh tác vụ và mèo đi dạo. -->
         <div class="relative mt-14 overflow-hidden rounded-[28px] bg-[linear-gradient(180deg,#f8dcbc_0%,#fbe9d4_55%,#fdf4e8_100%)] ring-1 ring-sky-deep/60 shadow-[0_50px_100px_-50px_#2b1e1688]">
+            <DesktopProps />
             <svg class="absolute inset-x-0 bottom-12 h-40 w-full" viewBox="0 0 1200 160" preserveAspectRatio="none" aria-hidden="true">
                 <path d="M0 110 C 180 40 330 60 480 100 S 820 150 1000 80 S 1150 60 1200 90 V160 H0 Z" fill="#c4dbb0" />
                 <path d="M0 130 C 220 90 420 150 640 120 S 980 100 1200 130 V160 H0 Z" fill="#a9ca8e" />
             </svg>
 
-            <div class="relative grid min-h-[34rem] gap-6 p-5 pt-36 pb-28 sm:p-8 sm:pt-36 sm:pb-28 md:grid-cols-[1.15fr_1fr]">
+            <div class="relative grid min-h-[34rem] gap-6 p-5 pt-36 pb-28 sm:p-8 sm:pt-36 sm:pb-28 md:grid-cols-[1.15fr_1fr] lg:pl-28">
                 <!-- Cửa sổ đặt tên -->
                 <div class="relative self-start">
                     <div class="absolute -top-[9.6rem] right-4 z-10">
@@ -138,7 +140,11 @@ onBeforeUnmount(() => clearInterval(timer))
                 <span class="size-6 rounded-md bg-white/10" />
                 <span class="size-6 rounded-md bg-white/10" />
                 <span class="ml-auto flex items-center gap-3 text-xs">
-                    <img :src="`${base}favicon.svg`" alt="MiuDesk ở khay hệ thống" class="size-5" />
+                    <span class="relative">
+                        <span class="absolute right-0 bottom-9 hidden rounded-lg bg-paper px-3 py-1.5 text-xs whitespace-nowrap text-ink shadow-lg ring-1 ring-line sm:block">{{ shown }}: {{ status.toLowerCase() }}</span>
+                        <img :src="`${base}favicon.svg`" alt="MiuDesk ở khay hệ thống" class="size-5" />
+                    </span>
+                    <span>VI</span>
                     <span class="tabular-nums">{{ clock }}</span>
                 </span>
             </div>

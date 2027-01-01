@@ -3,7 +3,7 @@
 
 @theme {
     --font-sans: 'Be Vietnam Pro', ui-sans-serif, system-ui, sans-serif;
-    --font-display: 'Baloo 2', 'Be Vietnam Pro', ui-rounded, sans-serif;
+    --font-display: 'Nunito', 'Be Vietnam Pro', ui-rounded, sans-serif;
 
     /* Bảng màu kem và cam, như bộ lông mèo mướp. */
     --color-cream: #fbf5ec;
@@ -31,7 +31,8 @@ h1,
 h2,
 h3 {
     font-family: var(--font-display);
-    letter-spacing: -0.01em;
+    font-weight: 900;
+    letter-spacing: -0.025em;
 }
 
 ::selection {
@@ -138,4 +139,22 @@ h3 {
 .doc-body :where(blockquote p)::before,
 .doc-body :where(blockquote p)::after {
     content: none;
+}
+
+/* Mây trôi chậm trên hình nền màn hình đầu trang. */
+@keyframes drift {
+    from {
+        transform: translateX(-10%);
+    }
+    to {
+        transform: translateX(110%);
+    }
+}
+.drift {
+    animation: drift 70s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+    .drift {
+        animation: none;
+    }
 }

@@ -1,10 +1,15 @@
 <script setup lang="ts">
+import CatPortrait from './CatPortrait.vue'
 import { footerColumns } from '../data/content'
+import { petName } from '../composables/usePet'
 const base = import.meta.env.BASE_URL
 </script>
 
 <template>
-    <footer class="mt-24 border-t border-line bg-paper/60">
+    <footer class="relative mt-32 border-t border-line bg-paper/60">
+        <div class="pointer-events-none absolute right-[8%] -top-[5.2rem] hidden md:block" aria-hidden="true">
+            <CatPortrait :name="petName.trim() || 'Miu'" :kind="8" :size="0.7" />
+        </div>
         <div class="mx-auto grid max-w-7xl gap-10 px-6 py-16 md:grid-cols-[1.4fr_repeat(4,1fr)]">
             <div>
                 <a :href="base" class="flex items-center gap-2.5 font-extrabold">

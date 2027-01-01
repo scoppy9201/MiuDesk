@@ -45,7 +45,15 @@ const shelves = [0, 1, 2].map((i) => galleryNames.slice(i * 6, i * 6 + 6))
                     </li>
                 </ul>
                 <!-- tấm kệ gỗ -->
-                <div class="absolute inset-x-0 bottom-9 -z-0 h-3 rounded-full bg-wood shadow-[0_8px_0_-2px_#a47a50]" aria-hidden="true" />
+                <div class="absolute inset-x-0 bottom-9 -z-0 h-3.5 rounded-sm bg-[repeating-linear-gradient(90deg,#d2a475_0_38px,#c99a6b_38px_41px,#d6aa7c_41px_90px)] shadow-[0_7px_0_-1px_#a47a50,0_18px_20px_-12px_#2b1e1655]" aria-hidden="true" />
+                <svg v-if="r === 0" class="absolute -right-2 bottom-12 hidden size-14 md:block" viewBox="0 0 48 48" aria-hidden="true">
+                    <path d="M14 30h20l-3 14H17z" fill="#d9825b" /><rect x="12" y="27" width="24" height="5" rx="2" fill="#c06b47" />
+                    <path d="M24 27 C22 16 14 14 10 8 C18 9 24 14 24 27 C25 14 30 6 38 6 C34 13 28 16 24 27" fill="#7fb069" />
+                </svg>
+                <svg v-if="r === 2" class="absolute -left-1 bottom-12 hidden size-10 md:block" viewBox="0 0 40 40" aria-hidden="true">
+                    <circle cx="20" cy="22" r="14" fill="#8cb3d9" />
+                    <path d="M9 16 Q20 26 31 14 M7 24 Q20 33 33 22 M14 9 Q18 22 12 34" stroke="#5f8bb6" stroke-width="2" fill="none" />
+                </svg>
             </div>
         </div>
     </section>

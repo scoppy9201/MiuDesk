@@ -1,0 +1,84 @@
+//! Bộ vẽ trường khoảng cách (SDF) cho bộ xương 3D.
+//!
+//! Các khớp được chiếu lên màn hình rồi bọc bằng khối nón bo tròn. Mỗi điểm ảnh tính
+//! khoảng cách tới hình, nên mép được khử răng cưa chính xác, các khối hoà mềm vào
+//! nhau và có viền đều ở mọi tỉ lệ. Mặt và phụ kiện vẽ bằng hình vector đặt theo trục đầu.
+
+mod face;
+mod geom;
+mod raster;
+mod shapes;
+
+use crate::Appearance;
+use geom::V2;
+use miu_core::{Camera, Pose, Skeleton, Vec3};
+use raster::{Canvas, Surface};
+use shapes::{Frame, LayerKind};
+use tiny_skia::Pixmap;
+
+/// Vẽ mèo lên `pm` (không xoá nền). `origin` là điểm gốc của bộ xương trên ảnh, pixel.
+pub fn draw(
+    pm: &mut Pixmap,
+    skel: &Skeleton,
+    pose: &Pose,
+    look: &Appearance,
+    origin: (f32, f32),
+    scale: f32,
+) {
+    let frame = Frame {
+        cam: Camera::default(),
+        origin: V2::new(origin.0, origin.1),
+        scale,
+    };
+    let shapes = shapes::build(skel, look, &frame);
+    let (fwd, _, _) = skel.head_basis();
+    let surf = Surface {
+        look,
+        spine: shapes.spine,
+        scale,
+        facing: fwd.dot(frame.cam.toward_viewer()),
+    };
+    let (w, h) = (pm.width() as usize, pm.height() as usize);
+    {
+        let mut canvas = Canvas {
+            data: pm.data_mut(),
+            width: w,
+            height: h,
+        };
+        ground_shadow(&mut canvas, skel, &frame, shapes.body_radius);
+    }
+    for layer in &shapes.layers {
+        {
+            let mut canvas = Canvas {
+                data: pm.data_mut(),
+                width: w,
+                height: h,
+            };
+            raster::draw_layer(&mut canvas, layer, &surf);
+        }
+        if layer.kind == LayerKind::Head {
+            face::draw(pm, skel, pose, look, &frame);
+        }
+    }
+}
+
+/// Bóng mềm dưới thân, nhạt và nhỏ lại khi mèo nhảy lên cao.
+fn ground_shadow(canvas: &mut Canvas, s: &Skeleton, f: &Frame, body_r: f32) {
+    let ground = |p: Vec3| f.to_screen(Vec3::new(p.x, p.y, 0.0));
+    let (a, b) = (ground(s.hips), ground(s.chest));
+    let center = a.lerp(b, 0.5);
+    let lift = (s.hips.z.min(s.chest.z) - 30.0).max(0.0);
+    let fade = (1.0 - lift / 60.0).clamp(0.3, 1.0);
+    let half = (b - a).length() * 0.5;
+    let rx = (half + body_r * 1.5) * fade;
+    let ry = (body_r * 0.55 + half * 0.35) * fade;
+    raster::shadow(canvas, center, rx, ry.max(3.0 * f.scale), 0.22 * fade);
+    // Bóng nhỏ đậm hơn dưới từng bàn chân đang chạm đất.
+    for leg in &s.legs {
+        if leg.paw.z < 3.0 {
+            let c = ground(leg.paw);
+            let a = 0.16 * (1.0 - leg.paw.z / 3.0);
+            raster::shadow(canvas, c, 4.2 * f.scale, 1.6 * f.scale, a);
+        }
+    }
+}

@@ -1,7 +1,9 @@
 use std::f32::consts::{PI, TAU};
 
 use crate::math::{Vec2, approach};
+use crate::math3::{Vec3, angle_diff};
 use crate::pose::Pose;
+use crate::rig::Rig;
 
 /// Trạng thái hành vi của thú cưng.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -151,9 +153,19 @@ pub struct Pet {
     tail_swing_v: f32,
     events: Vec<Event>,
     pose: Pose,
+    rig: Rig,
+    /// Vị trí ở khung hình trước, để tính quãng đường cho quán tính của bộ xương.
+    rig_pos: Vec2,
 }
 
 const BLINK_DURATION: f32 = 0.16;
+/// Kích thước thiết kế gốc của `body_height`; dùng để đổi pixel màn hình ra đơn vị bộ xương.
+const DESIGN_BODY_HEIGHT: f32 = 45.0;
+/// Hệ số co của mặt đất khi đổi chuyển động dọc màn hình thành đi vào sâu.
+const GROUND_DEPTH: f32 = 0.62;
+/// Góc quay mặt về phía người xem, lệch 3/4 sang trái hoặc phải.
+const FACE_VIEWER_RIGHT: f32 = -0.82;
+const FACE_VIEWER_LEFT: f32 = -2.32;
 
 impl Pet {
     pub fn new(cfg: PetConfig, pos: Vec2) -> Self {
@@ -181,7 +193,19 @@ impl Pet {
             tail_swing_v: 0.0,
             events: Vec::new(),
             pose: Pose::default(),
+            rig: Rig::default(),
+            rig_pos: pos,
         }
+    }
+
+    /// Bộ xương 3D đã qua lò xo, theo đơn vị thiết kế.
+    pub fn rig(&self) -> &Rig {
+        &self.rig
+    }
+
+    /// Tỉ lệ từ đơn vị thiết kế của bộ xương ra pixel màn hình.
+    pub fn scale(&self) -> f32 {
+        self.cfg.body_height / DESIGN_BODY_HEIGHT
     }
 
     pub fn position(&self) -> Vec2 {
@@ -522,6 +546,45 @@ impl Pet {
         let p = &mut self.pose;
         let squint = (p.yawn * 1.3).min(1.0).max(p.groom * 0.9);
         p.blink = blink.max(p.sleep).max(squint);
+
+        self.update_heading(dt, to, speed);
+        let scale = self.scale().max(1e-3);
+        let moved = self.pos - self.rig_pos;
+        self.rig_pos = self.pos;
+        let ground = Vec3::new(moved.x / scale, -moved.y / (scale * GROUND_DEPTH), 0.0);
+        self.rig.update(dt, &self.pose, self.state, ground);
+    }
+
+    /// Hướng mặt 3D: quay theo hướng chạy như bị dắt dây, quay về phía người xem khi
+    /// đứng yên, và khi phải quay ngược chiều thì luôn quay qua phía trước để thấy mặt.
+    fn update_heading(&mut self, dt: f32, to: Vec2, speed: f32) {
+        let c = &self.cfg;
+        let toward = |d: Vec2| (-d.y / GROUND_DEPTH).atan2(d.x);
+        let side = if to.x >= 0.0 {
+            FACE_VIEWER_RIGHT
+        } else {
+            FACE_VIEWER_LEFT
+        };
+        let target = match self.state {
+            State::Crouch | State::Pounce => Some(toward(to)),
+            State::Sleep | State::Startled => None,
+            _ if speed > c.still_speed * 1.5 => Some(toward(self.vel)),
+            _ if self.still_time > 0.35 => Some(side),
+            _ => None,
+        };
+        let Some(target) = target else { return };
+        let current = self.pose.heading;
+        let mut d = angle_diff(current, target);
+        if d.abs() > 2.2 {
+            // Đường ngắn mà đi qua phía sau lưng thì đổi sang đường vòng qua phía trước.
+            let front = angle_diff(current, -std::f32::consts::FRAC_PI_2);
+            let passes_front = front.signum() == d.signum() && front.abs() <= d.abs();
+            if !passes_front {
+                d -= d.signum() * std::f32::consts::TAU;
+            }
+        }
+        let step = (d * (1.0 - (-9.0 * dt).exp())).clamp(-12.0 * dt, 12.0 * dt);
+        self.pose.heading = angle_diff(0.0, current + step);
     }
 }
 
@@ -686,6 +749,90 @@ mod tests {
         let mut pet = Pet::new(PetConfig::default(), Vec2::ZERO);
         run(&mut pet, Vec2::new(-600.0, 0.0), 1.0);
         assert!(pet.pose().facing < -0.9);
+    }
+
+    fn heading_after(pet: &mut Pet, cursor: Vec2, seconds: f32) -> f32 {
+        run(pet, cursor, seconds);
+        pet.pose().heading
+    }
+
+    #[test]
+    fn heading_follows_the_walking_direction() {
+        let mut pet = Pet::new(PetConfig::default(), Vec2::ZERO);
+        let h = heading_after(&mut pet, Vec2::new(900.0, 0.0), 0.8);
+        assert!(h.abs() < 0.3, "đi sang phải: {h}");
+        let mut pet = Pet::new(PetConfig::default(), Vec2::ZERO);
+        let h = heading_after(&mut pet, Vec2::new(-900.0, 0.0), 0.8);
+        assert!(h.abs() > std::f32::consts::PI - 0.3, "đi sang trái: {h}");
+        let mut pet = Pet::new(PetConfig::default(), Vec2::ZERO);
+        let h = heading_after(&mut pet, Vec2::new(0.0, 900.0), 0.8);
+        assert!(
+            (h + std::f32::consts::FRAC_PI_2).abs() < 0.3,
+            "đi xuống màn hình là đi về phía người xem: {h}"
+        );
+    }
+
+    #[test]
+    fn resting_cat_turns_to_face_the_viewer() {
+        let mut pet = Pet::new(PetConfig::default(), Vec2::ZERO);
+        let h = heading_after(&mut pet, Vec2::new(40.0, -30.0), 2.0);
+        assert!(h.sin() < -0.6, "đứng yên phải quay mặt ra: {h}");
+        assert!(h.cos() > 0.0, "nghiêng về phía con trỏ bên phải: {h}");
+    }
+
+    #[test]
+    fn turning_around_goes_through_the_front() {
+        let mut pet = Pet::new(PetConfig::default(), Vec2::ZERO);
+        run(&mut pet, Vec2::new(900.0, 0.0), 1.0);
+        let mut most_front = 0.0_f32;
+        let mut most_back = 0.0_f32;
+        let here = pet.position();
+        for _ in 0..90 {
+            pet.update(
+                DT,
+                Input {
+                    cursor: here + Vec2::new(-900.0, 0.0),
+                    clicked: false,
+                },
+            );
+            let s = pet.pose().heading.sin();
+            most_front = most_front.min(s);
+            most_back = most_back.max(s);
+        }
+        assert!(pet.pose().heading.cos() < -0.8, "phải quay hẳn sang trái");
+        assert!(most_front < -0.9, "phải quay qua phía trước: {most_front}");
+        assert!(
+            most_back < 0.3,
+            "không được quay lưng lại người xem: {most_back}"
+        );
+    }
+
+    #[test]
+    fn rig_stays_finite_and_grounded_over_a_long_run() {
+        let mut pet = Pet::new(PetConfig::default().scaled(1.5), Vec2::ZERO);
+        for i in 0..4000 {
+            let t = i as f32 * DT;
+            let cursor = match (i / 500) % 3 {
+                0 => Vec2::new((t * 0.9).sin() * 1200.0, (t * 1.7).cos() * 500.0),
+                1 => pet.position() + Vec2::new(60.0 + (t * 25.0).sin() * 14.0, -25.0),
+                _ => pet.position() + Vec2::new(40.0, -30.0),
+            };
+            pet.update(
+                DT,
+                Input {
+                    cursor,
+                    clicked: i % 900 == 450,
+                },
+            );
+            for p in pet.rig().skeleton().points() {
+                assert!(p.is_finite(), "khớp NaN ở {:?}", pet.state());
+                assert!(
+                    p.z > -1.0 && p.z < 140.0,
+                    "khớp bay khỏi khung: {p:?} ở {:?}",
+                    pet.state()
+                );
+            }
+        }
     }
 
     #[test]

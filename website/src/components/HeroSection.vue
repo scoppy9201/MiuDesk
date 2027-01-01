@@ -1,50 +1,145 @@
 <script setup lang="ts">
-import { computed } from 'vue'
-import { RELEASES, REPO, stateLabels } from '../data/content'
-import { petFailed, petReady, petState } from '../composables/usePet'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import CatPortrait from './CatPortrait.vue'
+import DesktopProps from './DesktopProps.vue'
+import WinTitleBar from './WinTitleBar.vue'
+import { DOCS, RELEASES, stateLabels, suggestedNames } from '../data/content'
+import { petDescription, petFailed, petName, petReady, petState, setName, soundOn, toggleSound } from '../composables/usePet'
 
-const status = computed(() => (petFailed.value ? 'Trình duyệt chưa chạy được WebAssembly' : petReady.value ? stateLabels[petState.value] : 'Đang gọi mèo…'))
+const base = import.meta.env.BASE_URL
+const status = computed(() =>
+    petFailed.value ? 'Trình duyệt này chưa chạy được WebAssembly' : petReady.value ? stateLabels[petState.value] : 'Đang gọi mèo…',
+)
+const shown = computed(() => petName.value.trim() || 'Miu')
+
+const copied = ref(false)
+async function copyLink() {
+    await navigator.clipboard.writeText(location.href)
+    copied.value = true
+    setTimeout(() => (copied.value = false), 1600)
+}
+function roll() {
+    let next = petName.value
+    while (next === petName.value) next = suggestedNames[Math.floor(Math.random() * suggestedNames.length)]
+    setName(next)
+}
+
+const clock = ref('')
+const today = ref('')
+let timer = 0
+function tickClock() {
+    const now = new Date()
+    clock.value = now.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })
+    today.value = now.toLocaleDateString('vi-VN')
+}
+onMounted(() => {
+    tickClock()
+    timer = window.setInterval(tickClock, 15000)
+})
+onBeforeUnmount(() => clearInterval(timer))
 </script>
 
 <template>
-    <section class="relative overflow-hidden">
-        <div class="mx-auto grid max-w-6xl gap-12 px-6 pt-20 pb-28 md:grid-cols-[1.15fr_1fr] md:pt-28">
-            <div>
-                <p class="mb-5 inline-flex items-center gap-2 rounded-full bg-paper px-3 py-1 text-xs font-semibold text-ginger-deep ring-1 ring-line">
-                    Mã nguồn mở · Viết bằng Rust
-                </p>
-                <h1 class="text-5xl leading-[1.05] font-extrabold tracking-tight text-balance md:text-6xl">
-                    Một chú mèo nhỏ sống trên màn hình của bạn.
-                </h1>
-                <p class="mt-6 max-w-xl text-lg leading-relaxed text-muted">
-                    MiuDesk chạy theo con trỏ chuột, ngồi chờ khi bạn dừng tay và cuộn tròn ngủ khi bạn đi vắng.
-                    Nhẹ, không cản việc, giao diện hoàn toàn tiếng Việt.
-                </p>
-                <div class="mt-9 flex flex-wrap gap-3">
-                    <a :href="RELEASES" class="rounded-full bg-ink px-6 py-3 font-semibold text-cream shadow-[0_6px_0_#00000018] transition hover:-translate-y-0.5">
-                        Tải cho Windows
-                    </a>
-                    <a :href="REPO" class="rounded-full px-6 py-3 font-semibold ring-1 ring-line hover:bg-paper">Xem mã nguồn</a>
+    <section class="mx-auto max-w-7xl px-4 pt-14 sm:px-6 md:pt-20">
+        <div class="mx-auto max-w-3xl text-center">
+            <h1 class="text-[2.6rem] leading-[1.08] text-balance sm:text-6xl md:text-[4.25rem]">Một chú mèo nhỏ sống trên màn hình của bạn</h1>
+            <p class="mx-auto mt-5 max-w-xl text-[17px] leading-relaxed text-muted">
+                Mèo chạy theo con trỏ, ngồi chờ khi bạn dừng tay, rình vồ khi bạn trêu và cuộn tròn ngủ khi bạn đi vắng. Chuột vẫn bấm
+                xuyên qua, công việc không bị cản.
+            </p>
+            <div class="mt-8 flex flex-wrap justify-center gap-2">
+                <a :href="RELEASES" class="flex items-center gap-2 rounded-md bg-ginger px-5 py-2.5 text-sm font-semibold text-on-accent hover:brightness-105">
+                    <svg viewBox="0 0 16 16" class="size-4" aria-hidden="true"><path d="M8 2v8m0 0L4.5 6.5M8 10l3.5-3.5M2.5 13.5h11" stroke="currentColor" stroke-width="1.5" fill="none" stroke-linecap="round" /></svg>
+                    Tải cho Windows
+                </a>
+                <a :href="`${DOCS}/guide/quick-start`" class="rounded-md border border-line bg-paper px-5 py-2.5 text-sm font-semibold hover:bg-sky">Bắt đầu nhanh</a>
+            </div>
+            <p class="mt-4 text-xs text-muted">Chạy trên Windows 10 và 11. Miễn phí, mã nguồn mở.</p>
+        </div>
+
+        <!-- Màn hình thu nhỏ -->
+        <div class="relative mt-14 overflow-hidden rounded-xl border border-line bg-[#e8dccf]">
+            <DesktopProps />
+
+            <div class="relative grid min-h-[33rem] gap-6 p-5 pt-36 pb-24 sm:p-8 sm:pt-36 sm:pb-24 md:grid-cols-[1.15fr_1fr] lg:pl-28">
+                <div class="relative self-start">
+                    <div class="absolute -top-[9.6rem] right-4 z-10">
+                        <CatPortrait :name="shown" :kind="3" :size="1.05" />
+                    </div>
+                    <div class="overflow-hidden rounded-lg border border-black/10 bg-paper shadow-[0_8px_32px_#00000030]">
+                        <WinTitleBar title="Tên mèo" :maximize="false" />
+                        <form class="px-5 pt-2 pb-5" @submit.prevent>
+                            <label for="hero-name" class="text-[13px] text-muted">Gõ một cái tên, mèo đổi ngay theo tên đó</label>
+                            <div class="mt-2 flex gap-2">
+                                <input
+                                    id="hero-name"
+                                    :value="petName"
+                                    maxlength="40"
+                                    placeholder="Miu"
+                                    autocomplete="off"
+                                    class="min-w-0 flex-1 rounded-md border border-line border-b-muted/60 bg-sky px-3 py-1.5 text-[15px] outline-none focus:border-b-2 focus:border-b-ginger focus:bg-paper"
+                                    @input="setName(($event.target as HTMLInputElement).value)"
+                                />
+                                <button type="button" class="rounded-md border border-line bg-sky px-3.5 text-[13px] hover:bg-paper" @click="roll">Tên khác</button>
+                            </div>
+                            <p class="mt-3 min-h-10 text-[13px] leading-relaxed" aria-live="polite">{{ petDescription }}</p>
+                            <div class="mt-3 flex flex-wrap gap-2">
+                                <label class="flex items-center gap-2.5 text-[13px]">
+                                    <input type="checkbox" class="win-switch" :checked="soundOn" @change="toggleSound" />
+                                    Tiếng mèo
+                                </label>
+                                <button type="button" class="ml-auto rounded-md px-2.5 py-1 text-[13px] text-ginger-deep hover:bg-ink/5" @click="copyLink">
+                                    {{ copied ? 'Đã chép liên kết' : 'Chép liên kết chia sẻ' }}
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+                <div class="hidden self-end overflow-hidden rounded-lg border border-black/10 bg-paper shadow-[0_8px_32px_#00000030] md:block">
+                    <WinTitleBar title="Thử ngay trên trang này" :maximize="false" />
+                    <ul class="space-y-2 px-5 pt-2 pb-4 text-[13px]">
+                        <li><strong class="font-semibold">Rê chuột</strong> khắp trang, mèo chạy theo.</li>
+                        <li><strong class="font-semibold">Lắc lư chuột</strong> sát mèo để nó rình rồi vồ.</li>
+                        <li><strong class="font-semibold">Bấm trúng mèo</strong> để nó giật mình.</li>
+                        <li><strong class="font-semibold">Để yên nửa phút</strong>, mèo ngáp rồi ngủ.</li>
+                    </ul>
+                    <p class="flex items-center gap-2 border-t border-line px-5 py-2.5 text-[13px]" aria-live="polite">
+                        <span class="size-2 rounded-full bg-leaf" />
+                        <span class="text-muted">Mèo đang</span> <span class="font-semibold">{{ status.toLowerCase() }}</span>
+                    </p>
                 </div>
             </div>
 
-            <div class="relative self-center">
-                <div class="rounded-3xl bg-paper p-6 ring-1 ring-line shadow-[0_30px_60px_-30px_#7a4a2a55]">
-                    <div class="mb-5 flex gap-1.5">
-                        <span class="size-3 rounded-full bg-[#f2b8a8]" />
-                        <span class="size-3 rounded-full bg-[#f4d79a]" />
-                        <span class="size-3 rounded-full bg-[#b9d9a6]" />
-                    </div>
-                    <p class="text-sm text-muted">Thử ngay</p>
-                    <p class="mt-1 text-xl font-semibold">Rê chuột khắp trang, mèo đang theo bạn đấy.</p>
-                    <p class="mt-3 text-sm text-muted">Bấm trúng mèo để làm nó giật mình. Đứng yên nửa phút, mèo sẽ ngủ.</p>
-                    <div class="mt-6 flex items-center gap-3 rounded-2xl bg-cream px-4 py-3 ring-1 ring-line" aria-live="polite">
-                        <span class="relative flex size-2.5">
-                            <span class="absolute inline-flex size-full animate-ping rounded-full bg-leaf opacity-60" />
-                            <span class="relative inline-flex size-2.5 rounded-full bg-leaf" />
-                        </span>
-                        <span class="text-sm font-semibold">{{ status }}</span>
-                    </div>
+            <div class="pointer-events-none absolute inset-x-0 bottom-[2.75rem] [container-type:inline-size]" aria-hidden="true">
+                <div class="stroll w-max [--stroll:calc(100cqw-15rem)]">
+                    <CatPortrait name="Bơ" :kind="1" :size="0.8" />
+                </div>
+            </div>
+
+            <!-- Thanh tác vụ kiểu Windows 11 -->
+            <div class="absolute inset-x-0 bottom-0 flex h-12 items-center border-t border-black/5 bg-paper/85 px-3 backdrop-blur-xl">
+                <div class="mx-auto flex items-center gap-1">
+                    <span class="grid size-10 place-items-center rounded-md hover:bg-ink/5">
+                        <svg viewBox="0 0 20 20" class="size-5" aria-hidden="true"><circle cx="10" cy="10" r="7.5" fill="none" stroke="var(--c-accent-fg)" stroke-width="2" /><circle cx="10" cy="10" r="3" fill="var(--c-accent)" /></svg>
+                    </span>
+                    <span class="hidden h-8 w-48 items-center gap-2 rounded-full border border-line bg-sky px-3 text-xs text-muted sm:flex">
+                        <svg viewBox="0 0 16 16" class="size-3.5" aria-hidden="true"><circle cx="7" cy="7" r="4.5" fill="none" stroke="currentColor" stroke-width="1.3" /><path d="M10.5 10.5L14 14" stroke="currentColor" stroke-width="1.3" /></svg>
+                        Tìm kiếm
+                    </span>
+                    <span class="grid size-10 place-items-center rounded-md hover:bg-ink/5"><svg viewBox="0 0 48 40" class="h-5 w-6" aria-hidden="true"><path d="M2 6a3 3 0 0 1 3-3h13l4 4h21a3 3 0 0 1 3 3v25a3 3 0 0 1-3 3H5a3 3 0 0 1-3-3z" fill="#f4b73f" /></svg></span>
+                    <span class="relative grid size-10 place-items-center rounded-md bg-ink/5">
+                        <img :src="`${base}favicon.svg`" alt="" class="size-5" />
+                        <span class="absolute bottom-0.5 h-[3px] w-4 rounded-full bg-ginger" />
+                    </span>
+                </div>
+                <div class="absolute right-2 flex items-center gap-1 text-[11px]">
+                    <span class="relative hidden rounded-md px-2 py-1.5 hover:bg-ink/5 sm:block">
+                        <span class="absolute right-0 bottom-10 rounded-md border border-line bg-paper px-2.5 py-1 text-xs whitespace-nowrap shadow-[0_4px_16px_#00000024]">MiuDesk: {{ shown }} {{ status.toLowerCase() }}</span>
+                        <img :src="`${base}favicon.svg`" alt="MiuDesk ở khay hệ thống" class="size-4" />
+                    </span>
+                    <span class="rounded-md px-2 py-1.5">VIE</span>
+                    <span class="rounded-md px-2 py-0.5 text-right leading-tight tabular-nums">{{ clock }}<br />{{ today }}</span>
                 </div>
             </div>
         </div>

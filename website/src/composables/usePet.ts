@@ -18,6 +18,10 @@ interface MiuExports {
     miu_sample_rate(): number
     miu_text_buffer(): number
     miu_set_name(len: number): number
+    miu_describe(len: number): number
+    miu_portrait(len: number, kind: number, t: number, scale: number): number
+    miu_portrait_width(): number
+    miu_portrait_height(): number
 }
 
 // Trạng thái dùng chung cho cả trang: chỉ có một chú mèo.
@@ -158,4 +162,39 @@ export async function startPet(canvas: HTMLCanvasElement): Promise<() => void> {
         window.removeEventListener('pointermove', onMove)
         window.removeEventListener('pointerdown', onDown)
     }
+}
+
+function writeName(w: MiuExports, name: string): number {
+    const bytes = new TextEncoder().encode(name).slice(0, 256)
+    new Uint8Array(w.memory.buffer, w.miu_text_buffer(), 256).set(bytes)
+    return bytes.length
+}
+
+/** Mô tả tiếng Việt của mèo mang tên `name`, không đổi chú mèo chính. */
+export function describe(name: string): string {
+    if (!wasm) return ''
+    const len = wasm.miu_describe(writeName(wasm, name))
+    return new TextDecoder().decode(new Uint8Array(wasm.memory.buffer, wasm.miu_text_buffer(), len))
+}
+
+/**
+ * Vẽ chân dung mèo `name` ở tư thế mẫu `kind` (xem miu-wasm `sample_pose`) lên `canvas`.
+ * `size` là tỉ lệ theo điểm ảnh CSS; ảnh được vẽ nét theo devicePixelRatio.
+ */
+export function drawPortrait(canvas: HTMLCanvasElement, name: string, kind: number, t: number, size: number): boolean {
+    if (!wasm) return false
+    const w = wasm
+    const dpr = Math.min(window.devicePixelRatio || 1, 2)
+    const ptr = w.miu_portrait(writeName(w, name), kind, t, size * dpr)
+    const width = w.miu_portrait_width()
+    const height = w.miu_portrait_height()
+    if (canvas.width !== width || canvas.height !== height) {
+        canvas.width = width
+        canvas.height = height
+        canvas.style.width = `${width / dpr}px`
+        canvas.style.height = `${height / dpr}px`
+    }
+    const pixels = new Uint8ClampedArray(w.memory.buffer, ptr, width * height * 4)
+    canvas.getContext('2d')!.putImageData(new ImageData(pixels, width, height), 0, 0)
+    return true
 }

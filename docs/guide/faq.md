@@ -1,6 +1,6 @@
 ---
 title: Câu hỏi thường gặp
-order: 6
+order: 10
 ---
 
 # Câu hỏi thường gặp

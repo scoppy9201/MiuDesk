@@ -6,6 +6,9 @@ use crate::math::Vec2;
 pub struct Pose {
     /// Hướng mặt: 1 là phải, -1 là trái; đi qua 0 khi quay người.
     pub facing: f32,
+    /// Hướng mặt của bộ xương 3D, radian: 0 là sang phải, ±π là sang trái,
+    /// -π/2 là quay mặt về phía người xem.
+    pub heading: f32,
     /// Pha bước chân, tính bằng radian trong [0, 2π).
     pub gait_phase: f32,
     /// Mức đi bộ, 0..1.
@@ -44,6 +47,7 @@ impl Default for Pose {
     fn default() -> Self {
         Self {
             facing: 1.0,
+            heading: 0.0,
             gait_phase: 0.0,
             gait: 0.0,
             run: 0.0,

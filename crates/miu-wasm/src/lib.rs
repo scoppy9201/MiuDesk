@@ -6,7 +6,7 @@
 use std::cell::RefCell;
 
 use miu_audio::Sound;
-use miu_core::{Event, Input, Pet, PetConfig, Vec2};
+use miu_core::{Event, Input, Pet, PetConfig, Pose, Vec2};
 use miu_render::{Appearance, CatRenderer, Palette};
 
 struct Demo {
@@ -17,6 +17,8 @@ struct Demo {
     events: u32,
     sound: Vec<f32>,
     text: Vec<u8>,
+    portrait: CatRenderer,
+    portrait_rgba: Vec<u8>,
 }
 
 thread_local! {
@@ -46,6 +48,8 @@ pub extern "C" fn miu_init(scale: f32, x: f32, y: f32) {
         events: 0,
         sound: Vec::new(),
         text: vec![0; 256],
+        portrait: CatRenderer::new(scale, Palette::default()),
+        portrait_rgba: Vec::new(),
     };
     DEMO.with(|d| *d.borrow_mut() = Some(demo));
 }
@@ -207,6 +211,119 @@ pub extern "C" fn miu_state() -> u32 {
 #[unsafe(no_mangle)]
 pub extern "C" fn miu_scale() -> f32 {
     with(|d| d.scale).unwrap_or(1.0)
+}
+
+/// Tư thế mẫu cho thẻ minh hoạ trên trang web, chuyển động theo thời gian `t` (giây).
+/// 0 đứng, 1 đi, 2 chạy, 3 ngồi, 4 ngủ, 5 giật mình, 6 ngáp, 7 liếm chân, 8 rình, 9 vồ.
+fn sample_pose(kind: u32, t: f32) -> Pose {
+    let wave = |speed: f32| (t * speed).sin() * 0.5 + 0.5;
+    let base = Pose {
+        facing: 1.0,
+        tail_phase: t * 1.3,
+        tail_swing: 0.5,
+        breath: t * 1.6,
+        blink: if (t % 4.0) < 0.12 { 1.0 } else { 0.0 },
+        look: Vec2::new(0.4, -0.2),
+        time: t,
+        ..Pose::default()
+    };
+    match kind {
+        1 => Pose {
+            gait: 1.0,
+            gait_phase: t * 7.0,
+            ..base
+        },
+        2 => Pose {
+            gait: 1.0,
+            run: 1.0,
+            gait_phase: t * 11.0,
+            lean: 0.3,
+            ..base
+        },
+        3 => Pose {
+            sit: 1.0,
+            look: Vec2::new(0.6, -0.6),
+            ..base
+        },
+        4 => Pose {
+            sleep: 1.0,
+            blink: 1.0,
+            tail_swing: 0.1,
+            ..base
+        },
+        5 => Pose {
+            startle: 0.6 + 0.4 * wave(6.0),
+            ..base
+        },
+        6 => Pose {
+            sit: 1.0,
+            yawn: wave(1.4),
+            ..base
+        },
+        7 => Pose {
+            sit: 1.0,
+            groom: 1.0,
+            ..base
+        },
+        8 => Pose {
+            crouch: 1.0,
+            tail_swing: 1.0,
+            tail_phase: t * 4.0,
+            ..base
+        },
+        9 => Pose {
+            hop: wave(3.0),
+            lean: 0.4,
+            ..base
+        },
+        _ => base,
+    }
+}
+
+/// Vẽ chân dung mèo theo tên trong `miu_text_buffer` (dài `len` byte) với tư thế mẫu `kind`, tỉ lệ `scale`.
+/// Không đụng tới chú mèo chính. Trả về ảnh RGBA alpha thường, cỡ `miu_portrait_width` × `miu_portrait_height`.
+#[unsafe(no_mangle)]
+pub extern "C" fn miu_portrait(len: u32, kind: u32, t: f32, scale: f32) -> *const u8 {
+    with(|d| {
+        let scale = scale.clamp(0.5, 8.0);
+        if (d.portrait.scale() - scale).abs() > f32::EPSILON {
+            d.portrait.set_scale(scale);
+        }
+        let len = (len as usize).min(d.text.len());
+        let name = String::from_utf8_lossy(&d.text[..len]).into_owned();
+        d.portrait.set_appearance(Appearance::from_name(&name));
+        let pm = d.portrait.render(&sample_pose(kind, t));
+        d.portrait_rgba.clear();
+        d.portrait_rgba.extend(pm.pixels().iter().flat_map(|p| {
+            let c = p.demultiply();
+            [c.red(), c.green(), c.blue(), c.alpha()]
+        }));
+        d.portrait_rgba.as_ptr()
+    })
+    .unwrap_or(std::ptr::null())
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn miu_portrait_width() -> u32 {
+    with(|d| d.portrait.size().0).unwrap_or(0)
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn miu_portrait_height() -> u32 {
+    with(|d| d.portrait.size().1).unwrap_or(0)
+}
+
+/// Mô tả tiếng Việt cho tên trong `miu_text_buffer`, ghi đè vào chính bộ đệm đó.
+#[unsafe(no_mangle)]
+pub extern "C" fn miu_describe(len: u32) -> u32 {
+    with(|d| {
+        let len = (len as usize).min(d.text.len());
+        let name = String::from_utf8_lossy(&d.text[..len]).into_owned();
+        let text = Appearance::from_name(&name).describe().into_bytes();
+        d.text = text;
+        d.text.len() as u32
+    })
+    .unwrap_or(0)
 }
 
 #[cfg(test)]

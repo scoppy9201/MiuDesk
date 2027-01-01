@@ -1,7 +1,10 @@
 <script setup lang="ts">
 import HeroSection from '../components/HeroSection.vue'
-import FeatureGrid from '../components/FeatureGrid.vue'
-import PlaygroundSection from '../components/PlaygroundSection.vue'
+import GallerySection from '../components/GallerySection.vue'
+import BehaviorSection from '../components/BehaviorSection.vue'
+import SettingsPreview from '../components/SettingsPreview.vue'
+import QuickStartSection from '../components/QuickStartSection.vue'
+import CraftSection from '../components/CraftSection.vue'
 import DownloadSection from '../components/DownloadSection.vue'
 import FaqSection from '../components/FaqSection.vue'
 </script>
@@ -9,8 +12,11 @@ import FaqSection from '../components/FaqSection.vue'
 <template>
     <main>
         <HeroSection />
-        <FeatureGrid />
-        <PlaygroundSection />
+        <GallerySection />
+        <BehaviorSection />
+        <SettingsPreview />
+        <QuickStartSection />
+        <CraftSection />
         <DownloadSection />
         <FaqSection />
     </main>

@@ -1,6 +1,6 @@
 ---
 title: Đóng gói và phát hành
-order: 6
+order: 8
 ---
 
 # Đóng gói và phát hành

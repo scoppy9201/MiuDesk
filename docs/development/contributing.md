@@ -1,6 +1,6 @@
 ---
 title: Quy trình đóng góp
-order: 7
+order: 9
 ---
 
 # Quy trình đóng góp

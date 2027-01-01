@@ -6,18 +6,21 @@
 mod appearance;
 mod cat;
 mod palette;
+mod sdf;
 
 pub use appearance::{Accessory, Appearance, Patch, Pattern};
 pub use palette::{Palette, Rgb};
 pub use tiny_skia::Pixmap;
 
-use miu_core::Pose;
+use miu_core::{Pose, Skeleton};
 use tiny_skia::{Color, Transform};
 
 /// Kích thước khung vẽ ở tỉ lệ 1, tính bằng pixel.
 pub const LOGICAL_SIZE: (f32, f32) = (240.0, 190.0);
 /// Vị trí điểm chạm đất (giữa hai chân) trong khung vẽ ở tỉ lệ 1.
 pub const ORIGIN: (f32, f32) = (120.0, 172.0);
+/// Số pixel cho một đơn vị bộ xương ở tỉ lệ 1, để mèo 3D to ngang hình vẽ cũ.
+pub const RIG_UNIT: f32 = 1.35;
 
 pub struct CatRenderer {
     pixmap: Pixmap,
@@ -84,6 +87,23 @@ impl CatRenderer {
         let (ox, oy) = (ORIGIN.0 * s + dx, ORIGIN.1 * s + dy);
         let base = Transform::from_row(s * fx, 0.0, 0.0, s, ox, oy);
         cat::draw(&mut self.pixmap, pose, &self.look, base, s);
+        &self.pixmap
+    }
+
+    /// Vẽ mèo theo bộ xương 3D bằng bộ vẽ trường khoảng cách.
+    /// `pose` chỉ dùng cho mắt, miệng (chớp mắt, ngáp, hướng nhìn).
+    pub fn render_rig(&mut self, skel: &Skeleton, pose: &Pose, dx: f32, dy: f32) -> &Pixmap {
+        self.pixmap.fill(Color::TRANSPARENT);
+        let s = self.scale;
+        let origin = (ORIGIN.0 * s + dx, ORIGIN.1 * s + dy);
+        sdf::draw(
+            &mut self.pixmap,
+            skel,
+            pose,
+            &self.look,
+            origin,
+            s * RIG_UNIT,
+        );
         &self.pixmap
     }
 }
@@ -253,5 +273,112 @@ mod tests {
         let icon = icon_rgba(&Palette::default(), 32);
         assert_eq!(icon.len(), 32 * 32 * 4);
         assert!(icon.chunks(4).any(|p| p[3] == 255));
+    }
+
+    /// Chạy mèo qua nhiều trạng thái thật rồi trả về các cặp (bộ xương, tư thế).
+    fn rig_frames() -> Vec<(Skeleton, Pose)> {
+        use miu_core::{Input, Pet, PetConfig, Vec2};
+        let mut pet = Pet::new(PetConfig::default(), Vec2::ZERO);
+        let mut out = Vec::new();
+        let dt = 1.0 / 60.0;
+        for i in 0..2400 {
+            let t = i as f32 * dt;
+            // Đi, chạy, đổi hướng, đứng yên lâu để ngồi và ngủ, rồi bị gọi dậy.
+            let cursor = match i {
+                0..=299 => Vec2::new(200.0 + 150.0 * t, 0.0),
+                300..=599 => Vec2::new(-900.0, 60.0),
+                600..=1799 => pet.position() + Vec2::new(30.0, -30.0),
+                _ => pet.position() + Vec2::new(60.0 * (t * 3.0).sin(), -20.0),
+            };
+            pet.update(
+                dt,
+                Input {
+                    cursor,
+                    clicked: i == 1900,
+                },
+            );
+            if i % 40 == 0 {
+                out.push((*pet.rig().skeleton(), *pet.pose()));
+            }
+        }
+        out
+    }
+
+    #[test]
+    fn rig_renderer_draws_a_visible_cat_inside_the_canvas() {
+        let mut r = CatRenderer::new(1.0, Palette::default());
+        for (skel, pose) in rig_frames() {
+            let pm = r.render_rig(&skel, &pose, 0.0, 0.0);
+            let n = opaque_pixels(pm);
+            assert!(n > 1500, "quá ít điểm ảnh: {n}");
+            let (w, h) = (pm.width() as usize, pm.height() as usize);
+            let px = pm.pixels();
+            assert!(px[..w].iter().all(|c| c.alpha() == 0), "chạm mép trên");
+            for y in 0..h {
+                assert_eq!(px[y * w].alpha(), 0, "chạm mép trái");
+                assert_eq!(px[y * w + w - 1].alpha(), 0, "chạm mép phải");
+            }
+        }
+    }
+
+    #[test]
+    fn rig_renderer_keeps_premultiplied_alpha_valid() {
+        let mut r = CatRenderer::new(1.5, Palette::default());
+        for i in 0..40 {
+            r.set_appearance(Appearance::from_name(&format!("mèo {i}")));
+            let (skel, pose) = (
+                miu_core::rig::target_skeleton(&Pose::default()),
+                Pose::default(),
+            );
+            let pm = r.render_rig(&skel, &pose, 0.3, 0.7);
+            for p in pm.pixels() {
+                let a = p.alpha();
+                assert!(p.red() <= a && p.green() <= a && p.blue() <= a);
+            }
+        }
+    }
+
+    #[test]
+    fn rig_renderer_size_scales_with_the_cat() {
+        let skel = miu_core::rig::target_skeleton(&Pose::default());
+        let mut small = CatRenderer::new(1.0, Palette::default());
+        let mut big = CatRenderer::new(2.0, Palette::default());
+        let a = opaque_pixels(small.render_rig(&skel, &Pose::default(), 0.0, 0.0)) as f32;
+        let b = opaque_pixels(big.render_rig(&skel, &Pose::default(), 0.0, 0.0)) as f32;
+        let ratio = b / a;
+        assert!((3.5..4.5).contains(&ratio), "tỉ lệ diện tích {ratio}");
+    }
+
+    #[test]
+    fn rig_renderer_face_turns_away_with_the_head() {
+        // Quay lưng lại thì không còn thấy màu mắt.
+        let mut r = CatRenderer::new(2.0, Palette::default());
+        let eye = Palette::default().eye;
+        let count_eye = |pm: &Pixmap| {
+            pm.pixels()
+                .iter()
+                .filter(|p| {
+                    let c = p.demultiply();
+                    p.alpha() == 255
+                        && (c.red() as i32 - eye[0] as i32).abs() < 6
+                        && (c.green() as i32 - eye[1] as i32).abs() < 6
+                        && (c.blue() as i32 - eye[2] as i32).abs() < 6
+                })
+                .count()
+        };
+        let toward = Pose {
+            heading: -std::f32::consts::FRAC_PI_2,
+            ..Pose::default()
+        };
+        let away = Pose {
+            heading: std::f32::consts::FRAC_PI_2,
+            ..Pose::default()
+        };
+        let skel = miu_core::rig::target_skeleton(&toward);
+        let seen = count_eye(r.render_rig(&skel, &toward, 0.0, 0.0));
+        let skel = miu_core::rig::target_skeleton(&away);
+        let hidden = count_eye(r.render_rig(&skel, &away, 0.0, 0.0));
+        assert!(seen > 20, "không thấy mắt: {seen}");
+        assert_eq!(hidden, 0);
     }
 }

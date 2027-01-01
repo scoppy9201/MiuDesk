@@ -19,5 +19,5 @@ onBeforeUnmount(() => document.removeEventListener('click', onLinkClick))
     <DocsPage v-if="isDocs" :path="path" />
     <HomePage v-else />
     <SiteFooter />
-    <PetOverlay />
+    <PetOverlay v-if="!isDocs" />
 </template>

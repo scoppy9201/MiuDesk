@@ -11,11 +11,11 @@ Rất ít. Ứng dụng chỉ vẽ một vùng khoảng 240×200 điểm ảnh q
 
 ## Mèo có che nút bấm của ứng dụng khác không?
 
-Không. Cửa sổ của mèo cho chuột bấm xuyên qua.
+Không. Cửa sổ của mèo cho chuột bấm xuyên qua. Chỉ khi con trỏ nằm đúng trên hình mèo thì cú bấm mới tới mèo.
 
 ## MiuDesk có ghi lại thao tác của tôi không?
 
-Không. Ứng dụng chỉ đọc vị trí con trỏ và trạng thái nút chuột trái để mèo phản ứng, không ghi phím bấm, không chụp màn hình và không gửi dữ liệu ra mạng.
+Không. Ứng dụng chỉ đọc vị trí con trỏ và cú bấm ngay trên hình mèo để mèo phản ứng, không ghi phím bấm, không chụp màn hình và không gửi dữ liệu ra mạng.
 
 ## Vì sao Windows chặn hoặc cảnh báo tệp?
 

@@ -5,13 +5,13 @@ use std::time::{Duration, Instant};
 use miu_audio::{Player, Sound};
 use miu_config::{Config, Watcher};
 use miu_core::{Button, Event, Input, Pet, State, Vec2};
-use miu_platform::Overlay;
+use miu_platform::{MouseButton, Overlay};
 use miu_render::{Appearance, CatRenderer, Palette};
 
+use crate::pacing;
 use crate::tray::{Action, Tray};
 
 const FRAME: Duration = Duration::from_micros(16_667);
-const SLEEP_FRAME: Duration = Duration::from_millis(50);
 const RAISE_EVERY: Duration = Duration::from_secs(2);
 const CONFIG_POLL: Duration = Duration::from_millis(500);
 
@@ -74,8 +74,8 @@ pub fn run() -> Result<(), Box<dyn Error>> {
     let mut last = Instant::now();
     let mut last_raise = last;
     let mut last_poll = last;
-    let mut was_down = false;
     let mut paused = false;
+    let mut frame = FrameState::new(overlay.cursor());
 
     while overlay.pump() {
         match tray.poll() {
@@ -125,59 +125,122 @@ pub fn run() -> Result<(), Box<dyn Error>> {
             continue;
         }
 
-        let (cx, cy) = overlay.cursor();
-        let down = overlay.left_down();
-        pet.update(
-            dt,
-            Input {
-                press: (down && !was_down).then_some(Button::Left),
-                held: down,
-                ..Input::at(Vec2::new(cx, cy))
-            },
-        );
-        was_down = down;
-        if let Some(p) = &player {
-            for event in pet.drain_events() {
-                p.play(match event {
-                    Event::Woke => Sound::Meow,
-                    Event::Startled => Sound::Mew,
-                    Event::Pounced => Sound::Chirp,
-                    Event::Yawned => Sound::Yawn,
-                    Event::Swatted | Event::Rolled => Sound::Chirp,
-                    Event::Picked | Event::Dizzy => Sound::Mew,
-                    // Vuốt ve thì gừ gừ (qua `is_purring`), thả xuống thì im lặng.
-                    Event::Petted | Event::Dropped => continue,
-                });
-            }
-            p.set_purring(pet.is_purring());
-        } else {
-            pet.drain_events().for_each(drop);
-        }
-
-        // Cửa sổ dời theo pixel nguyên, phần lẻ được vẽ bên trong khung.
-        let (ox, oy) = renderer.origin_px();
-        let at = pet.position();
-        let (wx, wy) = ((at.x - ox).floor(), (at.y - oy).floor());
-        let frame = renderer.render_rig(
-            pet.rig().skeleton(),
-            pet.pose(),
-            at.x - ox - wx,
-            at.y - oy - wy,
-        );
-        overlay.present(wx as i32, wy as i32, frame.data())?;
+        step(&mut overlay, &mut pet, &mut frame, dt);
+        play_sounds(&mut pet, &player);
+        frame.present(&mut overlay, &mut renderer, &pet)?;
 
         if now - last_raise > RAISE_EVERY {
             overlay.raise();
             last_raise = now;
         }
-        // Khi thức: bám nhịp màn hình (60/120/144 Hz) cho mượt. Khi ngủ: 20 khung/giây cho nhẹ.
-        if pet.state() == State::Sleep {
-            sleep(SLEEP_FRAME.saturating_sub(now.elapsed()));
-        } else if !overlay.wait_vsync() {
-            sleep(FRAME.saturating_sub(now.elapsed()));
+        match pacing::frame_interval(pet.state(), frame.cursor_speed, frame.hovered) {
+            Some(interval) => sleep(interval.saturating_sub(now.elapsed())),
+            // Bám nhịp màn hình (60/120/144 Hz); không có DWM thì tự ngủ cho đủ 60 Hz.
+            None => {
+                if !overlay.wait_vsync() {
+                    sleep(FRAME.saturating_sub(now.elapsed()));
+                }
+            }
         }
     }
     Ok(())
+}
+
+/// Những gì vòng lặp nhớ giữa hai khung hình.
+struct FrameState {
+    cursor: (f32, f32),
+    cursor_speed: f32,
+    /// Góc trên trái của cửa sổ ở khung vừa vẽ.
+    window: (f32, f32),
+    /// Con trỏ đang nằm trên hình mèo (hoặc đang giữ mèo).
+    hovered: bool,
+}
+
+impl FrameState {
+    fn new(cursor: (f32, f32)) -> Self {
+        Self {
+            cursor,
+            cursor_speed: 0.0,
+            window: (f32::MIN, f32::MIN),
+            hovered: false,
+        }
+    }
+
+    /// Vẽ mèo; cửa sổ dời theo pixel nguyên, phần lẻ được vẽ bên trong khung.
+    fn present(
+        &mut self,
+        overlay: &mut Overlay,
+        renderer: &mut CatRenderer,
+        pet: &Pet,
+    ) -> Result<(), Box<dyn Error>> {
+        let (ox, oy) = renderer.origin_px();
+        let at = pet.position();
+        let (wx, wy) = ((at.x - ox).floor(), (at.y - oy).floor());
+        let image = renderer.render_rig(
+            pet.rig().skeleton(),
+            pet.pose(),
+            at.x - ox - wx,
+            at.y - oy - wy,
+        );
+        overlay.present(wx as i32, wy as i32, image.data())?;
+        self.window = (wx, wy);
+        // Chỉ bắt chuột khi con trỏ nằm đúng trên phần có màu của mèo (chừa 3 pixel cho dễ
+        // trúng), hoặc đang giữ mèo. Còn lại mọi cú bấm đi xuyên qua như không có mèo.
+        let (cx, cy) = self.cursor;
+        let reach = 3.0 * renderer.scale();
+        self.hovered = pet.is_held() || renderer.is_opaque_near(cx - wx, cy - wy, reach);
+        overlay.set_click_through(!self.hovered);
+        Ok(())
+    }
+}
+
+/// Đọc chuột, cập nhật mèo, giữ mèo trong vùng làm việc và quyết định có bắt chuột không.
+fn step(overlay: &mut Overlay, pet: &mut Pet, frame: &mut FrameState, dt: f32) {
+    let (cx, cy) = overlay.cursor();
+    let moved = ((cx - frame.cursor.0).powi(2) + (cy - frame.cursor.1).powi(2)).sqrt();
+    frame.cursor_speed = if dt > 0.0 { moved / dt } else { 0.0 };
+    frame.cursor = (cx, cy);
+
+    let mouse = overlay.take_mouse();
+    pet.update(
+        dt,
+        Input {
+            press: mouse.press.map(|b| match b {
+                MouseButton::Left => Button::Left,
+                MouseButton::Right => Button::Right,
+                MouseButton::Middle => Button::Middle,
+            }),
+            held: mouse.held,
+            scroll: mouse.scroll,
+            ..Input::at(Vec2::new(cx, cy))
+        },
+    );
+
+    // Không để mèo lọt xuống dưới thanh tác vụ hay ra ngoài màn hình (trừ lúc đang xách).
+    if pet.state() != State::Dragged {
+        let at = pet.position();
+        let (l, t, r, b) = overlay.work_area(at.x, at.y);
+        let h = pet.config().body_height;
+        pet.confine(Vec2::new(l + h, t + h * 1.8), Vec2::new(r - h, b));
+    }
+}
+
+fn play_sounds(pet: &mut Pet, player: &Option<Player>) {
+    let Some(p) = player else {
+        pet.drain_events().for_each(drop);
+        return;
+    };
+    for event in pet.drain_events() {
+        p.play(match event {
+            Event::Woke => Sound::Meow,
+            Event::Startled | Event::Picked | Event::Dizzy => Sound::Mew,
+            Event::Pounced | Event::Swatted | Event::Rolled => Sound::Chirp,
+            Event::Yawned => Sound::Yawn,
+            // Vuốt ve thì gừ gừ (qua `is_purring`), thả xuống thì im lặng.
+            Event::Petted | Event::Dropped => continue,
+        });
+    }
+    p.set_purring(pet.is_purring());
 }
 
 /// Mở cửa sổ cài đặt trong một tiến trình riêng để vòng lặp vẽ mèo không bị chặn.

@@ -7,9 +7,12 @@ license.workspace = true
 repository.workspace = true
 rust-version.workspace = true
 
+[dependencies]
+# Thuần Rust, dùng được cả khi kiểm thử phần nhịp vẽ trên Linux.
+miu-core.workspace = true
+
 [target.'cfg(windows)'.dependencies]
 miu-audio.workspace = true
-miu-core.workspace = true
 miu-render.workspace = true
 miu-platform.workspace = true
 tray-icon = "0.21"

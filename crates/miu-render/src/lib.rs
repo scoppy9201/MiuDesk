@@ -70,6 +70,27 @@ impl CatRenderer {
         (ORIGIN.0 * self.scale, ORIGIN.1 * self.scale)
     }
 
+    /// Trong khung vừa vẽ, quanh điểm (x, y) bán kính `radius` pixel có điểm ảnh nào đủ đậm
+    /// không. Dùng để biết con trỏ có đang nằm đúng trên hình mèo.
+    pub fn is_opaque_near(&self, x: f32, y: f32, radius: f32) -> bool {
+        let (w, h) = (self.pixmap.width() as i32, self.pixmap.height() as i32);
+        let (cx, cy) = (x.floor() as i32, y.floor() as i32);
+        let r = radius.max(0.0).ceil() as i32;
+        let px = self.pixmap.pixels();
+        for dy in -r..=r {
+            for dx in -r..=r {
+                let (qx, qy) = (cx + dx, cy + dy);
+                if qx < 0 || qy < 0 || qx >= w || qy >= h || dx * dx + dy * dy > r * r {
+                    continue;
+                }
+                if px[(qy * w + qx) as usize].alpha() > 60 {
+                    return true;
+                }
+            }
+        }
+        false
+    }
+
     /// Vẽ một tư thế tĩnh (không có lò xo), dùng cho ảnh minh hoạ và xem trước.
     /// Ảnh trả về ở dạng RGBA đã nhân trước alpha.
     pub fn render(&mut self, pose: &Pose) -> &Pixmap {
@@ -398,5 +419,24 @@ mod tests {
         let hidden = count_eye(r.render_rig(&skel, &away, 0.0, 0.0));
         assert!(seen > 20, "không thấy mắt: {seen}");
         assert_eq!(hidden, 0);
+    }
+
+    #[test]
+    fn opaque_test_finds_the_body_and_ignores_empty_space() {
+        let mut r = CatRenderer::new(1.0, Palette::default());
+        r.render(&Pose::default());
+        let (ox, oy) = r.origin_px();
+        // Giữa thân mèo (trên điểm đứng khoảng 30 đơn vị) có màu, góc khung thì trống.
+        assert!(r.is_opaque_near(ox, oy - 30.0 * PIXELS_PER_UNIT, 0.0));
+        assert!(!r.is_opaque_near(3.0, 3.0, 2.0));
+        // Ngoài khung thì không lỗi, chỉ trả về false.
+        assert!(!r.is_opaque_near(-50.0, 9999.0, 3.0));
+        // Sát mép thân: bán kính lớn hơn thì bắt được.
+        let mut x = ox;
+        while r.is_opaque_near(x, oy - 30.0 * PIXELS_PER_UNIT, 0.0) {
+            x += 1.0;
+        }
+        assert!(!r.is_opaque_near(x + 2.0, oy - 30.0 * PIXELS_PER_UNIT, 0.0));
+        assert!(r.is_opaque_near(x + 2.0, oy - 30.0 * PIXELS_PER_UNIT, 3.0));
     }
 }

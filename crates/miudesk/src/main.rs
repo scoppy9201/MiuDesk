@@ -3,6 +3,8 @@
 
 #[cfg(windows)]
 mod app;
+#[cfg(any(windows, test))]
+mod pacing;
 #[cfg(windows)]
 mod settings;
 #[cfg(windows)]

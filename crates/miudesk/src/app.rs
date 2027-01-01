@@ -2,11 +2,11 @@ use std::error::Error;
 use std::thread::sleep;
 use std::time::{Duration, Instant};
 
-use miu_audio::{Player, Sound};
+use miu_audio::{Player, Sound, Voice};
 use miu_config::{Config, Watcher};
 use miu_core::{Button, Event, Input, Pet, State, Vec2};
 use miu_platform::{MouseButton, Overlay};
-use miu_render::{Appearance, CatRenderer, Palette};
+use miu_render::{Appearance, CatRenderer, Palette, Species};
 
 use crate::pacing;
 use crate::tray::{Action, Tray};
@@ -36,11 +36,24 @@ impl Look {
         overlay.resize(w, h)?;
         pet.set_config(self.cfg.pet_config(self.dpi));
         if let Some(p) = player {
+            p.set_voice(voice_of(renderer.appearance().species));
             p.set_volume(self.cfg.volume);
             p.set_muted(self.cfg.muted);
         }
         tray.set_muted(self.cfg.muted);
         Ok(())
+    }
+}
+
+/// Giọng kêu theo loài của nhân vật đang chọn.
+fn voice_of(species: Species) -> Voice {
+    match species {
+        Species::Cat => Voice::Cat,
+        Species::Tiger => Voice::Tiger,
+        Species::Fox => Voice::Fox,
+        Species::Bunny => Voice::Bunny,
+        Species::Bear | Species::Panda => Voice::Bear,
+        Species::Puppy => Voice::Dog,
     }
 }
 

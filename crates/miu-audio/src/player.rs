@@ -3,7 +3,7 @@ use std::collections::HashMap;
 use rodio::buffer::SamplesBuffer;
 use rodio::{OutputStream, OutputStreamBuilder, Sink, Source};
 
-use crate::{SAMPLE_RATE, Sound, purr_loop, synth};
+use crate::{SAMPLE_RATE, Sound, Voice, purr_loop, synth_voice};
 
 /// Trình phát âm thanh. Nếu máy không có thiết bị âm thanh, `Player::new` trả lỗi
 /// và ứng dụng vẫn chạy bình thường, chỉ không có tiếng.
@@ -14,6 +14,14 @@ pub struct Player {
     sounds: HashMap<Sound, Vec<f32>>,
     muted: bool,
     volume: f32,
+    voice: Voice,
+}
+
+fn voice_sounds(voice: Voice) -> HashMap<Sound, Vec<f32>> {
+    Sound::ALL
+        .iter()
+        .map(|&s| (s, synth_voice(voice, s)))
+        .collect()
 }
 
 impl Player {
@@ -24,7 +32,7 @@ impl Player {
         let purr = Sink::connect_new(stream.mixer());
         purr.append(SamplesBuffer::new(1, SAMPLE_RATE, purr_loop()).repeat_infinite());
         purr.pause();
-        let sounds = Sound::ALL.iter().map(|&s| (s, synth(s))).collect();
+        let sounds = voice_sounds(Voice::Cat);
         let mut player = Self {
             _stream: stream,
             sfx,
@@ -32,6 +40,7 @@ impl Player {
             sounds,
             muted: false,
             volume: 0.0,
+            voice: Voice::Cat,
         };
         player.set_volume(volume);
         Ok(player)
@@ -45,6 +54,14 @@ impl Player {
         if let Some(buf) = self.sounds.get(&sound) {
             self.sfx
                 .append(SamplesBuffer::new(1, SAMPLE_RATE, buf.clone()));
+        }
+    }
+
+    /// Đổi giọng theo loài; tổng hợp lại các tiếng chỉ khi giọng thật sự đổi.
+    pub fn set_voice(&mut self, voice: Voice) {
+        if voice != self.voice {
+            self.voice = voice;
+            self.sounds = voice_sounds(voice);
         }
     }
 

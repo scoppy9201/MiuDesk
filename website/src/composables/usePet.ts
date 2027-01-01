@@ -105,6 +105,8 @@ export function setName(name: string) {
     const len = wasm.miu_set_name(bytes.length)
     const text = new Uint8Array(wasm.memory.buffer, wasm.miu_text_buffer(), len)
     petDescription.value = new TextDecoder().decode(text)
+    // Mỗi loài một giọng: nạp lại tiếng kêu (vòng gừ gừ đang phát giữ nguyên).
+    if (audio) buffers = loadSounds(audio, wasm)
 }
 
 /** Nạp WebAssembly và cho mèo chạy trên `canvas` (đặt cố định, phủ theo toạ độ màn hình). */

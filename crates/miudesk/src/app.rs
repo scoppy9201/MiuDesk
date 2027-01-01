@@ -134,9 +134,7 @@ pub fn run() -> Result<(), Box<dyn Error>> {
                 paused = !paused;
                 overlay.set_visible(!paused);
                 tray.set_paused(paused);
-                if let Some(p) = &player {
-                    p.set_purring(false);
-                }
+                hush(&player);
             }
             Some(Action::ToggleMute) => {
                 look.cfg.muted = !look.cfg.muted;
@@ -175,15 +173,14 @@ pub fn run() -> Result<(), Box<dyn Error>> {
         }
 
         if paused {
+            hush(&player);
             sleep(Duration::from_millis(100));
             continue;
         }
 
         if !guard.show(now, dt, &mut overlay, &frame, look.cfg.hide_after) {
             // Nhường trọn màn hình cho phim, game, trình chiếu: không vẽ, không kêu.
-            if let Some(p) = &player {
-                p.set_purring(false);
-            }
+            hush(&player);
             pet.drain_events().for_each(drop);
             frame.cursor = overlay.cursor();
             sleep(FULLSCREEN_POLL);
@@ -337,6 +334,14 @@ fn step(overlay: &mut Overlay, pet: &mut Pet, frame: &mut FrameState, dt: f32) {
     }
 }
 
+/// Im tiếng khi nhân vật bị ẩn; im đủ lâu thì đóng thiết bị âm thanh.
+fn hush(player: &Option<Player>) {
+    if let Some(p) = player {
+        p.set_purring(false);
+        p.rest();
+    }
+}
+
 fn play_sounds(pet: &mut Pet, player: &Option<Player>, cfg: &Config) {
     let Some(p) = player else {
         pet.drain_events().for_each(drop);
@@ -357,6 +362,7 @@ fn play_sounds(pet: &mut Pet, player: &Option<Player>, cfg: &Config) {
         }
     }
     p.set_purring(pet.is_purring() && cfg.sound_on("purr"));
+    p.rest();
 }
 
 /// Mở cửa sổ cài đặt trong một tiến trình riêng để vòng lặp vẽ mèo không bị chặn.

@@ -2,6 +2,8 @@
 
 ## Chưa phát hành
 
+- Im lặng 20 giây, tắt tiếng hoặc ẩn nhân vật thì app đóng thiết bị âm thanh (bộ trộn của hệ điều hành thôi chạy), có tiếng mới thì mở lại.
+
 - File chạy nhỏ hơn khoảng 30%: thư viện tối ưu theo kích thước, phần vẽ nhân vật vẫn tối ưu theo tốc độ (thời gian vẽ không đổi, khoảng 0,95 ms mỗi khung).
 
 - Thả nhân vật xuống thì rơi nhanh, tiếp đất bằng bốn chân và nhún một cái thay vì từ từ hạ chân.

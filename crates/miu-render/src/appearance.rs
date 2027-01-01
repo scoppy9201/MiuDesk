@@ -63,6 +63,12 @@ impl Species {
         }
     }
 
+    /// Đặt các thông số hành vi riêng của loài: thỏ mê cà rốt và đi bằng cách nhảy cóc.
+    pub fn tune(self, c: &mut miu_core::PetConfig) {
+        c.snack_chance = self.snack_chance();
+        c.hop_gait = self == Species::Bunny;
+    }
+
     /// Tỉ lệ tự lôi cà rốt ra gặm lúc rảnh: thỏ mê cà rốt, loài khác thỉnh thoảng.
     pub fn snack_chance(self) -> f32 {
         match self {

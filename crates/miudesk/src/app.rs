@@ -39,7 +39,7 @@ impl Look {
         let (w, h) = renderer.size();
         overlay.resize(w, h)?;
         let mut pc = self.cfg.pet_config(self.dpi);
-        pc.snack_chance = renderer.appearance().species.snack_chance();
+        renderer.appearance().species.tune(&mut pc);
         pet.set_config(pc);
         if let Some(p) = player {
             p.set_voice(voice_of(renderer.appearance().species));
@@ -357,6 +357,7 @@ fn play_sounds(pet: &mut Pet, player: &Option<Player>, cfg: &Config) {
             Event::Yawned => ("yawn", Sound::Yawn),
             // Vuốt ve thì gừ gừ (qua `is_purring`), thả xuống thì im lặng.
             Event::Petted | Event::Ate => ("purr", Sound::Happy),
+            Event::Munched => ("purr", Sound::Munch),
             Event::Dropped => continue,
         };
         if cfg.sound_on(group) {

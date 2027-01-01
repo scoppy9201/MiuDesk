@@ -178,6 +178,7 @@ fn main() {
     toys(&dir, &mut r);
     toy_icons(&dir);
     carrot(&dir, &mut r);
+    hop(&dir, &mut r);
     times.sort_by(f64::total_cmp);
     let avg = times.iter().sum::<f64>() / times.len() as f64;
     let p95 = times[times.len() * 95 / 100];
@@ -319,6 +320,42 @@ fn toy_icons(dir: &str) {
 }
 
 /// Thỏ và mèo gặm cà rốt: hàng trên nhìn nghiêng, hàng dưới quay mặt ra.
+/// Thỏ đi và chạy bằng cách nhảy cóc: hàng trên đi chậm, hàng dưới chạy.
+fn hop(dir: &str, r: &mut CatRenderer) {
+    let shots: Vec<f32> = (0..8).map(|i| 1.2 + i as f32 * 0.05).collect();
+    let (cw, ch) = r.size();
+    let speeds = [120.0, 700.0];
+    let mut sheet =
+        Pixmap::new(cw * shots.len() as u32, ch * speeds.len() as u32).expect("kích thước ảnh");
+    sheet.fill(Color::from_rgba8(251, 245, 236, 255));
+    let look = Appearance::from_name("Bánh Bao");
+    let mut cfg = PetConfig::default();
+    look.species.tune(&mut cfg);
+    r.set_appearance(look);
+    for (row, speed) in speeds.into_iter().enumerate() {
+        let mut pet = Pet::new(cfg.clone(), Vec2::ZERO);
+        let mut t = 0.0;
+        for (col, &at) in shots.iter().enumerate() {
+            while t < at {
+                pet.update(1.0 / 120.0, Input::at(Vec2::new(140.0 + speed * t, 0.0)));
+                t += 1.0 / 120.0;
+            }
+            let pm = r.render_rig(pet.rig().skeleton(), pet.pose(), 0.0, 0.0);
+            sheet.draw_pixmap(
+                (cw * col as u32) as i32,
+                (ch * row as u32) as i32,
+                pm.as_ref(),
+                &PixmapPaint::default(),
+                Transform::identity(),
+                None,
+            );
+        }
+    }
+    let path = format!("{dir}/rig-hop.png");
+    sheet.save_png(&path).expect("ghi ảnh");
+    println!("{path}");
+}
+
 fn carrot(dir: &str, r: &mut CatRenderer) {
     let shots = [0.4, 1.2, 2.0, 3.0, 4.0, 4.8];
     let (cw, ch) = r.size();

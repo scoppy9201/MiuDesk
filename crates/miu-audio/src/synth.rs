@@ -136,6 +136,36 @@ pub fn synth(sound: Sound) -> Vec<f32> {
     cat(sound, 1.0)
 }
 
+/// Tiếng cắn cà rốt: ba tiếng tách giòn ngắn rồi một tiếng nhai nhỏ, như nhiễu qua
+/// bộ cộng hưởng cao, tắt rất nhanh.
+fn crunch() -> Vec<f32> {
+    let sr = SAMPLE_RATE as f32;
+    let mut noise = Noise(0x2468_ace1);
+    let mut out = Vec::new();
+    for (i, (len, freq, level)) in [
+        (0.03, 2600.0, 1.0),
+        (0.025, 3400.0, 0.7),
+        (0.035, 2200.0, 0.85),
+        (0.05, 1500.0, 0.35),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        if i > 0 {
+            out.extend(std::iter::repeat_n(0.0, (0.035 * sr) as usize));
+        }
+        let mut r = Resonator::default();
+        let n = (len * sr) as usize;
+        for k in 0..n {
+            let t = k as f32 / n as f32;
+            let env = (1.0 - t).powi(3) * level;
+            out.push(r.step(noise.next(), freq, 900.0) * env);
+        }
+    }
+    normalize(&mut out, 0.45);
+    out
+}
+
 /// Tổng hợp một tiếng theo giọng của loài.
 pub fn synth_voice(voice: Voice, sound: Sound) -> Vec<f32> {
     match voice {
@@ -149,133 +179,149 @@ pub fn synth_voice(voice: Voice, sound: Sound) -> Vec<f32> {
             normalize(&mut buf, 0.65);
             buf
         }
-        Voice::Fox => match sound {
-            Sound::Meow => {
-                let yip = Tone::short(
-                    0.11,
-                    &[(0.0, 1050.0), (0.4, 1400.0), (1.0, 900.0)],
-                    900.0,
-                    2300.0,
-                    0.18,
-                );
-                join(&[yip.clone(), yip], 0.07)
-            }
-            Sound::Mew => Tone::short(
+        Voice::Fox => fox(sound),
+        Voice::Bunny => bunny(sound),
+        Voice::Bear => bear(sound),
+        Voice::Dog => dog(sound),
+    }
+}
+
+/// Cáo: "ét ét" cao, vui thì kêu "ké ké ké".
+fn fox(sound: Sound) -> Vec<f32> {
+    match sound {
+        Sound::Meow => {
+            let yip = Tone::short(
+                0.11,
+                &[(0.0, 1050.0), (0.4, 1400.0), (1.0, 900.0)],
+                900.0,
+                2300.0,
                 0.18,
-                &[(0.0, 1300.0), (0.3, 1700.0), (1.0, 1100.0)],
-                1000.0,
-                2500.0,
-                0.25,
-            ),
-            Sound::Chirp => cat(Sound::Chirp, 1.35),
-            Sound::Yawn => cat(Sound::Yawn, 1.2),
-            // "ké ké ké" nhanh, cáo vui thì kêu lách cách như vậy.
-            Sound::Happy => {
-                let ke = Tone::short(0.06, &[(0.0, 1250.0), (1.0, 1450.0)], 1100.0, 2600.0, 0.3);
-                join(&[ke.clone(), ke.clone(), ke], 0.04)
-            }
-        },
-        Voice::Bunny => {
-            let mut buf = match sound {
-                Sound::Meow => {
-                    let peep =
-                        Tone::short(0.08, &[(0.0, 1700.0), (1.0, 2000.0)], 1500.0, 3000.0, 0.45);
-                    join(&[peep.clone(), peep], 0.06)
-                }
-                Sound::Mew => {
-                    Tone::short(0.12, &[(0.0, 2000.0), (1.0, 2400.0)], 1600.0, 3200.0, 0.4)
-                }
-                Sound::Chirp => {
-                    Tone::short(0.1, &[(0.0, 1500.0), (1.0, 1900.0)], 1400.0, 2900.0, 0.5)
-                }
-                Sound::Yawn => cat(Sound::Yawn, 1.6),
-                // Thỏ vui chỉ khịt mũi khe khẽ.
-                Sound::Happy => {
-                    let sniff =
-                        Tone::short(0.05, &[(0.0, 1800.0), (1.0, 1700.0)], 2500.0, 4200.0, 0.85);
-                    join(&[sniff.clone(), sniff.clone(), sniff], 0.05)
-                }
-            };
-            // Thỏ kêu rất khẽ.
-            normalize(&mut buf, 0.35);
+            );
+            join(&[yip.clone(), yip], 0.07)
+        }
+        Sound::Mew => Tone::short(
+            0.18,
+            &[(0.0, 1300.0), (0.3, 1700.0), (1.0, 1100.0)],
+            1000.0,
+            2500.0,
+            0.25,
+        ),
+        Sound::Chirp => cat(Sound::Chirp, 1.35),
+        Sound::Yawn => cat(Sound::Yawn, 1.2),
+        // "ké ké ké" nhanh, cáo vui thì kêu lách cách như vậy.
+        Sound::Happy => {
+            let ke = Tone::short(0.06, &[(0.0, 1250.0), (1.0, 1450.0)], 1100.0, 2600.0, 0.3);
+            join(&[ke.clone(), ke.clone(), ke], 0.04)
+        }
+        Sound::Munch => crunch(),
+    }
+}
+
+/// Thỏ: "chít" khẽ, vui thì khịt mũi.
+fn bunny(sound: Sound) -> Vec<f32> {
+    let mut buf = match sound {
+        Sound::Meow => {
+            let peep = Tone::short(0.08, &[(0.0, 1700.0), (1.0, 2000.0)], 1500.0, 3000.0, 0.45);
+            join(&[peep.clone(), peep], 0.06)
+        }
+        Sound::Mew => Tone::short(0.12, &[(0.0, 2000.0), (1.0, 2400.0)], 1600.0, 3200.0, 0.4),
+        Sound::Chirp => Tone::short(0.1, &[(0.0, 1500.0), (1.0, 1900.0)], 1400.0, 2900.0, 0.5),
+        Sound::Yawn => cat(Sound::Yawn, 1.6),
+        // Thỏ vui chỉ khịt mũi khe khẽ.
+        Sound::Happy => {
+            let sniff = Tone::short(0.05, &[(0.0, 1800.0), (1.0, 1700.0)], 2500.0, 4200.0, 0.85);
+            join(&[sniff.clone(), sniff.clone(), sniff], 0.05)
+        }
+        Sound::Munch => return crunch(),
+    };
+    // Thỏ kêu rất khẽ.
+    normalize(&mut buf, 0.35);
+    buf
+}
+
+/// Gấu: gầm trầm, vui thì "hừm".
+fn bear(sound: Sound) -> Vec<f32> {
+    match sound {
+        Sound::Meow => render(
+            &Tone {
+                seconds: 0.75,
+                pitch: &[(0.0, 150.0), (0.35, 220.0), (1.0, 120.0)],
+                f1: &[(0.0, 450.0), (0.4, 700.0), (1.0, 420.0)],
+                f2: &[(0.0, 900.0), (1.0, 750.0)],
+                envelope: &[(0.0, 0.0), (0.12, 1.0), (0.7, 0.8), (1.0, 0.0)],
+                breath: 0.3,
+                trill: (28.0, 0.35),
+                gain: 0.7,
+            },
+            1.0,
+        ),
+        Sound::Mew => Tone::short(
+            0.3,
+            &[(0.0, 220.0), (0.3, 280.0), (1.0, 200.0)],
+            600.0,
+            1000.0,
+            0.3,
+        ),
+        Sound::Chirp => {
+            let mut buf = cat(Sound::Chirp, 0.4);
+            normalize(&mut buf, 0.6);
             buf
         }
-        Voice::Bear => match sound {
-            Sound::Meow => render(
-                &Tone {
-                    seconds: 0.75,
-                    pitch: &[(0.0, 150.0), (0.35, 220.0), (1.0, 120.0)],
-                    f1: &[(0.0, 450.0), (0.4, 700.0), (1.0, 420.0)],
-                    f2: &[(0.0, 900.0), (1.0, 750.0)],
-                    envelope: &[(0.0, 0.0), (0.12, 1.0), (0.7, 0.8), (1.0, 0.0)],
-                    breath: 0.3,
-                    trill: (28.0, 0.35),
-                    gain: 0.7,
-                },
-                1.0,
-            ),
-            Sound::Mew => Tone::short(
+        Sound::Yawn => cat(Sound::Yawn, 0.55),
+        // "hừm" trầm, ngậm miệng.
+        Sound::Happy => render(
+            &Tone {
+                seconds: 0.5,
+                pitch: &[(0.0, 130.0), (0.4, 165.0), (1.0, 120.0)],
+                f1: &[(0.0, 300.0), (1.0, 280.0)],
+                f2: &[(0.0, 700.0), (1.0, 650.0)],
+                envelope: &[(0.0, 0.0), (0.15, 1.0), (0.7, 0.7), (1.0, 0.0)],
+                breath: 0.35,
+                trill: (0.0, 0.0),
+                gain: 0.6,
+            },
+            1.0,
+        ),
+        Sound::Munch => crunch(),
+    }
+}
+
+/// Cún: "gâu gâu", vui thì rên "ư ư".
+fn dog(sound: Sound) -> Vec<f32> {
+    match sound {
+        Sound::Meow => {
+            let woof = Tone::short(
+                0.15,
+                &[(0.0, 420.0), (0.3, 480.0), (1.0, 300.0)],
+                750.0,
+                1450.0,
                 0.3,
-                &[(0.0, 220.0), (0.3, 280.0), (1.0, 200.0)],
-                600.0,
-                1000.0,
-                0.3,
-            ),
-            Sound::Chirp => {
-                let mut buf = cat(Sound::Chirp, 0.4);
-                normalize(&mut buf, 0.6);
-                buf
-            }
-            Sound::Yawn => cat(Sound::Yawn, 0.55),
-            // "hừm" trầm, ngậm miệng.
-            Sound::Happy => render(
-                &Tone {
-                    seconds: 0.5,
-                    pitch: &[(0.0, 130.0), (0.4, 165.0), (1.0, 120.0)],
-                    f1: &[(0.0, 300.0), (1.0, 280.0)],
-                    f2: &[(0.0, 700.0), (1.0, 650.0)],
-                    envelope: &[(0.0, 0.0), (0.15, 1.0), (0.7, 0.7), (1.0, 0.0)],
-                    breath: 0.35,
-                    trill: (0.0, 0.0),
-                    gain: 0.6,
-                },
-                1.0,
-            ),
-        },
-        Voice::Dog => match sound {
-            Sound::Meow => {
-                let woof = Tone::short(
+            );
+            join(&[woof.clone(), woof], 0.12)
+        }
+        Sound::Mew => Tone::short(
+            0.16,
+            &[(0.0, 800.0), (0.3, 1050.0), (1.0, 700.0)],
+            900.0,
+            1800.0,
+            0.25,
+        ),
+        Sound::Chirp => Tone::short(0.12, &[(0.0, 500.0), (1.0, 620.0)], 800.0, 1500.0, 0.3),
+        Sound::Yawn => cat(Sound::Yawn, 0.85),
+        // Rên "ư ư" cao, đuôi vẫy.
+        Sound::Happy => {
+            let whine = |from: f32, to: f32| {
+                Tone::short(
+                    0.22,
+                    &[(0.0, from), (0.6, to), (1.0, to * 0.9)],
+                    700.0,
+                    1900.0,
                     0.15,
-                    &[(0.0, 420.0), (0.3, 480.0), (1.0, 300.0)],
-                    750.0,
-                    1450.0,
-                    0.3,
-                );
-                join(&[woof.clone(), woof], 0.12)
-            }
-            Sound::Mew => Tone::short(
-                0.16,
-                &[(0.0, 800.0), (0.3, 1050.0), (1.0, 700.0)],
-                900.0,
-                1800.0,
-                0.25,
-            ),
-            Sound::Chirp => Tone::short(0.12, &[(0.0, 500.0), (1.0, 620.0)], 800.0, 1500.0, 0.3),
-            Sound::Yawn => cat(Sound::Yawn, 0.85),
-            // Rên "ư ư" cao, đuôi vẫy.
-            Sound::Happy => {
-                let whine = |from: f32, to: f32| {
-                    Tone::short(
-                        0.22,
-                        &[(0.0, from), (0.6, to), (1.0, to * 0.9)],
-                        700.0,
-                        1900.0,
-                        0.15,
-                    )
-                };
-                join(&[whine(780.0, 1100.0), whine(850.0, 1200.0)], 0.08)
-            }
-        },
+                )
+            };
+            join(&[whine(780.0, 1100.0), whine(850.0, 1200.0)], 0.08)
+        }
+        Sound::Munch => crunch(),
     }
 }
 
@@ -283,6 +329,7 @@ pub fn synth_voice(voice: Voice, sound: Sound) -> Vec<f32> {
 fn cat(sound: Sound, pitch: f32) -> Vec<f32> {
     let fade = [(0.0, 0.0), (0.08, 1.0), (0.7, 0.9), (1.0, 0.0)];
     match sound {
+        Sound::Munch => crunch(),
         // "mi-ao": cao dần rồi hạ, nguyên âm i → a → u.
         Sound::Meow => render(
             &Tone {

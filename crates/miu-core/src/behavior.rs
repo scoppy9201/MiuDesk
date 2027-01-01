@@ -113,6 +113,8 @@ pub enum Event {
     Yawned,
     /// Bắt đầu gặm cà rốt.
     Ate,
+    /// Cắn một miếng cà rốt.
+    Munched,
     Pounced,
     Petted,
     Swatted,
@@ -159,6 +161,8 @@ pub struct PetConfig {
     pub eat_time: f32,
     /// Tỉ lệ chọn ăn cà rốt trong các động tác rảnh rỗi, 0..1 (thỏ thích ăn).
     pub snack_chance: f32,
+    /// Đi bằng cách nhảy cóc (thỏ) thay vì bước từng chân.
+    pub hop_gait: bool,
     /// Tỉ lệ nổi hứng chạy vòng quanh con trỏ trong các động tác rảnh rỗi, 0..1.
     pub zoom_chance: f32,
     /// Mỗi lần chạy vòng kéo dài chừng này giây.
@@ -216,6 +220,7 @@ impl Default for PetConfig {
             stretch_time: 1.8,
             eat_time: 5.0,
             snack_chance: 0.0,
+            hop_gait: false,
             zoom_chance: 0.12,
             zoom_time: 3.5,
             pounce_interest: 0.7,
@@ -356,6 +361,8 @@ pub struct Pet {
     /// Góc hiện tại trên vòng chạy quanh con trỏ và chiều chạy (+1 hoặc -1).
     zoom_angle: f32,
     zoom_dir: f32,
+    /// Miếng cà rốt vừa cắn, -1 là chưa cắn miếng nào.
+    last_bite: i32,
     /// Thời gian từ lúc bắt đầu vả đồ chơi, nếu đang vả.
     toy_swat: Option<f32>,
     /// Con trỏ đã đứng yên trên nhân vật bao lâu.
@@ -419,6 +426,7 @@ impl Pet {
             since_play: 0,
             zoom_angle: 0.0,
             zoom_dir: 1.0,
+            last_bite: -1,
             toy_swat: None,
             cover_time: 0.0,
             aside: None,
@@ -1177,6 +1185,19 @@ impl Pet {
         (self.rng.wrapping_mul(0x2545_F491_4F6C_DD1D) >> 40) as f32 / (1u64 << 24) as f32
     }
 
+    /// Mỗi miếng cắn (lúc răng khép lại, xem `chew`) báo một tiếng rộp.
+    fn count_bites(&mut self) {
+        let bite = if self.state == State::Eat {
+            ((self.state_time / self.cfg.eat_time) * BITES - 0.6).floor() as i32
+        } else {
+            -1
+        };
+        if bite > self.last_bite && (0..BITES as i32).contains(&bite) {
+            self.events.push(Event::Munched);
+        }
+        self.last_bite = bite;
+    }
+
     fn update_pose(&mut self, dt: f32, to: Vec2, dist: f32) {
         let speed = if matches!(self.state, State::Pounce | State::Dragged) {
             0.0
@@ -1189,6 +1210,8 @@ impl Pet {
         let state = self.state;
         let t = self.state_time;
         let startle_on = state == State::Startled && t < c.startle_time * 0.7;
+        self.count_bites();
+        let c = &self.cfg;
         // Ngáp: há dần, giữ, rồi khép lại.
         let yawn_target = if state == State::Yawn {
             (PI * (t / c.yawn_time).min(1.0)).sin().powf(0.6)
@@ -1244,6 +1267,7 @@ impl Pet {
         };
         p.stretch = approach(p.stretch, stretch_target, 6.0, dt);
         chew(p, (state == State::Eat).then_some(t / c.eat_time), dt);
+        p.bound = approach(p.bound, f32::from(c.hop_gait), 4.0, dt);
         p.crouch = approach(
             p.crouch,
             f32::from(state == State::Crouch).max(land),
@@ -1359,7 +1383,7 @@ fn chew(p: &mut Pose, progress: Option<f32>, dt: f32) {
     p.eat = approach(p.eat, f32::from(eating.is_some()), 7.0, dt);
     if let Some(x) = eating {
         // Gặm từng miếng: cắn nhanh rồi nhai một nhịp.
-        let bites = 7.0;
+        let bites = BITES;
         let x = x * bites;
         let step = x.floor() + smoothstep_fast((x.fract() - 0.55) / 0.3);
         p.bite = (step / bites).min(1.0);
@@ -1373,6 +1397,9 @@ fn smoothstep_fast(x: f32) -> f32 {
     let x = x.clamp(0.0, 1.0);
     x * x * (3.0 - 2.0 * x)
 }
+
+/// Số miếng cắn hết một củ cà rốt.
+const BITES: f32 = 7.0;
 
 /// Thời gian từ lúc thả tới khi đứng vững, giây.
 const LAND_TIME: f32 = 0.5;
@@ -1768,6 +1795,19 @@ mod tests {
         }
         assert_ne!(pet.state(), State::Eat);
         assert!(pet.pose().eat < 0.05);
+    }
+
+    #[test]
+    fn every_bite_of_the_carrot_makes_a_crunch() {
+        let cursor = Vec2::new(0.0, 0.0);
+        let mut pet = settled(cursor);
+        pet.perform(Trick::Eat);
+        let mut crunches = 0;
+        for _ in 0..(pet.config().eat_time / DT) as usize + 60 {
+            pet.update(DT, Input::at(cursor));
+            crunches += pet.drain_events().filter(|e| *e == Event::Munched).count();
+        }
+        assert_eq!(crunches, BITES as usize);
     }
 
     #[test]

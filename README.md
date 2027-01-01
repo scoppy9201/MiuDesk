@@ -7,7 +7,9 @@
 - Cửa sổ trong suốt, luôn nằm trên, chuột bấm xuyên qua: không cản trở công việc.
 - Chuyển động có gia tốc, quán tính, thân nghiêng và đuôi đung đưa theo lò xo; bám nhịp màn hình; tự đổi giữa đứng, đi, chạy, ngồi, ngủ, giật mình.
 - Nhân vật vẽ bằng vector nên sắc nét ở mọi DPI, đổi màu lông dễ dàng.
-- Biểu tượng ở khay hệ thống: tạm ẩn, thoát.
+- Biết chơi: ngáp, liếm chân, rình rồi vồ con trỏ khi bạn rê chuột lắc lư sát bên.
+- Có tiếng meo, "mrrp", gừ gừ, tổng hợp bằng code (không dùng tệp âm thanh).
+- Biểu tượng ở khay hệ thống: tạm ẩn, tắt tiếng, thoát.
 - Nhẹ: chỉ vẽ một khung nhỏ quanh chú mèo, giảm nhịp khung hình khi mèo ngủ.
 
 ## Chạy thử
@@ -29,6 +31,7 @@ cargo run -p miu-render --example preview -- preview
 | Thư mục | Vai trò |
 |---|---|
 | `crates/miu-core` | Chuyển động, máy trạng thái hành vi, tư thế hoạt ảnh. Không phụ thuộc hệ điều hành. |
+| `crates/miu-audio` | Tiếng mèo tổng hợp bằng code và trình phát. |
 | `crates/miu-render` | Vẽ nhân vật vector bằng `tiny-skia`. |
 | `crates/miu-platform` | Cửa sổ trong suốt, chuột toàn cục, DPI (Windows). |
 | `crates/miudesk` | Chương trình chính và khay hệ thống. |

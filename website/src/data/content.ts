@@ -1,7 +1,18 @@
 export const REPO = 'https://github.com/scoppy9201/MiuDesk'
 export const RELEASES = `${REPO}/releases`
 
-export const stateLabels = ['Đang đứng ngó', 'Đang đi theo bạn', 'Đang chạy vù vù', 'Ngồi chờ bạn', 'Ngủ khò khò', 'Giật cả mình!']
+export const stateLabels = [
+    'Đang đứng ngó',
+    'Đang đi theo bạn',
+    'Đang chạy vù vù',
+    'Ngồi chờ bạn',
+    'Ngủ khò khò',
+    'Giật cả mình!',
+    'Ngáp một cái thật dài',
+    'Đang liếm chân rửa mặt',
+    'Phục xuống, ngoáy mông rình…',
+    'Vồ!',
+]
 
 export const palettes = [
     { name: 'Mướp cam', swatch: '#f6a656' },
@@ -17,6 +28,14 @@ export const features = [
     {
         title: 'Có tâm trạng riêng',
         body: 'Dừng tay một lúc là mèo ngồi chờ, đi vắng lâu thì cuộn tròn ngủ. Bấm trúng là giật mình dựng đuôi.',
+    },
+    {
+        title: 'Biết chơi đùa',
+        body: 'Rê chuột lắc lư sát mèo là nó phục xuống, ngoáy mông rồi vồ. Lúc rảnh thì ngáp, liếm chân rửa mặt.',
+    },
+    {
+        title: 'Có tiếng kêu',
+        body: 'Meo khi thức dậy, "mrrp" khi vồ, gừ gừ khi ngủ. Mọi tiếng đều tổng hợp bằng code, tắt được từ khay hệ thống.',
     },
     {
         title: 'Không cản việc',

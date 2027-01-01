@@ -12,6 +12,10 @@ interface MiuExports {
     miu_left(): number
     miu_top(): number
     miu_state(): number
+    miu_take_events(): number
+    miu_sound(kind: number): number
+    miu_sound_len(): number
+    miu_sample_rate(): number
 }
 
 // Trạng thái dùng chung cho cả trang: chỉ có một chú mèo.
@@ -21,7 +25,60 @@ export const petFailed = ref(false)
 export const petPalette = ref(0)
 export const petVisible = ref(true)
 
+export const soundOn = ref(false)
+
 let wasm: MiuExports | null = null
+let audio: AudioContext | null = null
+let buffers: AudioBuffer[] = []
+let purr: { source: AudioBufferSourceNode; gain: GainNode } | null = null
+
+/** Đọc mẫu âm thanh do miu-audio tổng hợp (trong WebAssembly) thành AudioBuffer. */
+function loadSounds(ctx: AudioContext, w: MiuExports): AudioBuffer[] {
+    const rate = w.miu_sample_rate()
+    return [0, 1, 2, 3, 4].map((kind) => {
+        const ptr = w.miu_sound(kind)
+        const samples = new Float32Array(w.memory.buffer, ptr, w.miu_sound_len())
+        const buf = ctx.createBuffer(1, samples.length, rate)
+        buf.copyToChannel(samples, 0)
+        return buf
+    })
+}
+
+/** Bật/tắt tiếng. Phải gọi từ cú bấm của người dùng vì trình duyệt chặn tự phát âm thanh. */
+export async function toggleSound() {
+    if (!wasm) return
+    if (!audio) {
+        audio = new AudioContext()
+        buffers = loadSounds(audio, wasm)
+        const gain = audio.createGain()
+        gain.gain.value = 0
+        gain.connect(audio.destination)
+        const source = audio.createBufferSource()
+        source.buffer = buffers[4]
+        source.loop = true
+        source.connect(gain)
+        source.start()
+        purr = { source, gain }
+    }
+    soundOn.value = !soundOn.value
+    if (soundOn.value) await audio.resume()
+    else purr?.gain.gain.setTargetAtTime(0, audio.currentTime, 0.05)
+}
+
+function handleEvents(bits: number) {
+    if (!audio || !soundOn.value) return
+    // 1 thức dậy → meo, 2 giật mình → mew, 4 vồ → mrrp, 8 ngáp.
+    const kind = [1, 2, 4, 8].findIndex((b) => bits & b)
+    if (kind >= 0) {
+        const src = audio.createBufferSource()
+        src.buffer = buffers[kind]
+        const gain = audio.createGain()
+        gain.gain.value = 0.6
+        src.connect(gain).connect(audio.destination)
+        src.start()
+    }
+    purr?.gain.gain.setTargetAtTime(bits & 16 ? 0.35 : 0, audio.currentTime, 0.3)
+}
 
 export function setPalette(index: number) {
     petPalette.value = index
@@ -78,6 +135,7 @@ export async function startPet(canvas: HTMLCanvasElement): Promise<() => void> {
         ctx.putImageData(new ImageData(pixels, width, height), 0, 0)
         canvas.style.transform = `translate3d(${w.miu_left() / dpr}px, ${w.miu_top() / dpr}px, 0)`
         petState.value = w.miu_state()
+        handleEvents(w.miu_take_events())
     }
     frame = requestAnimationFrame(tick)
     petReady.value = true

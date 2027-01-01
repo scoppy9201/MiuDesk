@@ -2,6 +2,10 @@
 
 ## Chưa phát hành
 
+- Hành vi mới: ngáp, liếm chân rửa mặt khi rảnh; rê chuột lắc lư sát mèo thì mèo phục xuống, ngoáy mông rồi vồ.
+- Âm thanh tổng hợp bằng code (`miu-audio`): meo khi thức dậy, "mew" khi giật mình, "mrrp" khi vồ, ngáp, gừ gừ khi ngủ. Khay hệ thống có mục tắt/bật tiếng.
+- Website: hiển thị trạng thái mới, nút bật tiếng mèo (Web Audio) dùng cùng bộ tổng hợp.
+
 - Vẽ lại chú mèo kiểu chibi: đầu to, tô chuyển màu, mắt to hai đốm sáng, đuôi thon có khoanh vằn, đùi sau tròn.
 - Mượt hơn: bám nhịp màn hình bằng DWM, vẽ lệch dưới 1 pixel, thân nghiêng theo gia tốc, đuôi đung đưa theo lò xo, quay đầu không bị bẹp.
 - Trang giới thiệu (Vite + Vue) với chú mèo WebAssembly chạy theo chuột, đổi màu lông trực tiếp.

@@ -1,0 +1,48 @@
+use crate::math::Vec2;
+
+/// Tư thế của nhân vật ở một khung hình. Mọi giá trị đã được làm mượt,
+/// bộ vẽ chỉ việc đọc và vẽ theo.
+#[derive(Clone, Copy, Debug)]
+pub struct Pose {
+    /// Hướng mặt: 1 là phải, -1 là trái; đi qua 0 khi quay người.
+    pub facing: f32,
+    /// Pha bước chân, tính bằng radian trong [0, 2π).
+    pub gait_phase: f32,
+    /// Mức đi bộ, 0..1.
+    pub gait: f32,
+    /// Mức chạy nhanh, 0..1.
+    pub run: f32,
+    /// Mức ngồi, 0..1.
+    pub sit: f32,
+    /// Mức ngủ, 0..1.
+    pub sleep: f32,
+    /// Mức giật mình, 0..1.
+    pub startle: f32,
+    /// Mí mắt khép, 0 là mở hẳn, 1 là nhắm.
+    pub blink: f32,
+    pub tail_phase: f32,
+    pub breath: f32,
+    /// Hướng nhìn theo toạ độ màn hình, độ dài tối đa 1.
+    pub look: Vec2,
+    /// Tổng thời gian đã chạy, giây.
+    pub time: f32,
+}
+
+impl Default for Pose {
+    fn default() -> Self {
+        Self {
+            facing: 1.0,
+            gait_phase: 0.0,
+            gait: 0.0,
+            run: 0.0,
+            sit: 0.0,
+            sleep: 0.0,
+            startle: 0.0,
+            blink: 0.0,
+            tail_phase: 0.0,
+            breath: 0.0,
+            look: Vec2::ZERO,
+            time: 0.0,
+        }
+    }
+}

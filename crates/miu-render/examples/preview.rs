@@ -1,0 +1,76 @@
+//! Xuất ảnh PNG các tư thế để xem nhanh hình nhân vật:
+//! `cargo run -p miu-render --example preview -- preview`
+use miu_core::Pose;
+use miu_render::{CatRenderer, Palette};
+
+fn main() {
+    let dir = std::env::args().nth(1).unwrap_or_else(|| "preview".into());
+    std::fs::create_dir_all(&dir).expect("tạo thư mục");
+    let mut r = CatRenderer::new(2.0, Palette::default());
+    let poses = [
+        (
+            "1-dung",
+            Pose {
+                look: miu_core::Vec2::new(0.5, -0.3),
+                ..Pose::default()
+            },
+        ),
+        (
+            "2-di",
+            Pose {
+                gait: 1.0,
+                gait_phase: 0.9,
+                tail_phase: 1.0,
+                ..Pose::default()
+            },
+        ),
+        (
+            "3-chay",
+            Pose {
+                gait: 1.0,
+                run: 1.0,
+                gait_phase: 1.2,
+                ..Pose::default()
+            },
+        ),
+        (
+            "4-ngoi",
+            Pose {
+                sit: 1.0,
+                look: miu_core::Vec2::new(0.6, -0.6),
+                ..Pose::default()
+            },
+        ),
+        (
+            "5-ngu",
+            Pose {
+                sleep: 1.0,
+                blink: 1.0,
+                time: 1.0,
+                ..Pose::default()
+            },
+        ),
+        (
+            "6-giat-minh",
+            Pose {
+                startle: 1.0,
+                ..Pose::default()
+            },
+        ),
+    ];
+    for (name, pose) in poses {
+        r.render(&pose)
+            .save_png(format!("{dir}/{name}.png"))
+            .expect("ghi PNG");
+    }
+    for (name, pal) in [("7-xam", Palette::grey()), ("8-den", Palette::black())] {
+        r.set_palette(pal);
+        r.render(&Pose {
+            sit: 1.0,
+            ..Pose::default()
+        })
+        .save_png(format!("{dir}/{name}.png"))
+        .unwrap();
+    }
+    println!("Đã xuất ảnh vào {dir}/");
+}

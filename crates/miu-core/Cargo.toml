@@ -1,0 +1,10 @@
+[package]
+name = "miu-core"
+description = "Lõi hành vi và chuyển động của thú cưng MiuDesk, không phụ thuộc hệ điều hành"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[dependencies]

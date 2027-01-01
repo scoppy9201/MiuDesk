@@ -29,6 +29,7 @@ order: 7
 | Giữ chuột trái trên mèo rồi kéo | Bị xách gáy, chân và đuôi buông thõng, đu đưa theo tay. Thả ra thì mèo rơi xuống chỗ đó. |
 | Đang xách mà lắc mạnh qua lại | Thả ra thì mèo chóng mặt: mắt xoáy ốc, đầu lắc vòng tròn |
 | Bấm bất kỳ nút nào khi mèo đang ngủ | Giật mình thức dậy |
+| Bấm "Ăn cà rốt" trong cửa sổ cài đặt hoặc "Cho ăn cà rốt" trên trang web | Ngồi xuống ôm củ cà rốt gặm từng miếng, củ ngắn dần tới hết. Thỏ còn tự lôi cà rốt ra gặm lúc rảnh. |
 
 Chỉ khi con trỏ nằm đúng trên hình mèo thì cú bấm mới tới mèo. Bấm ở chỗ khác vẫn đi xuyên qua như bình thường.
 

@@ -6,6 +6,7 @@ interface MiuExports {
     miu_init(scale: number, x: number, y: number): void
     miu_set_palette(index: number): void
     miu_set_toy(kind: number): void
+    miu_feed(): void
     miu_update(dt: number, x: number, y: number, press: number, held: number, scroll: number): void
     miu_hits(x: number, y: number): number
     miu_held(): number
@@ -39,6 +40,11 @@ export const soundOn = ref(false)
 
 /** Đồ chơi khi rảnh: 0 không chơi, 1 cuộn len, 2 chuột đồ chơi, 3 lông vũ. */
 export const petToy = ref(1)
+
+/** Đưa cho nhân vật một củ cà rốt. */
+export function feed() {
+    wasm?.miu_feed()
+}
 
 export function setToy(kind: number) {
     petToy.value = kind

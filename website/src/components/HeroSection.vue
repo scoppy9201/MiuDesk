@@ -4,7 +4,7 @@ import CatPortrait from './CatPortrait.vue'
 import DesktopProps from './DesktopProps.vue'
 import WinTitleBar from './WinTitleBar.vue'
 import { DOCS, RELEASES, characters, stateLabels, suggestedNames, toys } from '../data/content'
-import { petDescription, petFailed, petName, petReady, petState, petToy, setName, setToy, soundOn, toggleSound } from '../composables/usePet'
+import { petDescription, petFailed, petName, petReady, petState, petToy, feed, setName, setToy, soundOn, toggleSound } from '../composables/usePet'
 
 const base = import.meta.env.BASE_URL
 // Đủ loài trong một hàng ngắn.
@@ -120,6 +120,7 @@ onBeforeUnmount(() => clearInterval(timer))
                                 </button>
                             </div>
                             <div class="mt-3 flex flex-wrap gap-2">
+                                <button type="button" class="rounded-md border border-line bg-sky px-3 py-1 text-[13px] hover:bg-paper" @click="feed">Cho ăn cà rốt</button>
                                 <label class="flex items-center gap-2.5 text-[13px]">
                                     <input type="checkbox" class="win-switch" :checked="soundOn" @change="toggleSound" />
                                     Tiếng mèo

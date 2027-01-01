@@ -1,0 +1,362 @@
+//! Tô từng điểm ảnh của một lớp: khử răng cưa theo khoảng cách, viền, đường gấp,
+//! đổ sáng theo hình khối và hoa văn lông.
+
+use super::geom::{V2, cone_normal, round_cone, smin, smoothstep};
+use super::shapes::{Layer, Part, Prim};
+use crate::{Appearance, Pattern, Rgb};
+
+/// Ô vuông dùng để lọc trước các khối ở gần, pixel.
+const TILE: usize = 8;
+/// Hướng ánh sáng: từ trên, hơi chếch trái, chiếu vào màn hình.
+const LIGHT: [f32; 3] = [-0.36, -0.78, 0.52];
+
+/// Thông tin chung cho việc tô màu một khung hình.
+pub struct Surface<'a> {
+    pub look: &'a Appearance,
+    pub spine: [V2; 4],
+    pub scale: f32,
+    /// Mặt quay về người xem bao nhiêu, -1..1 (để hiện lòng tai).
+    pub facing: f32,
+}
+
+/// Ảnh đích ở dạng RGBA đã nhân trước alpha.
+pub struct Canvas<'a> {
+    pub data: &'a mut [u8],
+    pub width: usize,
+    pub height: usize,
+}
+
+impl Canvas<'_> {
+    /// Chồng một điểm màu (chưa nhân alpha) lên ảnh.
+    fn over(&mut self, x: usize, y: usize, rgb: [f32; 3], a: f32) {
+        if a <= 0.0 {
+            return;
+        }
+        let i = (y * self.width + x) * 4;
+        let px = &mut self.data[i..i + 4];
+        let keep = 1.0 - a;
+        for c in 0..3 {
+            let v = rgb[c] * a + px[c] as f32 * keep;
+            px[c] = v.round().clamp(0.0, 255.0) as u8;
+        }
+        px[3] = (a * 255.0 + px[3] as f32 * keep).round().clamp(0.0, 255.0) as u8;
+    }
+}
+
+fn rgb(c: Rgb) -> [f32; 3] {
+    [c[0] as f32, c[1] as f32, c[2] as f32]
+}
+
+fn mix(a: [f32; 3], b: [f32; 3], t: f32) -> [f32; 3] {
+    [
+        a[0] + (b[0] - a[0]) * t,
+        a[1] + (b[1] - a[1]) * t,
+        a[2] + (b[2] - a[2]) * t,
+    ]
+}
+
+fn fract(x: f32) -> f32 {
+    x - x.floor()
+}
+
+/// Vằn: 1 ở giữa vằn, 0 ở ngoài, mép mềm.
+fn stripe(phase: f32, width: f32) -> f32 {
+    let d = (fract(phase) - 0.5).abs();
+    1.0 - smoothstep(width - 0.05, width + 0.05, d)
+}
+
+/// Bóng đổ hình elip mềm trên mặt đất.
+pub fn shadow(canvas: &mut Canvas, center: V2, rx: f32, ry: f32, alpha: f32) {
+    if rx <= 0.5 || ry <= 0.5 || alpha <= 0.0 {
+        return;
+    }
+    let x0 = (center.x - rx).floor().max(0.0) as usize;
+    let x1 = ((center.x + rx).ceil() as usize).min(canvas.width);
+    let y0 = (center.y - ry).floor().max(0.0) as usize;
+    let y1 = ((center.y + ry).ceil() as usize).min(canvas.height);
+    let tint = [70.0, 46.0, 34.0];
+    for y in y0..y1 {
+        for x in x0..x1 {
+            let dx = (x as f32 + 0.5 - center.x) / rx;
+            let dy = (y as f32 + 0.5 - center.y) / ry;
+            let r = (dx * dx + dy * dy).sqrt();
+            let a = alpha * (1.0 - smoothstep(0.35, 1.0, r));
+            canvas.over(x, y, tint, a);
+        }
+    }
+}
+
+/// Khoảng cách và cách tô tại một điểm.
+struct Sample {
+    d: f32,
+    normal: V2,
+    /// Khối gần nhất, để chọn màu.
+    best: usize,
+    best_t: f32,
+    /// Khoảng cách tới từng nhóm (0 là khối chính).
+    groups: [f32; 5],
+}
+
+fn sample(layer: &Layer, active: &[usize], p: V2) -> Sample {
+    let mut groups = [f32::INFINITY; 5];
+    let mut best = (f32::INFINITY, 0, 0.0);
+    let mut n = V2::default();
+    let mut dists = [0.0_f32; 32];
+    let mut ts = [0.0_f32; 32];
+    for (slot, &i) in active.iter().enumerate().take(32) {
+        let pr = &layer.prims[i];
+        let (d, t) = round_cone(p, pr.a, pr.b, pr.ra, pr.rb);
+        dists[slot] = d;
+        ts[slot] = t;
+        let g = pr.group as usize;
+        groups[g] = if groups[g].is_infinite() {
+            d
+        } else {
+            smin(groups[g], d, layer.blend).0
+        };
+        if d < best.0 {
+            best = (d, i, t);
+        }
+    }
+    // Pháp tuyến hoà theo các khối ở gần, để chỗ nối không lộ gờ sáng tối.
+    let k = layer.blend.max(1.0);
+    for (slot, &i) in active.iter().enumerate().take(32) {
+        let w = (k - (dists[slot] - best.0)).max(0.0);
+        if w > 0.0 {
+            let pr = &layer.prims[i];
+            n = n + cone_normal(p, pr.a, pr.b, ts[slot]) * (w * w);
+        }
+    }
+    let mut d = groups[0];
+    for &g in &groups[1..] {
+        if g.is_finite() {
+            d = if d.is_finite() {
+                smin(d, g, layer.blend * 0.5).0
+            } else {
+                g
+            };
+        }
+    }
+    Sample {
+        d,
+        normal: n.normalize_or(V2::new(0.0, -1.0)),
+        best: best.1,
+        best_t: best.2,
+        groups,
+    }
+}
+
+/// Màu lông gốc tại một điểm, trước khi đổ sáng.
+fn base_color(pr: &Prim, t: f32, p: V2, s: &Surface) -> [f32; 3] {
+    let look = s.look;
+    let pal = &look.palette;
+    let fur = rgb(pal.fur);
+    let cream = rgb(pal.cream);
+    let stripe_c = rgb(pal.stripe);
+    match pr.part {
+        Part::Body { u0, u1 } => {
+            let u = u0 + (u1 - u0) * t;
+            let seg = ((u0 * 3.0).round() as usize).min(2);
+            let (a, b) = (s.spine[seg], s.spine[seg + 1]);
+            let axis = (b - a).normalize_or(V2::new(1.0, 0.0));
+            let mut up = V2::new(axis.y, -axis.x);
+            if up.y > 0.0 {
+                up = up * -1.0;
+            }
+            let r = pr.ra + (pr.rb - pr.ra) * t;
+            let v = (p - a.lerp(b, t)).dot(up) / r.max(1.0);
+            body_color(u, v, s, fur, cream, stripe_c)
+        }
+        Part::Head => {
+            if look.pattern == Pattern::Calico
+                && let Some(patch) = look.patches.get(1)
+            {
+                let q = (p - pr.a) * (1.0 / pr.ra.max(1.0));
+                let d = ((q.x - patch.x * 0.6).powi(2) + (q.y - patch.y * 0.6 + 0.3).powi(2))
+                    .sqrt()
+                    - patch.size * 0.8;
+                return mix(fur, rgb(patch.color), 1.0 - smoothstep(-0.04, 0.04, d));
+            }
+            fur
+        }
+        Part::Cheek => fur,
+        Part::Snout => match look.pattern {
+            Pattern::Points => rgb(look.ear_color),
+            _ => cream,
+        },
+        Part::Ear => {
+            let ear = rgb(look.ear_color);
+            if s.facing <= 0.05 {
+                return ear;
+            }
+            let (d, _) = round_cone(
+                p,
+                pr.a.lerp(pr.b, 0.15),
+                pr.a.lerp(pr.b, 0.8),
+                pr.ra * 0.5,
+                pr.rb * 0.6,
+            );
+            let inside = 1.0 - smoothstep(-0.6, 0.6, d);
+            mix(
+                ear,
+                rgb(pal.inner_ear),
+                inside * smoothstep(0.05, 0.5, s.facing),
+            )
+        }
+        Part::Thigh => match look.pattern {
+            Pattern::Points => mix(fur, rgb(look.paw_color), t * 0.6),
+            _ => fur,
+        },
+        Part::Shin => match look.pattern {
+            Pattern::Points => rgb(look.paw_color),
+            Pattern::Tuxedo => mix(fur, rgb(look.paw_color), smoothstep(0.45, 0.6, t)),
+            Pattern::Tabby => mix(fur, stripe_c, stripe(t * 2.2 + 0.2, 0.14) * 0.8),
+            _ => fur,
+        },
+        Part::Paw => rgb(look.paw_color),
+        Part::Tail { k0, k1 } => {
+            let k = k0 + (k1 - k0) * t;
+            let tail = rgb(look.tail_color);
+            match look.pattern {
+                Pattern::Tabby => {
+                    let ring = stripe(k * 5.5, 0.16).max(smoothstep(0.86, 0.9, k));
+                    mix(tail, stripe_c, ring)
+                }
+                Pattern::Calico => match look.patches.first() {
+                    Some(patch) => mix(
+                        tail,
+                        rgb(patch.color),
+                        smoothstep(0.3, 0.36, k) * (1.0 - smoothstep(0.78, 0.84, k)),
+                    ),
+                    None => tail,
+                },
+                _ => tail,
+            }
+        }
+    }
+}
+
+/// Màu thân theo toạ độ dọc sống lưng `u` (0 hông, 1 cổ) và ngang `v` (1 lưng, -1 bụng).
+fn body_color(
+    u: f32,
+    v: f32,
+    s: &Surface,
+    fur: [f32; 3],
+    cream: [f32; 3],
+    sc: [f32; 3],
+) -> [f32; 3] {
+    let look = s.look;
+    match look.pattern {
+        Pattern::Tabby => {
+            let belly = 1.0 - smoothstep(-0.6, -0.4, v);
+            let dorsal = smoothstep(-0.3, 0.1, v);
+            let stripes = stripe(u * 6.5 + v * 0.35, 0.17) * dorsal;
+            mix(mix(fur, sc, stripes), cream, belly)
+        }
+        Pattern::Solid => mix(fur, cream, (1.0 - smoothstep(-0.75, -0.55, v)) * 0.5),
+        Pattern::Tuxedo => {
+            let belly = 1.0 - smoothstep(-0.3, -0.1, v);
+            let bib = smoothstep(0.62, 0.72, u) * (1.0 - smoothstep(0.25, 0.45, v));
+            mix(fur, cream, belly.max(bib))
+        }
+        Pattern::Calico => {
+            let (x, y) = (u * 2.0 - 1.0, -v);
+            let mut c = fur;
+            for (i, patch) in look.patches.iter().enumerate() {
+                if i == 1 {
+                    continue;
+                }
+                let d = ((x - patch.x) * 1.2).hypot(y - patch.y) - patch.size
+                    + 0.06 * (x * 7.0 + y * 3.0 + i as f32).sin();
+                c = mix(c, rgb(patch.color), 1.0 - smoothstep(-0.03, 0.03, d));
+            }
+            c
+        }
+        Pattern::Points => fur,
+    }
+}
+
+fn shade(base: [f32; 3], normal: V2, inside: f32, light: f32) -> [f32; 3] {
+    // Bề mặt như một khối phồng: ở mép pháp tuyến nằm ngang, vào trong thì hướng ra màn hình.
+    let nz = (inside * (2.0 - inside)).sqrt();
+    let side = (1.0 - nz * nz).max(0.0).sqrt();
+    let n = [normal.x * side, normal.y * side, nz];
+    let l = LIGHT;
+    let len = (l[0] * l[0] + l[1] * l[1] + l[2] * l[2]).sqrt();
+    let diffuse = ((n[0] * l[0] + n[1] * l[1] + n[2] * l[2]) / len).max(0.0);
+    let k = (0.74 + 0.34 * smoothstep(0.05, 0.85, diffuse)) * light;
+    [base[0] * k, base[1] * k, base[2] * k]
+}
+
+fn bounds(layer: &Layer, w: usize, h: usize) -> Option<(usize, usize, usize, usize)> {
+    let pad = layer.blend + 2.0;
+    let (mut x0, mut y0, mut x1, mut y1) = (f32::MAX, f32::MAX, f32::MIN, f32::MIN);
+    for p in &layer.prims {
+        let r = p.ra.max(p.rb) + pad;
+        x0 = x0.min(p.a.x.min(p.b.x) - r);
+        y0 = y0.min(p.a.y.min(p.b.y) - r);
+        x1 = x1.max(p.a.x.max(p.b.x) + r);
+        y1 = y1.max(p.a.y.max(p.b.y) + r);
+    }
+    if !(x0.is_finite() && y0.is_finite()) {
+        return None;
+    }
+    let x0 = x0.floor().max(0.0) as usize;
+    let y0 = y0.floor().max(0.0) as usize;
+    let x1 = (x1.ceil().max(0.0) as usize).min(w);
+    let y1 = (y1.ceil().max(0.0) as usize).min(h);
+    (x0 < x1 && y0 < y1).then_some((x0, y0, x1, y1))
+}
+
+pub fn draw_layer(canvas: &mut Canvas, layer: &Layer, surf: &Surface) {
+    let Some((x0, y0, x1, y1)) = bounds(layer, canvas.width, canvas.height) else {
+        return;
+    };
+    let outline_w = (1.15 * surf.scale.sqrt()).max(1.0);
+    let outline = rgb(surf.look.palette.outline);
+    let reach = (TILE as f32) * std::f32::consts::FRAC_1_SQRT_2 + layer.blend + 1.5;
+    let mut active = Vec::with_capacity(layer.prims.len());
+    let mut ty = y0;
+    while ty < y1 {
+        let mut tx = x0;
+        while tx < x1 {
+            let c = V2::new(tx as f32 + TILE as f32 * 0.5, ty as f32 + TILE as f32 * 0.5);
+            active.clear();
+            for (i, pr) in layer.prims.iter().enumerate() {
+                if round_cone(c, pr.a, pr.b, pr.ra, pr.rb).0 < reach {
+                    active.push(i);
+                }
+            }
+            if !active.is_empty() {
+                for y in ty..(ty + TILE).min(y1) {
+                    for x in tx..(tx + TILE).min(x1) {
+                        let p = V2::new(x as f32 + 0.5, y as f32 + 0.5);
+                        let sm = sample(layer, &active, p);
+                        let coverage = (0.5 - sm.d).clamp(0.0, 1.0);
+                        if coverage <= 0.0 {
+                            continue;
+                        }
+                        let pr = &layer.prims[sm.best];
+                        let base = base_color(pr, sm.best_t, p, surf);
+                        let inside = (-sm.d / layer.thickness).clamp(0.0, 1.0);
+                        let mut col = shade(base, sm.normal, inside, layer.light);
+                        // Đường gấp: mép chân gần vẽ mờ lên thân.
+                        for &g in &sm.groups[1..] {
+                            if g.is_finite() && sm.groups[0] < -1.0 {
+                                let line =
+                                    1.0 - smoothstep(0.0, outline_w, (g + outline_w * 0.5).abs());
+                                let a = 0.45 * line * smoothstep(1.0, 3.0, -sm.groups[0]);
+                                col = mix(col, outline, a);
+                            }
+                        }
+                        let edge = smoothstep(-outline_w - 0.6, -outline_w + 0.6, sm.d);
+                        col = mix(col, outline, edge);
+                        canvas.over(x, y, col, coverage);
+                    }
+                }
+            }
+            tx += TILE;
+        }
+        ty += TILE;
+    }
+}

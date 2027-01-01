@@ -1,14 +1,15 @@
 //! Xem bộ xương 3D chuyển động: mỗi tình huống xuất một dải ảnh nhiều khung hình.
 //! `cargo run -p miu-render --example rig -- preview`
 //!
-//! Đây chỉ là hình khối thô để soát chuyển động; hình mèo hoàn chỉnh do bộ vẽ đảm nhận.
+//! Ngoài các dải chuyển động còn xuất `rig-coats.png` (nhiều bộ lông) và in thời gian vẽ
+//! mỗi khung hình ở tỉ lệ 1.
 
-use miu_core::rig::{BACK_LEFT, BACK_RIGHT, FRONT_LEFT};
-use miu_core::{Camera, Input, Pet, PetConfig, Skeleton, Vec2, Vec3};
-use tiny_skia::{Color, LineCap, Paint, PathBuilder, Pixmap, Stroke, Transform};
+use miu_core::{Input, Pet, PetConfig, Pose, Vec2};
+use miu_render::{Appearance, CatRenderer, Palette};
+use std::time::Instant;
+use tiny_skia::{Color, Pixmap, PixmapPaint, Transform};
 
-const CELL: (u32, u32) = (200, 170);
-const SCALE: f32 = 1.6;
+const SCALE: f32 = 1.2;
 
 struct Scenario {
     name: &'static str,
@@ -73,141 +74,18 @@ const SCENARIOS: &[Scenario] = &[
     },
 ];
 
-fn paint(color: Color) -> Paint<'static> {
-    let mut p = Paint::default();
-    p.set_color(color);
-    p.anti_alias = true;
-    p
-}
-
-/// Một đoạn hình khối: hai đầu, độ dày và màu (tối hơn nếu ở phía xa).
-struct Bone {
-    a: Vec3,
-    b: Vec3,
-    width: f32,
-    shade: f32,
-}
-
-fn bones(s: &Skeleton) -> Vec<Bone> {
-    let mut out = Vec::new();
-    let mut push = |a: Vec3, b: Vec3, width: f32, shade: f32| out.push(Bone { a, b, width, shade });
-    for (i, leg) in s.legs.iter().enumerate() {
-        let far = matches!(i, FRONT_LEFT | BACK_LEFT);
-        let shade = if far { 0.78 } else { 1.0 };
-        let w = if matches!(i, BACK_LEFT | BACK_RIGHT) {
-            9.0
-        } else {
-            7.5
-        };
-        push(leg.root, leg.knee, w, shade);
-        push(leg.knee, leg.paw, w * 0.8, shade);
-        push(leg.paw, leg.paw, w * 1.05, shade);
-    }
-    push(s.hips, s.spine, 25.0, 0.95);
-    push(s.spine, s.chest, 24.0, 0.95);
-    push(s.chest, s.neck, 15.0, 0.97);
-    for w in s.tail.windows(2).enumerate() {
-        let k = w.0 as f32 / s.tail.len() as f32;
-        push(w.1[0], w.1[1], 6.5 - 3.0 * k, 0.9);
-    }
-    push(s.head, s.head, 26.0, 1.0);
-    push(s.head, s.snout, 10.0, 1.0);
-    push(s.head + (s.ear_left - s.head) * 0.55, s.ear_left, 7.0, 0.9);
-    push(
-        s.head + (s.ear_right - s.head) * 0.55,
-        s.ear_right,
-        7.0,
-        0.9,
-    );
-    out
-}
-
-fn draw(pm: &mut Pixmap, s: &Skeleton, squash: f32, ox: f32, oy: f32) {
-    let cam = Camera::default();
-    let to_screen = |p: Vec3| {
-        let (x, y) = cam.project(p);
-        (ox + x * SCALE, oy + y * SCALE)
-    };
-    // Bóng đổ mềm trên mặt đất.
-    let spread = 1.0 - squash * 0.5;
-    let shadow = PathBuilder::from_oval(
-        tiny_skia::Rect::from_xywh(ox - 42.0 * spread, oy - 8.0, 84.0 * spread, 16.0).unwrap(),
-    )
-    .unwrap();
-    pm.fill_path(
-        &shadow,
-        &paint(Color::from_rgba8(60, 40, 30, 50)),
-        tiny_skia::FillRule::Winding,
-        Transform::identity(),
-        None,
-    );
-
-    let mut list = bones(s);
-    list.sort_by(|x, y| {
-        let dx = cam.depth((x.a + x.b) * 0.5);
-        let dy = cam.depth((y.a + y.b) * 0.5);
-        dy.total_cmp(&dx)
-    });
-    for bone in list {
-        let (x0, y0) = to_screen(bone.a);
-        let (x1, y1) = to_screen(bone.b);
-        let mut pb = PathBuilder::new();
-        pb.move_to(x0, y0);
-        pb.line_to(x1 + 0.01, y1);
-        let path = pb.finish().unwrap();
-        let outline = Stroke {
-            width: bone.width * SCALE + 3.0,
-            line_cap: LineCap::Round,
-            ..Stroke::default()
-        };
-        let fill = Stroke {
-            width: bone.width * SCALE,
-            line_cap: LineCap::Round,
-            ..Stroke::default()
-        };
-        pm.stroke_path(
-            &path,
-            &paint(Color::from_rgba8(70, 50, 40, 255)),
-            &outline,
-            Transform::identity(),
-            None,
-        );
-        let c = |v: f32| (v * bone.shade) as u8;
-        pm.stroke_path(
-            &path,
-            &paint(Color::from_rgba8(c(246.0), c(176.0), c(110.0), 255)),
-            &fill,
-            Transform::identity(),
-            None,
-        );
-    }
-    // Mắt theo trục của đầu, để thấy đầu quay về đâu.
-    let (forward, left, up) = s.head_basis();
-    for side in [1.0, -1.0] {
-        let eye = s.head + forward * 9.5 + left * (4.5 * side) + up * 2.5;
-        if forward.dot(cam.toward_viewer()) > -0.2 || (left * side).dot(cam.toward_viewer()) > -0.1
-        {
-            let (x, y) = to_screen(eye);
-            let dot = PathBuilder::from_circle(x, y, 2.2 * SCALE).unwrap();
-            pm.fill_path(
-                &dot,
-                &paint(Color::from_rgba8(40, 30, 25, 255)),
-                tiny_skia::FillRule::Winding,
-                Transform::identity(),
-                None,
-            );
-        }
-    }
-}
-
 fn main() {
     let dir = std::env::args().nth(1).unwrap_or_else(|| "preview".into());
     std::fs::create_dir_all(&dir).expect("tạo thư mục xuất ảnh");
     let dt = 1.0 / 120.0;
+    let mut r = CatRenderer::new(SCALE, Palette::default());
+    let (cw, ch) = r.size();
+    let mut timer = CatRenderer::new(1.0, Palette::default());
+    let mut times = Vec::new();
     for sc in SCENARIOS {
         let mut pet = Pet::new(PetConfig::default(), Vec2::ZERO);
         let cols = sc.shots.len() as u32;
-        let mut sheet = Pixmap::new(CELL.0 * cols, CELL.1).expect("kích thước ảnh");
+        let mut sheet = Pixmap::new(cw * cols, ch).expect("kích thước ảnh");
         sheet.fill(Color::from_rgba8(251, 245, 236, 255));
         let mut t = 0.0_f32;
         let mut next = 0;
@@ -217,14 +95,18 @@ fn main() {
             let cursor = (sc.cursor)(t);
             pet.update(dt, Input { cursor, clicked });
             t += dt;
+            let start = Instant::now();
+            timer.render_rig(pet.rig().skeleton(), pet.pose(), 0.0, 0.0);
+            times.push(start.elapsed().as_secs_f64() * 1000.0);
             if t >= sc.shots[next] {
-                let ox = CELL.0 as f32 * (next as f32 + 0.5);
-                draw(
-                    &mut sheet,
-                    pet.rig().skeleton(),
-                    pet.rig().squash(),
-                    ox,
-                    CELL.1 as f32 - 22.0,
+                let pm = r.render_rig(pet.rig().skeleton(), pet.pose(), 0.0, 0.0);
+                sheet.draw_pixmap(
+                    (cw * next as u32) as i32,
+                    0,
+                    pm.as_ref(),
+                    &PixmapPaint::default(),
+                    Transform::identity(),
+                    None,
                 );
                 next += 1;
             }
@@ -233,4 +115,44 @@ fn main() {
         sheet.save_png(&path).expect("ghi ảnh");
         println!("{path}  ({:?})", pet.state());
     }
+    coats(&dir, &mut r);
+    times.sort_by(f64::total_cmp);
+    let avg = times.iter().sum::<f64>() / times.len() as f64;
+    let p95 = times[times.len() * 95 / 100];
+    println!(
+        "thời gian vẽ ở tỉ lệ 1: trung bình {avg:.2} ms, p95 {p95:.2} ms, chậm nhất {:.2} ms ({} khung)",
+        times[times.len() - 1],
+        times.len()
+    );
+}
+
+/// Một hàng mèo theo tên, đứng nghiêng và quay mặt ra.
+fn coats(dir: &str, r: &mut CatRenderer) {
+    let names = ["Miu", "Mun", "Bơ", "Sữa", "Gạo", "Tiêu", "Mochi", "Cam"];
+    let (cw, ch) = r.size();
+    let mut sheet = Pixmap::new(cw * names.len() as u32, ch * 2).expect("kích thước ảnh");
+    sheet.fill(Color::from_rgba8(251, 245, 236, 255));
+    for (i, name) in names.iter().enumerate() {
+        r.set_appearance(Appearance::from_name(name));
+        for (row, heading) in [0.0_f32, -0.82].iter().enumerate() {
+            let pose = Pose {
+                heading: *heading,
+                ..Pose::default()
+            };
+            let skel = miu_core::rig::target_skeleton(&pose);
+            let pm = r.render_rig(&skel, &pose, 0.0, 0.0);
+            sheet.draw_pixmap(
+                (cw * i as u32) as i32,
+                (ch * row as u32) as i32,
+                pm.as_ref(),
+                &PixmapPaint::default(),
+                Transform::identity(),
+                None,
+            );
+        }
+        println!("{name}: {}", r.appearance().describe());
+    }
+    let path = format!("{dir}/rig-coats.png");
+    sheet.save_png(&path).expect("ghi ảnh");
+    println!("{path}");
 }

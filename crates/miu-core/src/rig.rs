@@ -337,6 +337,37 @@ fn crouching(time: f32) -> Skeleton {
     s
 }
 
+/// Vươn vai: chân trước duỗi dài ra trước, ngực sát đất, mông chổng cao, đuôi dựng.
+fn stretching() -> Skeleton {
+    let mut s = standing();
+    s.hips = v(-17.0, 0.0, 27.0);
+    s.spine = v(-2.0, 0.0, 20.0);
+    s.chest = v(13.0, 0.0, 11.0);
+    s.neck = v(23.0, 0.0, 13.0);
+    s.head = v(31.0, 0.0, 16.0);
+    s.snout = v(42.0, 0.0, 15.0);
+    s.ear_left = v(28.0, 8.0, 28.0);
+    s.ear_right = v(28.0, -8.0, 28.0);
+    for (i, leg) in s.legs.iter_mut().enumerate() {
+        let side = if i % 2 == 0 { 1.0 } else { -1.0 };
+        if i < 2 {
+            leg.root = v(15.0, 6.0 * side, 8.0);
+            leg.paw = v(33.0, 6.0 * side, 0.0);
+        } else {
+            leg.root = v(-18.0, 7.5 * side, 24.0);
+            leg.paw = v(-18.0, 7.5 * side, 0.0);
+        }
+    }
+    // Đuôi dựng thẳng lên, chóp cong nhẹ.
+    let base = v(-27.0, 0.0, 30.0);
+    for (i, p) in s.tail.iter_mut().enumerate() {
+        let t = i as f32 / TAIL_SEGMENTS as f32;
+        let len = TAIL_SEGMENT_LEN * i as f32;
+        *p = base + v(-len * (0.25 + 0.5 * t * t), 0.0, len * (1.0 - 0.4 * t * t));
+    }
+    s
+}
+
 fn startled() -> Skeleton {
     let mut s = standing();
     // Dựng lông: lưng cong vồng, đuôi dựng đứng, tai cụp ra sau.
@@ -476,10 +507,12 @@ fn apply_gestures(s: &mut Skeleton, p: &Pose) {
     // Liếm chân: nhấc chân trước phải lên miệng, cúi đầu xuống.
     if p.groom > 0.0 {
         let lick = (p.time * 9.0).sin() * 1.5;
-        let paw = s.chest + v(11.0, -2.0, 14.0 + lick);
+        // Cúi đầu xuống gặp bàn chân. Bàn chân giơ trước cằm, lệch về phía người xem
+        // để cái đầu to không che mất.
+        let down = v(2.0, -1.0, -8.0) * p.groom;
+        let paw = s.snout + down + v(5.0, -10.0, -7.0 + lick);
         let leg = &mut s.legs[FRONT_RIGHT];
         leg.paw = leg.paw.lerp(paw, p.groom);
-        let down = v(2.0, -1.0, -6.0) * p.groom;
         for j in [&mut s.head, &mut s.snout, &mut s.ear_left, &mut s.ear_right] {
             *j += down;
         }
@@ -543,6 +576,9 @@ pub fn target_skeleton(p: &Pose) -> Skeleton {
 
     if p.crouch > 0.0 {
         s = blend(&s, &crouching(p.time), p.crouch);
+    }
+    if p.stretch > 0.0 {
+        s = blend(&s, &stretching(), p.stretch);
     }
     if p.sit > 0.0 {
         s = blend(&s, &sitting(), p.sit);
@@ -639,6 +675,7 @@ fn squash_kick(from: State, to: State) -> f32 {
         (_, State::Sit | State::Sleep) => -1.4,
         (_, State::Crouch) => -1.2,
         (_, State::Yawn) => 1.2,
+        (_, State::Stretch) => -1.0,
         (State::Sleep, _) => 1.6,
         _ => 0.0,
     }
@@ -1110,5 +1147,27 @@ mod tests {
                 );
             }
         }
+    }
+
+    #[test]
+    fn grooming_paw_reaches_the_mouth() {
+        let pose = Pose {
+            sit: 1.0,
+            groom: 1.0,
+            ..Pose::default()
+        };
+        let mut rig = Rig::new(&Pose::default());
+        for _ in 0..240 {
+            rig.update(DT, &pose, State::Groom, Vec3::ZERO);
+        }
+        let s = rig.skeleton();
+        let paw = s.legs[FRONT_RIGHT].paw;
+        let other = s.legs[FRONT_LEFT].paw;
+        assert!(paw.z > other.z + 10.0, "chân phải giơ lên: {paw:?}");
+        assert!(
+            (paw - s.snout).length() < 16.0,
+            "chân phải tới gần miệng: {paw:?} {:?}",
+            s.snout
+        );
     }
 }

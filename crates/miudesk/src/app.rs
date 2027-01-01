@@ -9,11 +9,14 @@ use miu_platform::{MouseButton, Overlay};
 use miu_render::{Appearance, CatRenderer, Palette, Species};
 
 use crate::pacing;
+use crate::presence::Presence;
 use crate::tray::{Action, Tray};
 
 const FRAME: Duration = Duration::from_micros(16_667);
 const RAISE_EVERY: Duration = Duration::from_secs(2);
 const CONFIG_POLL: Duration = Duration::from_millis(500);
+/// Bao lâu hỏi lại một lần xem có ứng dụng toàn màn hình không.
+const FULLSCREEN_POLL: Duration = Duration::from_millis(400);
 
 /// Những gì phụ thuộc cấu hình và DPI; dựng lại khi một trong hai đổi.
 struct Look {
@@ -89,6 +92,7 @@ pub fn run() -> Result<(), Box<dyn Error>> {
     let mut last_poll = last;
     let mut paused = false;
     let mut frame = FrameState::new(overlay.cursor());
+    let mut guard = Guard::new(last);
 
     while overlay.pump() {
         match tray.poll() {
@@ -138,6 +142,17 @@ pub fn run() -> Result<(), Box<dyn Error>> {
             continue;
         }
 
+        if !guard.show(now, dt, &mut overlay, &frame) {
+            // Nhường trọn màn hình cho phim, game, trình chiếu: không vẽ, không kêu.
+            if let Some(p) = &player {
+                p.set_purring(false);
+            }
+            pet.drain_events().for_each(drop);
+            frame.cursor = overlay.cursor();
+            sleep(FULLSCREEN_POLL);
+            continue;
+        }
+
         step(&mut overlay, &mut pet, &mut frame, dt);
         play_sounds(&mut pet, &player);
         frame.present(&mut overlay, &mut renderer, &pet)?;
@@ -157,6 +172,42 @@ pub fn run() -> Result<(), Box<dyn Error>> {
         }
     }
     Ok(())
+}
+
+/// Ẩn nhân vật khi có ứng dụng toàn màn hình, làm mờ khi người dùng đang gõ phím.
+struct Guard {
+    presence: Presence,
+    fullscreen: bool,
+    last_check: Instant,
+}
+
+impl Guard {
+    fn new(now: Instant) -> Self {
+        Self {
+            presence: Presence::default(),
+            fullscreen: false,
+            last_check: now,
+        }
+    }
+
+    /// Áp độ đục và hiện/ẩn cửa sổ; trả về `false` nếu khung này không cần vẽ.
+    fn show(&mut self, now: Instant, dt: f32, overlay: &mut Overlay, frame: &FrameState) -> bool {
+        // Hỏi cửa sổ đang chọn vài lần mỗi giây là đủ; không cần mỗi khung hình.
+        if now - self.last_check > FULLSCREEN_POLL {
+            self.last_check = now;
+            self.fullscreen = overlay.fullscreen_app_active();
+        }
+        let shown = self.presence.update(
+            dt,
+            frame.cursor_speed > 0.0,
+            overlay.last_input_age(),
+            self.fullscreen,
+            frame.hovered,
+        );
+        overlay.set_visible(shown.visible);
+        overlay.set_opacity(shown.opacity);
+        shown.visible
+    }
 }
 
 /// Những gì vòng lặp nhớ giữa hai khung hình.

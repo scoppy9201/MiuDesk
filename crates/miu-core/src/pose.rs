@@ -47,6 +47,8 @@ pub struct Pose {
     pub dangle: f32,
     /// Mức chóng mặt, 0..1.
     pub dizzy: f32,
+    /// Vươn vai kiểu chổng mông, 0..1.
+    pub stretch: f32,
     /// Hướng nhìn theo toạ độ màn hình, độ dài tối đa 1.
     pub look: Vec2,
     /// Tổng thời gian đã chạy, giây.
@@ -78,6 +80,7 @@ impl Default for Pose {
             roll: 0.0,
             dangle: 0.0,
             dizzy: 0.0,
+            stretch: 0.0,
             look: Vec2::ZERO,
             time: 0.0,
         }

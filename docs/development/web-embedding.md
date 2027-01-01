@@ -44,7 +44,7 @@ Gọi `miu_hits(x, y)` trong `pointerdown` và `wheel`. Nếu trúng mèo thì `
 | `miu_render_rgba()` | Vẽ, trả con trỏ tới ảnh RGBA |
 | `miu_width()`, `miu_height()` | Kích thước ảnh |
 | `miu_left()`, `miu_top()` | Vị trí góc trên trái của ảnh |
-| `miu_state()` | 0 đứng, 1 đi, 2 chạy, 3 ngồi, 4 ngủ, 5 giật mình, 6 ngáp, 7 liếm chân, 8 rình, 9 vồ, 10 được vuốt ve, 11 vả, 12 nằm ngửa, 13 bị xách, 14 chóng mặt |
+| `miu_state()` | 0 đứng, 1 đi, 2 chạy, 3 ngồi, 4 ngủ, 5 giật mình, 6 ngáp, 7 liếm chân, 8 rình, 9 vồ, 10 được vuốt ve, 11 vả, 12 nằm ngửa, 13 bị xách, 14 chóng mặt, 15 vươn vai |
 | `miu_text_buffer()`, `miu_set_name(len)` | Ghi tên (UTF-8) rồi đổi mèo; bộ đệm trả về mô tả |
 | `miu_take_events()` | Bit: 1 thức dậy, 2 giật mình, 4 vồ, 8 ngáp, 16 đang gừ gừ, 32 được vuốt ve, 64 vả, 128 nằm ngửa, 256 bị nhấc lên, 512 được thả, 1024 chóng mặt |
 | `miu_sound(kind)`, `miu_sound_len()`, `miu_sample_rate()` | Mẫu âm thanh f32 mono theo giọng của nhân vật đang chọn; gọi lại sau `miu_set_name` khi đổi loài |

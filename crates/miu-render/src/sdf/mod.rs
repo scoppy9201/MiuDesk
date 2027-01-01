@@ -37,6 +37,7 @@ pub fn draw(
         spine: shapes.spine,
         scale,
         facing: fwd.dot(frame.cam.toward_viewer()),
+        belly_up: pose.roll,
     };
     let (w, h) = (pm.width() as usize, pm.height() as usize);
     {

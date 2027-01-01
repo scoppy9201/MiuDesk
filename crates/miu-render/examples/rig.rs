@@ -4,7 +4,7 @@
 //! Ngoài các dải chuyển động còn xuất `rig-coats.png` (nhiều bộ lông) và in thời gian vẽ
 //! mỗi khung hình ở tỉ lệ 1.
 
-use miu_core::{Input, Pet, PetConfig, Pose, Vec2};
+use miu_core::{Button, Input, Pet, PetConfig, Pose, Vec2};
 use miu_render::{Appearance, CatRenderer, Palette};
 use std::time::Instant;
 use tiny_skia::{Color, Pixmap, PixmapPaint, Transform};
@@ -13,64 +13,112 @@ const SCALE: f32 = 1.2;
 
 struct Scenario {
     name: &'static str,
-    /// Vị trí con trỏ theo thời gian, tương đối với mèo lúc bắt đầu.
-    cursor: fn(f32) -> Vec2,
-    clicks: &'static [f32],
+    /// Dữ liệu vào theo thời gian; toạ độ tương đối với chỗ mèo đứng lúc bắt đầu.
+    input: fn(f32) -> Input,
     /// Các thời điểm chụp, giây.
     shots: &'static [f32],
+}
+
+/// Đứng yên cạnh mèo, tại thời điểm `at` bấm nút `button`.
+fn tap_at(t: f32, at: f32, button: Button) -> Input {
+    let body = Vec2::new(0.0, -45.0);
+    if (t - at).abs() < 0.004 {
+        Input::tap(body, button)
+    } else {
+        Input::at(body)
+    }
 }
 
 const SCENARIOS: &[Scenario] = &[
     Scenario {
         name: "walk",
-        cursor: |t| Vec2::new(140.0 + 120.0 * t, 0.0),
-        clicks: &[],
+        input: |t| Input::at(Vec2::new(140.0 + 120.0 * t, 0.0)),
         shots: &[1.0, 1.08, 1.16, 1.24, 1.32, 1.4],
     },
     Scenario {
         name: "run",
-        cursor: |t| Vec2::new(900.0 * t.min(1.5) + 200.0, 0.0),
-        clicks: &[],
+        input: |t| Input::at(Vec2::new(900.0 * t.min(1.5) + 200.0, 0.0)),
         shots: &[0.9, 0.95, 1.0, 1.05, 1.1, 1.15],
     },
     Scenario {
         name: "turn",
-        cursor: |t| {
-            if t < 1.0 {
-                Vec2::new(600.0, 0.0)
-            } else {
-                Vec2::new(-600.0, 0.0)
-            }
-        },
-        clicks: &[],
+        input: |t| Input::at(Vec2::new(if t < 1.0 { 600.0 } else { -600.0 }, 0.0)),
         shots: &[0.95, 1.05, 1.12, 1.2, 1.3, 1.5],
     },
     Scenario {
         name: "rest",
-        cursor: |_| Vec2::new(60.0, -40.0),
-        clicks: &[],
+        input: |_| Input::at(Vec2::new(60.0, -40.0)),
         shots: &[0.2, 0.6, 1.2, 3.0, 8.0, 30.0],
     },
     Scenario {
         name: "pounce",
-        cursor: |t| {
-            if t < 1.0 {
+        input: |t| {
+            Input::at(if t < 1.0 {
                 Vec2::new(70.0, -20.0)
             } else {
                 Vec2::new(
                     70.0 + (t * 25.0).sin() * 12.0,
                     -20.0 + (t * 31.0).cos() * 8.0,
                 )
-            }
+            })
         },
-        clicks: &[],
         shots: &[2.0, 2.4, 2.5, 2.6, 2.7, 3.0],
     },
     Scenario {
         name: "startle",
-        cursor: |_| Vec2::new(0.0, -45.0),
-        clicks: &[0.5],
+        input: |t| tap_at(t, 0.5, Button::Middle),
         shots: &[0.45, 0.52, 0.6, 0.75, 1.0, 1.6],
+    },
+    Scenario {
+        name: "pet",
+        input: |t| tap_at(t, 0.5, Button::Left),
+        shots: &[0.45, 0.6, 0.8, 1.2, 1.8, 2.8],
+    },
+    Scenario {
+        name: "swat",
+        input: |t| tap_at(t, 0.5, Button::Right),
+        shots: &[0.45, 0.6, 0.72, 0.82, 0.92, 1.2],
+    },
+    Scenario {
+        name: "roll",
+        input: |t| Input {
+            scroll: if (0.5..1.0).contains(&t) { 1.0 } else { 0.0 },
+            ..Input::at(Vec2::new(0.0, -45.0))
+        },
+        shots: &[0.45, 0.6, 0.8, 1.3, 2.0, 3.5],
+    },
+    Scenario {
+        name: "carry",
+        // Nắm ở 0,5 s, xách sang phải và lên cao, thả ở 2 s.
+        input: |t| {
+            let body = Vec2::new(0.0, -45.0);
+            let k = ((t - 0.5) / 1.2).clamp(0.0, 1.0);
+            let c = body + Vec2::new(160.0 * k, -40.0 * (k * 3.0).sin());
+            Input {
+                press: ((t - 0.5).abs() < 0.004).then_some(Button::Left),
+                held: (0.49..2.0).contains(&t),
+                ..Input::at(c)
+            }
+        },
+        shots: &[0.45, 0.8, 1.2, 1.9, 2.1, 2.6],
+    },
+    Scenario {
+        name: "dizzy",
+        // Xách lên rồi lắc mạnh qua lại, thả ra thì chóng mặt.
+        input: |t| {
+            let body = Vec2::new(0.0, -45.0);
+            let shake = if (0.7..1.8).contains(&t) {
+                (t * 40.0).sin() * 90.0
+            } else {
+                0.0
+            };
+            Input {
+                press: ((t - 0.5).abs() < 0.004).then_some(Button::Left),
+                held: (0.49..1.8).contains(&t),
+                ..Input::at(body + Vec2::new(shake, 0.0))
+            }
+        },
+        shots: &[1.0, 1.3, 2.0, 2.4, 3.0, 4.5],
     },
 ];
 
@@ -89,11 +137,8 @@ fn main() {
         sheet.fill(Color::from_rgba8(251, 245, 236, 255));
         let mut t = 0.0_f32;
         let mut next = 0;
-        let mut clicks = sc.clicks.iter().peekable();
         while next < sc.shots.len() {
-            let clicked = clicks.next_if(|&&c| t >= c).is_some();
-            let cursor = (sc.cursor)(t);
-            pet.update(dt, Input { cursor, clicked });
+            pet.update(dt, (sc.input)(t));
             t += dt;
             let start = Instant::now();
             timer.render_rig(pet.rig().skeleton(), pet.pose(), 0.0, 0.0);
@@ -116,6 +161,7 @@ fn main() {
         println!("{path}  ({:?})", pet.state());
     }
     coats(&dir, &mut r);
+    characters(&dir, &mut r);
     times.sort_by(f64::total_cmp);
     let avg = times.iter().sum::<f64>() / times.len() as f64;
     let p95 = times[times.len() * 95 / 100];
@@ -153,6 +199,37 @@ fn coats(dir: &str, r: &mut CatRenderer) {
         println!("{name}: {}", r.appearance().describe());
     }
     let path = format!("{dir}/rig-coats.png");
+    sheet.save_png(&path).expect("ghi ảnh");
+    println!("{path}");
+}
+
+/// Bộ nhân vật dựng sẵn, mỗi con quay mặt ba phần tư, xếp 7 cột.
+fn characters(dir: &str, r: &mut CatRenderer) {
+    let all = Appearance::characters();
+    let cols = 7;
+    let rows = all.len().div_ceil(cols) as u32;
+    let (cw, ch) = r.size();
+    let mut sheet = Pixmap::new(cw * cols as u32, ch * rows).expect("kích thước ảnh");
+    sheet.fill(Color::from_rgba8(251, 245, 236, 255));
+    for (i, (name, look)) in all.into_iter().enumerate() {
+        r.set_appearance(look);
+        let pose = Pose {
+            heading: -0.82,
+            ..Pose::default()
+        };
+        let skel = miu_core::rig::target_skeleton(&pose);
+        let pm = r.render_rig(&skel, &pose, 0.0, 0.0);
+        sheet.draw_pixmap(
+            (cw * (i % cols) as u32) as i32,
+            (ch * (i / cols) as u32) as i32,
+            pm.as_ref(),
+            &PixmapPaint::default(),
+            Transform::identity(),
+            None,
+        );
+        println!("{name}: {}", r.appearance().describe());
+    }
+    let path = format!("{dir}/rig-characters.png");
     sheet.save_png(&path).expect("ghi ảnh");
     println!("{path}");
 }

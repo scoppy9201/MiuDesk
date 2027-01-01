@@ -101,7 +101,9 @@ onBeforeUnmount(() => clearInterval(timer))
                     <ul class="space-y-2 px-5 pt-2 pb-4 text-[13px]">
                         <li><strong class="font-semibold">Rê chuột</strong> khắp trang, mèo chạy theo.</li>
                         <li><strong class="font-semibold">Lắc lư chuột</strong> sát mèo để nó rình rồi vồ.</li>
-                        <li><strong class="font-semibold">Bấm trúng mèo</strong> để nó giật mình.</li>
+                        <li><strong class="font-semibold">Bấm vào mèo</strong> để vuốt ve, bấm chuột phải thì bị vả.</li>
+                        <li><strong class="font-semibold">Giữ và kéo</strong> để xách mèo đi, lắc mạnh là mèo chóng mặt.</li>
+                        <li><strong class="font-semibold">Lăn chuột</strong> trên mèo, mèo nằm ngửa giơ chân.</li>
                         <li><strong class="font-semibold">Để yên nửa phút</strong>, mèo ngáp rồi ngủ.</li>
                     </ul>
                     <p class="flex items-center gap-2 border-t border-line px-5 py-2.5 text-[13px]" aria-live="polite">

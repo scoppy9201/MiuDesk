@@ -3,7 +3,7 @@
 
 use super::geom::{V2, cone_normal, round_cone, smin, smoothstep};
 use super::shapes::{Layer, Part, Prim};
-use crate::{Appearance, Pattern, Rgb};
+use crate::{Appearance, Pattern, Rgb, Species};
 
 /// Ô vuông dùng để lọc trước các khối ở gần, pixel.
 const TILE: usize = 8;
@@ -17,6 +17,8 @@ pub struct Surface<'a> {
     pub scale: f32,
     /// Mặt quay về người xem bao nhiêu, -1..1 (để hiện lòng tai).
     pub facing: f32,
+    /// Mức nằm ngửa, 0..1: bụng quay lên trên màn hình.
+    pub belly_up: f32,
 }
 
 /// Ảnh đích ở dạng RGBA đã nhân trước alpha.
@@ -165,6 +167,8 @@ fn base_color(pr: &Prim, t: f32, p: V2, s: &Surface) -> [f32; 3] {
             }
             let r = pr.ra + (pr.rb - pr.ra) * t;
             let v = (p - a.lerp(b, t)).dot(up) / r.max(1.0);
+            // Nằm ngửa thì bụng ở phía trên màn hình.
+            let v = v * (1.0 - 2.0 * smoothstep(0.35, 0.75, s.belly_up));
             body_color(u, v, s, fur, cream, stripe_c)
         }
         Part::Head => {
@@ -181,12 +185,13 @@ fn base_color(pr: &Prim, t: f32, p: V2, s: &Surface) -> [f32; 3] {
         }
         Part::Cheek => fur,
         Part::Snout => match look.pattern {
-            Pattern::Points => rgb(look.ear_color),
+            Pattern::Points if look.species == Species::Cat => rgb(look.ear_color),
             _ => cream,
         },
         Part::Ear => {
             let ear = rgb(look.ear_color);
-            if s.facing <= 0.05 {
+            // Tai cụp của cún rủ xuống, không thấy lòng tai.
+            if s.facing <= 0.05 || look.species == Species::Puppy {
                 return ear;
             }
             let (d, _) = round_cone(
@@ -217,6 +222,9 @@ fn base_color(pr: &Prim, t: f32, p: V2, s: &Surface) -> [f32; 3] {
         Part::Tail { k0, k1 } => {
             let k = k0 + (k1 - k0) * t;
             let tail = rgb(look.tail_color);
+            if look.species == Species::Fox {
+                return mix(tail, cream, smoothstep(0.7, 0.78, k));
+            }
             match look.pattern {
                 Pattern::Tabby => {
                     let ring = stripe(k * 5.5, 0.16).max(smoothstep(0.86, 0.9, k));
@@ -312,8 +320,8 @@ pub fn draw_layer(canvas: &mut Canvas, layer: &Layer, surf: &Surface) {
     let Some((x0, y0, x1, y1)) = bounds(layer, canvas.width, canvas.height) else {
         return;
     };
-    let outline_w = (1.15 * surf.scale.sqrt()).max(1.0);
-    let outline = rgb(surf.look.palette.outline);
+    let outline_w = (1.5 * surf.scale.sqrt()).max(1.2);
+    let ink = rgb(surf.look.palette.outline);
     let reach = (TILE as f32) * std::f32::consts::FRAC_1_SQRT_2 + layer.blend + 1.5;
     let mut active = Vec::with_capacity(layer.prims.len());
     let mut ty = y0;
@@ -340,6 +348,8 @@ pub fn draw_layer(canvas: &mut Canvas, layer: &Layer, surf: &Surface) {
                         let base = base_color(pr, sm.best_t, p, surf);
                         let inside = (-sm.d / layer.thickness).clamp(0.0, 1.0);
                         let mut col = shade(base, sm.normal, inside, layer.light);
+                        // Viền là màu lông sẫm đi, pha chút màu viền chung: mềm như tranh chibi.
+                        let outline = mix([base[0] * 0.5, base[1] * 0.5, base[2] * 0.5], ink, 0.35);
                         // Đường gấp: mép chân gần vẽ mờ lên thân.
                         for &g in &sm.groups[1..] {
                             if g.is_finite() && sm.groups[0] < -1.0 {
@@ -348,7 +358,7 @@ pub fn draw_layer(canvas: &mut Canvas, layer: &Layer, surf: &Surface) {
                                 // Chỉ hiện gần mép thân (chỗ chân nhô ra), không vẽ cả vòng đùi lên lưng.
                                 let depth = -sm.groups[0];
                                 let near_edge = 1.0 - smoothstep(2.0, layer.thickness * 0.5, depth);
-                                let a = 0.35 * line * smoothstep(1.0, 2.5, depth) * near_edge;
+                                let a = 0.22 * line * smoothstep(1.0, 2.5, depth) * near_edge;
                                 col = mix(col, outline, a);
                             }
                         }

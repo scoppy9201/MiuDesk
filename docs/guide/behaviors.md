@@ -13,8 +13,21 @@ order: 7
 | Ngáp, liếm chân | Thỉnh thoảng khi đang nghỉ, mỗi 4–9 giây |
 | Phục rình, vồ | Con trỏ lắc lư sát mèo khoảng 0,7 giây |
 | Ngủ | Không có gì xảy ra trong 25 giây |
-| Thức dậy | Con trỏ di chuyển đủ xa khi mèo đang ngủ |
-| Giật mình | Bấm chuột trái trúng mèo |
+| Thức dậy | Con trỏ di chuyển đủ xa, hoặc lảng vảng sát bên mèo chừng 1 giây |
+
+## Chơi với mèo
+
+| Bạn làm | Mèo làm |
+|---|---|
+| Bấm chuột trái vào mèo | Nhắm mắt, ngửa đầu dụi vào tay, gừ gừ rồi ngồi xuống. Bấm tiếp thì vuốt ve lâu hơn. |
+| Bấm chuột phải vào mèo | Quay sang, giơ chân vả con trỏ |
+| Bấm chuột giữa vào mèo | Giật mình dựng lông |
+| Lăn chuột trên mèo | Nằm ngửa giơ bốn chân đạp đạp, dừng lăn chừng 2 giây thì đứng dậy |
+| Giữ chuột trái trên mèo rồi kéo | Bị xách gáy, chân và đuôi buông thõng, đu đưa theo tay. Thả ra thì mèo rơi xuống chỗ đó. |
+| Đang xách mà lắc mạnh qua lại | Thả ra thì mèo chóng mặt: mắt xoáy ốc, đầu lắc vòng tròn |
+| Bấm bất kỳ nút nào khi mèo đang ngủ | Giật mình thức dậy |
+
+Chỉ khi con trỏ nằm đúng trên hình mèo thì cú bấm mới tới mèo. Bấm ở chỗ khác vẫn đi xuyên qua như bình thường.
 
 ## Âm thanh
 
@@ -24,6 +37,8 @@ order: 7
 | Giật mình | mew! |
 | Vồ | mrrp |
 | Ngáp | tiếng ngáp |
-| Ngủ | gừ gừ lặp đều |
+| Ngủ, được vuốt ve | gừ gừ lặp đều |
+| Vả, nằm ngửa | mrrp |
+| Bị nhấc lên, chóng mặt | mew! |
 
 Mọi tiếng đều được tổng hợp bằng code từ nguồn răng cưa qua các bộ cộng hưởng formant, không dùng tệp âm thanh.

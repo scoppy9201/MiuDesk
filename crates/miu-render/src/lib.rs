@@ -5,9 +5,10 @@
 
 mod appearance;
 mod palette;
+mod roster;
 mod sdf;
 
-pub use appearance::{Accessory, Appearance, Patch, Pattern};
+pub use appearance::{Accessory, Appearance, Patch, Pattern, Species};
 pub use palette::{Palette, Rgb};
 pub use tiny_skia::Pixmap;
 
@@ -68,6 +69,27 @@ impl CatRenderer {
     /// Vị trí điểm chạm đất trong ảnh đầu ra, pixel.
     pub fn origin_px(&self) -> (f32, f32) {
         (ORIGIN.0 * self.scale, ORIGIN.1 * self.scale)
+    }
+
+    /// Trong khung vừa vẽ, quanh điểm (x, y) bán kính `radius` pixel có điểm ảnh nào đủ đậm
+    /// không. Dùng để biết con trỏ có đang nằm đúng trên hình mèo.
+    pub fn is_opaque_near(&self, x: f32, y: f32, radius: f32) -> bool {
+        let (w, h) = (self.pixmap.width() as i32, self.pixmap.height() as i32);
+        let (cx, cy) = (x.floor() as i32, y.floor() as i32);
+        let r = radius.max(0.0).ceil() as i32;
+        let px = self.pixmap.pixels();
+        for dy in -r..=r {
+            for dx in -r..=r {
+                let (qx, qy) = (cx + dx, cy + dy);
+                if qx < 0 || qy < 0 || qx >= w || qy >= h || dx * dx + dy * dy > r * r {
+                    continue;
+                }
+                if px[(qy * w + qx) as usize].alpha() > 60 {
+                    return true;
+                }
+            }
+        }
+        false
     }
 
     /// Vẽ một tư thế tĩnh (không có lò xo), dùng cho ảnh minh hoạ và xem trước.
@@ -278,7 +300,7 @@ mod tests {
 
     /// Chạy mèo qua nhiều trạng thái thật rồi trả về các cặp (bộ xương, tư thế).
     fn rig_frames() -> Vec<(Skeleton, Pose)> {
-        use miu_core::{Input, Pet, PetConfig, Vec2};
+        use miu_core::{Button, Input, Pet, PetConfig, Vec2};
         let mut pet = Pet::new(PetConfig::default(), Vec2::ZERO);
         let mut out = Vec::new();
         let dt = 1.0 / 60.0;
@@ -291,13 +313,26 @@ mod tests {
                 600..=1799 => pet.position() + Vec2::new(30.0, -30.0),
                 _ => pet.position() + Vec2::new(60.0 * (t * 3.0).sin(), -20.0),
             };
-            pet.update(
-                dt,
-                Input {
-                    cursor,
-                    clicked: i == 1900,
+            let input = match i {
+                1900 => Input::tap(cursor, Button::Middle),
+                2000..=2060 => Input {
+                    scroll: 1.0,
+                    ..Input::at(pet.position() + Vec2::new(0.0, -45.0))
                 },
-            );
+                2100 => Input::tap(pet.position() + Vec2::new(0.0, -45.0), Button::Left),
+                2200 => Input::tap(pet.position() + Vec2::new(0.0, -45.0), Button::Right),
+                2300 => Input {
+                    press: Some(Button::Left),
+                    held: true,
+                    ..Input::at(pet.position() + Vec2::new(0.0, -45.0))
+                },
+                2301..=2380 => Input {
+                    held: true,
+                    ..Input::at(Vec2::new(((i % 10) as f32 - 5.0) * 30.0, -60.0))
+                },
+                _ => Input::at(cursor),
+            };
+            pet.update(dt, input);
             if i % 40 == 0 {
                 out.push((*pet.rig().skeleton(), *pet.pose()));
             }
@@ -385,5 +420,24 @@ mod tests {
         let hidden = count_eye(r.render_rig(&skel, &away, 0.0, 0.0));
         assert!(seen > 20, "không thấy mắt: {seen}");
         assert_eq!(hidden, 0);
+    }
+
+    #[test]
+    fn opaque_test_finds_the_body_and_ignores_empty_space() {
+        let mut r = CatRenderer::new(1.0, Palette::default());
+        r.render(&Pose::default());
+        let (ox, oy) = r.origin_px();
+        // Giữa thân mèo (trên điểm đứng khoảng 30 đơn vị) có màu, góc khung thì trống.
+        assert!(r.is_opaque_near(ox, oy - 30.0 * PIXELS_PER_UNIT, 0.0));
+        assert!(!r.is_opaque_near(3.0, 3.0, 2.0));
+        // Ngoài khung thì không lỗi, chỉ trả về false.
+        assert!(!r.is_opaque_near(-50.0, 9999.0, 3.0));
+        // Sát mép thân: bán kính lớn hơn thì bắt được.
+        let mut x = ox;
+        while r.is_opaque_near(x, oy - 30.0 * PIXELS_PER_UNIT, 0.0) {
+            x += 1.0;
+        }
+        assert!(!r.is_opaque_near(x + 2.0, oy - 30.0 * PIXELS_PER_UNIT, 0.0));
+        assert!(r.is_opaque_near(x + 2.0, oy - 30.0 * PIXELS_PER_UNIT, 3.0));
     }
 }

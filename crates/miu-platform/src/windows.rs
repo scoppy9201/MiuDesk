@@ -1,6 +1,11 @@
-//! Cửa sổ layered của Win32: mỗi điểm ảnh có alpha riêng, chuột bấm xuyên qua,
-//! không lấy focus và không hiện trên thanh tác vụ.
+//! Cửa sổ layered của Win32: mỗi điểm ảnh có alpha riêng, không lấy focus và không
+//! hiện trên thanh tác vụ.
+//!
+//! Bình thường chuột bấm xuyên qua cửa sổ. Khi con trỏ nằm đúng trên hình mèo, ứng dụng
+//! tắt chế độ bấm xuyên để cú bấm, lăn chuột tới mèo qua thông điệp của chính cửa sổ này.
+//! Không có móc chuột toàn hệ thống: ngoài hình mèo, MiuDesk không thấy cú bấm nào.
 
+use std::cell::Cell;
 use std::ffi::c_void;
 use std::ptr;
 
@@ -8,24 +13,68 @@ use windows::Win32::Foundation::{COLORREF, HWND, LPARAM, LRESULT, POINT, SIZE, W
 use windows::Win32::Graphics::Dwm::DwmFlush;
 use windows::Win32::Graphics::Gdi::{
     AC_SRC_ALPHA, AC_SRC_OVER, BI_RGB, BITMAPINFO, BITMAPINFOHEADER, BLENDFUNCTION,
-    CreateCompatibleDC, CreateDIBSection, DIB_RGB_COLORS, DeleteDC, DeleteObject, GetDC, HBITMAP,
-    HDC, HGDIOBJ, ReleaseDC, SelectObject,
+    CreateCompatibleDC, CreateDIBSection, DIB_RGB_COLORS, DeleteDC, DeleteObject, GetDC,
+    GetMonitorInfoW, HBITMAP, HDC, HGDIOBJ, MONITOR_DEFAULTTONEAREST, MONITORINFO,
+    MonitorFromPoint, ReleaseDC, SelectObject,
 };
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows::Win32::UI::HiDpi::{
     DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2, GetDpiForWindow, SetProcessDpiAwarenessContext,
 };
-use windows::Win32::UI::Input::KeyboardAndMouse::{GetAsyncKeyState, VK_LBUTTON};
+use windows::Win32::UI::Input::KeyboardAndMouse::{ReleaseCapture, SetCapture};
 use windows::Win32::UI::WindowsAndMessaging::{
-    CreateWindowExW, DefWindowProcW, DestroyWindow, DispatchMessageW, GetCursorPos, HWND_TOPMOST,
-    MSG, PM_REMOVE, PeekMessageW, PostQuitMessage, RegisterClassW, SW_HIDE, SW_SHOWNOACTIVATE,
-    SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SetWindowPos, ShowWindow, TranslateMessage, ULW_ALPHA,
-    UpdateLayeredWindow, WM_DESTROY, WM_QUIT, WNDCLASSW, WS_EX_LAYERED, WS_EX_NOACTIVATE,
+    CreateWindowExW, DefWindowProcW, DestroyWindow, DispatchMessageW, GWL_EXSTYLE, GetCursorPos,
+    GetWindowLongPtrW, HWND_TOPMOST, IDC_HAND, LoadCursorW, MA_NOACTIVATE, MSG, PM_REMOVE,
+    PeekMessageW, PostQuitMessage, RegisterClassW, SW_HIDE, SW_SHOWNOACTIVATE, SWP_NOACTIVATE,
+    SWP_NOMOVE, SWP_NOSIZE, SetCursor, SetWindowLongPtrW, SetWindowPos, ShowWindow,
+    TranslateMessage, ULW_ALPHA, UpdateLayeredWindow, WM_CAPTURECHANGED, WM_DESTROY,
+    WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MBUTTONDOWN, WM_MOUSEACTIVATE, WM_MOUSEWHEEL, WM_QUIT,
+    WM_RBUTTONDOWN, WM_RBUTTONUP, WM_SETCURSOR, WNDCLASSW, WS_EX_LAYERED, WS_EX_NOACTIVATE,
     WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_EX_TRANSPARENT, WS_POPUP,
 };
 use windows::core::w;
 
 pub type Error = windows::core::Error;
+
+/// Nút chuột bấm trên mèo.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum MouseButton {
+    Left,
+    Right,
+    Middle,
+}
+
+/// Chuột trên mèo kể từ lần đọc trước.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct MouseInput {
+    /// Nút bấm xuống đầu tiên (nếu có).
+    pub press: Option<MouseButton>,
+    /// Nút trái đang giữ (cửa sổ đang bắt chuột).
+    pub held: bool,
+    /// Số nấc lăn chuột, dương là lăn lên.
+    pub scroll: f32,
+}
+
+thread_local! {
+    // Thủ tục cửa sổ chạy trên cùng luồng với vòng lặp, nên chỉ cần biến theo luồng.
+    static MOUSE: Cell<MouseInput> = const { Cell::new(MouseInput { press: None, held: false, scroll: 0.0 }) };
+}
+
+fn record(f: impl FnOnce(&mut MouseInput)) {
+    MOUSE.with(|m| {
+        let mut v = m.get();
+        f(&mut v);
+        m.set(v);
+    });
+}
+
+fn press(button: MouseButton) {
+    record(|m| {
+        if m.press.is_none() {
+            m.press = Some(button);
+        }
+    });
+}
 
 struct Surface {
     dc: HDC,
@@ -92,17 +141,59 @@ pub struct Overlay {
     screen: HDC,
     surface: Surface,
     visible: bool,
+    click_through: bool,
 }
 
 // AN TOÀN: Windows gọi hàm này với đúng chữ ký WNDPROC.
 unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRESULT {
-    // AN TOÀN: chỉ chuyển tiếp tham số hệ thống đưa vào.
+    // AN TOÀN: chỉ dùng hwnd và tham số hệ thống đưa vào, trên luồng sở hữu cửa sổ.
     unsafe {
-        if msg == WM_DESTROY {
-            PostQuitMessage(0);
-            return LRESULT(0);
+        match msg {
+            WM_DESTROY => {
+                PostQuitMessage(0);
+                LRESULT(0)
+            }
+            // Bấm vào mèo không kéo focus khỏi ứng dụng đang dùng.
+            WM_MOUSEACTIVATE => LRESULT(MA_NOACTIVATE as isize),
+            WM_SETCURSOR => {
+                if let Ok(hand) = LoadCursorW(None, IDC_HAND) {
+                    SetCursor(Some(hand));
+                }
+                LRESULT(1)
+            }
+            WM_LBUTTONDOWN => {
+                press(MouseButton::Left);
+                record(|m| m.held = true);
+                // Bắt chuột để nhận được lúc nhả dù con trỏ đã ra khỏi hình mèo.
+                SetCapture(hwnd);
+                LRESULT(0)
+            }
+            WM_LBUTTONUP => {
+                record(|m| m.held = false);
+                let _ = ReleaseCapture();
+                LRESULT(0)
+            }
+            WM_CAPTURECHANGED => {
+                record(|m| m.held = false);
+                LRESULT(0)
+            }
+            WM_RBUTTONDOWN => {
+                press(MouseButton::Right);
+                LRESULT(0)
+            }
+            // Nuốt luôn cú nhả chuột phải để không bật menu ngữ cảnh mặc định.
+            WM_RBUTTONUP => LRESULT(0),
+            WM_MBUTTONDOWN => {
+                press(MouseButton::Middle);
+                LRESULT(0)
+            }
+            WM_MOUSEWHEEL => {
+                let delta = ((wp.0 >> 16) & 0xffff) as u16 as i16;
+                record(|m| m.scroll += f32::from(delta) / 120.0);
+                LRESULT(0)
+            }
+            _ => DefWindowProcW(hwnd, msg, wp, lp),
         }
-        DefWindowProcW(hwnd, msg, wp, lp)
     }
 }
 
@@ -146,6 +237,7 @@ impl Overlay {
                 screen,
                 surface,
                 visible: true,
+                click_through: true,
             })
         }
     }
@@ -189,10 +281,56 @@ impl Overlay {
         (pt.x as f32, pt.y as f32)
     }
 
-    /// Nút chuột trái đang được giữ (ở bất kỳ ứng dụng nào).
-    pub fn left_down(&self) -> bool {
-        // AN TOÀN: GetAsyncKeyState không nhận con trỏ nào.
-        unsafe { (GetAsyncKeyState(VK_LBUTTON.0 as i32) as u16 & 0x8000) != 0 }
+    /// Lấy cú bấm và lăn chuột trên mèo từ lần gọi trước. `held` giữ nguyên tới khi nhả.
+    pub fn take_mouse(&self) -> MouseInput {
+        MOUSE.with(|m| {
+            let v = m.get();
+            m.set(MouseInput {
+                press: None,
+                scroll: 0.0,
+                ..v
+            });
+            v
+        })
+    }
+
+    /// Bật hay tắt chế độ bấm xuyên qua cửa sổ. Tắt khi con trỏ nằm trên hình mèo.
+    pub fn set_click_through(&mut self, on: bool) {
+        if on == self.click_through {
+            return;
+        }
+        self.click_through = on;
+        // AN TOÀN: hwnd còn hợp lệ; chỉ đổi một bit kiểu mở rộng của chính cửa sổ này.
+        unsafe {
+            let style = GetWindowLongPtrW(self.hwnd, GWL_EXSTYLE);
+            let bit = WS_EX_TRANSPARENT.0 as isize;
+            let next = if on { style | bit } else { style & !bit };
+            SetWindowLongPtrW(self.hwnd, GWL_EXSTYLE, next);
+        }
+    }
+
+    /// Vùng làm việc (trừ thanh tác vụ) của màn hình gần điểm (x, y) nhất:
+    /// trái, trên, phải, dưới, pixel vật lý.
+    pub fn work_area(&self, x: f32, y: f32) -> (f32, f32, f32, f32) {
+        let pt = POINT {
+            x: x as i32,
+            y: y as i32,
+        };
+        let mut info = MONITORINFO {
+            cbSize: size_of::<MONITORINFO>() as u32,
+            ..Default::default()
+        };
+        // AN TOÀN: info là biến cục bộ có cbSize đúng; HMONITOR do hệ thống trả về.
+        let ok = unsafe {
+            let monitor = MonitorFromPoint(pt, MONITOR_DEFAULTTONEAREST);
+            GetMonitorInfoW(monitor, &mut info).as_bool()
+        };
+        let r = info.rcWork;
+        if ok && r.right > r.left && r.bottom > r.top {
+            (r.left as f32, r.top as f32, r.right as f32, r.bottom as f32)
+        } else {
+            (f32::MIN, f32::MIN, f32::MAX, f32::MAX)
+        }
     }
 
     pub fn set_visible(&mut self, visible: bool) {

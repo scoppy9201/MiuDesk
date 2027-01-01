@@ -5,7 +5,9 @@ interface MiuExports {
     memory: WebAssembly.Memory
     miu_init(scale: number, x: number, y: number): void
     miu_set_palette(index: number): void
-    miu_update(dt: number, x: number, y: number, clicked: number): void
+    miu_update(dt: number, x: number, y: number, press: number, held: number, scroll: number): void
+    miu_hits(x: number, y: number): number
+    miu_held(): number
     miu_render_rgba(): number
     miu_width(): number
     miu_height(): number
@@ -75,6 +77,9 @@ export async function toggleSound() {
 function handleEvents(bits: number) {
     if (!audio || !soundOn.value) return
     // 1 thức dậy → meo, 2 giật mình → mew, 4 vồ → mrrp, 8 ngáp.
+    // Vả (64) và lăn ngửa (128) cũng kêu mrrp; bị nhấc lên (256) và chóng mặt (1024) kêu mew.
+    if (bits & (64 | 128)) bits |= 4
+    if (bits & (256 | 1024)) bits |= 2
     const kind = [1, 2, 4, 8].findIndex((b) => bits & b)
     if (kind >= 0) {
         const src = audio.createBufferSource()
@@ -120,14 +125,44 @@ export async function startPet(canvas: HTMLCanvasElement): Promise<() => void> {
     setName(petName.value)
 
     const ctx = canvas.getContext('2d')!
-    let clicked = false
-    const onMove = (e: PointerEvent) => (cursor = { x: e.clientX * dpr, y: e.clientY * dpr })
+    // Nút vừa bấm (1 trái, 2 phải, 3 giữa), nút trái đang giữ, số nấc lăn chuột.
+    let press = 0
+    let held = false
+    let scroll = 0
+    const onCat = () => w.miu_hits(cursor.x, cursor.y) === 1
+    const onMove = (e: PointerEvent) => {
+        cursor = { x: e.clientX * dpr, y: e.clientY * dpr }
+        const grabbing = w.miu_held() === 1
+        document.documentElement.style.cursor = grabbing ? 'grabbing' : onCat() ? 'grab' : ''
+    }
     const onDown = (e: PointerEvent) => {
         onMove(e)
-        clicked = true
+        const button = [1, 3, 2][e.button] ?? 0
+        if (e.button === 0) held = true
+        if (!onCat()) return
+        press = button
+        // Bấm trúng mèo: không bôi đen chữ khi kéo, không mở menu chuột phải.
+        e.preventDefault()
+        document.documentElement.style.userSelect = 'none'
+    }
+    const onUp = (e: PointerEvent) => {
+        if (e.button === 0) held = false
+        document.documentElement.style.userSelect = ''
+    }
+    const onMenu = (e: MouseEvent) => {
+        if (onCat()) e.preventDefault()
+    }
+    const onWheel = (e: WheelEvent) => {
+        if (!onCat()) return
+        e.preventDefault()
+        scroll += -Math.sign(e.deltaY)
     }
     window.addEventListener('pointermove', onMove, { passive: true })
-    window.addEventListener('pointerdown', onDown, { passive: true })
+    window.addEventListener('pointerdown', onDown)
+    window.addEventListener('pointerup', onUp, { passive: true })
+    window.addEventListener('pointercancel', onUp, { passive: true })
+    window.addEventListener('contextmenu', onMenu)
+    window.addEventListener('wheel', onWheel, { passive: false })
 
     let last = performance.now()
     let frame = 0
@@ -136,8 +171,9 @@ export async function startPet(canvas: HTMLCanvasElement): Promise<() => void> {
         const dt = Math.min((now - last) / 1000, 0.1)
         last = now
         if (!petVisible.value) return
-        w.miu_update(reduceMotion ? dt * 0.5 : dt, cursor.x, cursor.y, clicked ? 1 : 0)
-        clicked = false
+        w.miu_update(reduceMotion ? dt * 0.5 : dt, cursor.x, cursor.y, press, held ? 1 : 0, scroll)
+        press = 0
+        scroll = 0
 
         const width = w.miu_width()
         const height = w.miu_height()
@@ -161,6 +197,11 @@ export async function startPet(canvas: HTMLCanvasElement): Promise<() => void> {
         cancelAnimationFrame(frame)
         window.removeEventListener('pointermove', onMove)
         window.removeEventListener('pointerdown', onDown)
+        window.removeEventListener('pointerup', onUp)
+        window.removeEventListener('pointercancel', onUp)
+        window.removeEventListener('contextmenu', onMenu)
+        window.removeEventListener('wheel', onWheel)
+        document.documentElement.style.cursor = ''
     }
 }
 

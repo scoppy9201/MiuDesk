@@ -5,7 +5,33 @@ order: 6
 
 # Tên và ngoại hình
 
-Mỗi cái tên sinh ra một chú mèo riêng. Cùng tên thì luôn ra cùng một con, không phân biệt hoa thường và khoảng trắng hai đầu: `Miu`, ` miu ` và `MIU` là một.
+## Nhân vật dựng sẵn
+
+Gõ đúng một trong các tên dưới đây để chọn nhân vật dựng sẵn. Không phân biệt hoa thường.
+
+| Tên | Loài | Ngoại hình |
+|---|---|---|
+| Miu | Mèo | mướp cam, mắt xanh lá |
+| Mun | Mèo | đen tuyền, mắt vàng, chuông đỏ |
+| Tiêu | Mèo | tuxedo đen yếm trắng, nơ đỏ |
+| Bông | Mèo | tam thể, cài hoa hồng |
+| Sữa | Mèo | Xiêm, mắt xanh dương, khăn xanh |
+| Khói | Mèo | mướp xám khói, mũm mĩm, chuông tím |
+| Cam Cam | Cáo | cam đỏ, chân nâu, đuôi xù chóp trắng |
+| Tuyết | Cáo | trắng tuyết, mắt xanh dương |
+| Bánh Bao | Thỏ | trắng, tai dài, nơ hồng |
+| Hạt Dẻ | Thỏ | nâu, bụng và chân trắng |
+| Gấu Mật | Gấu | nâu, mõm vàng nhạt, tai tròn |
+| Trúc | Gấu trúc | trắng đen, quầng mắt, cài hoa |
+| Lu Lu | Cún | kem, tai cụp nâu, chuông xanh |
+| Sô Cô La | Cún | nâu yếm trắng, khăn vàng |
+| Hổ Con | Hổ | cam vằn đen, tai tròn |
+
+Các loài dùng chung một bộ xương và mọi hành vi của mèo. Chỗ khác nhau là tai (nhọn, dài, tròn, cụp), mõm, đuôi (dài, xù, cục bông) và quầng mắt của gấu trúc. Danh sách nằm ở `crates/miu-render/src/roster.rs`.
+
+## Tên tự do
+
+Mọi tên khác sinh ra một chú mèo riêng. Mỗi cái tên sinh ra một chú mèo riêng. Cùng tên thì luôn ra cùng một con, không phân biệt hoa thường và khoảng trắng hai đầu: `Miu`, ` miu ` và `MIU` là một.
 
 ## Những gì tên quyết định
 

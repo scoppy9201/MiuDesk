@@ -19,6 +19,8 @@ use crate::spring::{Spring, Spring3, SpringParams};
 /// Số pixel cho một đơn vị bộ xương khi mèo ở cỡ mặc định (tỉ lệ 1).
 pub const PIXELS_PER_UNIT: f32 = 1.35;
 pub const TAIL_SEGMENTS: usize = 10;
+/// Độ cao cả thân được nhấc lên khi bị xách, đơn vị bộ xương.
+pub const DANGLE_LIFT: f32 = 12.0;
 const TAIL_SEGMENT_LEN: f32 = 4.6;
 
 /// Chiều dài hai đoạn chân: từ gốc tới gối, từ gối tới bàn chân.
@@ -357,6 +359,68 @@ fn startled() -> Skeleton {
     s
 }
 
+/// Nằm nghiêng lăn ngửa, bốn chân giơ lên trời đạp đạp.
+fn rolled(time: f32) -> Skeleton {
+    let mut s = sleeping();
+    s.hips = v(-15.0, 0.0, 9.0);
+    s.spine = v(-1.0, 0.0, 10.0);
+    s.chest = v(12.0, 0.0, 10.0);
+    s.neck = v(19.0, -1.0, 11.0);
+    s.head = v(26.0, -2.0, 12.0);
+    s.snout = v(35.0, -4.0, 14.0);
+    s.ear_left = v(27.0, 9.0, 18.0);
+    s.ear_right = v(22.0, -9.0, 22.0);
+    for (i, leg) in s.legs.iter_mut().enumerate() {
+        let side = if i % 2 == 0 { 1.0 } else { -1.0 };
+        // Mỗi chân đạp lệch nhịp nhau.
+        let kick = (time * 7.0 + i as f32 * 1.7).sin() * 3.0;
+        if i < 2 {
+            leg.root = v(12.0, 5.0 * side, 11.0);
+            leg.paw = v(19.0 + kick * 0.5, 6.0 * side, 25.0 + kick);
+        } else {
+            leg.root = v(-14.0, 7.0 * side, 11.0);
+            leg.paw = v(-9.0 + kick * 0.5, 8.0 * side, 22.0 + kick);
+        }
+    }
+    // Đuôi duỗi trên mặt đất, chóp phẩy nhẹ.
+    let base = v(-26.0, 0.0, 6.0);
+    for (i, p) in s.tail.iter_mut().enumerate() {
+        let t = i as f32 / TAIL_SEGMENTS as f32;
+        let flick = (time * 3.0 - t * 3.0).sin() * 4.0 * t;
+        *p = base
+            + v(
+                -TAIL_SEGMENT_LEN * i as f32 * 0.95,
+                -t * 6.0 + flick,
+                -t * 4.0,
+            );
+    }
+    s
+}
+
+/// Bị xách gáy: cả thân nhấc lên, chân buông thẳng, đuôi thõng xuống.
+fn dangling() -> Skeleton {
+    let mut s = standing();
+    let lift = DANGLE_LIFT;
+    s = s.map(|q| q + v(0.0, 0.0, lift));
+    s.hips.z -= 3.0;
+    for leg in &mut s.legs {
+        let hang = leg.root + v(1.5, 0.0, -25.0);
+        leg.paw = hang;
+    }
+    let base = s.hips + v(-8.0, 0.0, -2.0);
+    for (i, p) in s.tail.iter_mut().enumerate() {
+        let t = i as f32 / TAIL_SEGMENTS as f32;
+        *p = base
+            + v(
+                -4.0 * t,
+                0.0,
+                -TAIL_SEGMENT_LEN * i as f32 * 0.9 + t * t * 6.0,
+            );
+    }
+    s.snout.z += 2.0;
+    s
+}
+
 /// Đi và chạy: dáng bước thay đổi từ đi (chân lần lượt) sang phi (hai chân trước
 /// rồi hai chân sau).
 fn apply_gait(s: &mut Skeleton, p: &Pose) {
@@ -428,6 +492,37 @@ fn apply_gestures(s: &mut Skeleton, p: &Pose) {
         s.ear_left += v(-2.0, 1.0, -1.5) * p.yawn;
         s.ear_right += v(-2.0, -1.0, -1.5) * p.yawn;
     }
+    // Được vuốt ve: ngửa đầu, dụi qua lại.
+    if p.pet > 0.0 {
+        let rub = (p.time * 4.0).sin() * 2.0 * p.pet;
+        let up = v(-1.5, rub, 3.0) * p.pet;
+        for j in [&mut s.head, &mut s.snout, &mut s.ear_left, &mut s.ear_right] {
+            *j += up + v(0.0, rub * 0.5, 0.0);
+        }
+        s.snout.z += 2.5 * p.pet;
+    }
+    // Vả: nhấc chân trước phía gần lên cao rồi quật về trước.
+    if p.swat > 0.0 {
+        let t = p.swat;
+        let raise = (t / 0.4).min(1.0);
+        let strike = ((t - 0.4) / 0.3).clamp(0.0, 1.0);
+        let back = ((t - 0.75) / 0.25).clamp(0.0, 1.0);
+        let weight = raise * (1.0 - back);
+        let target = s.chest + v(8.0 + 14.0 * strike, -3.0, 20.0 - 14.0 * strike);
+        let leg = &mut s.legs[FRONT_RIGHT];
+        leg.paw = leg.paw.lerp(target, weight);
+        s.ear_left += v(-2.0, 0.0, -2.0) * weight;
+        s.ear_right += v(-2.0, 0.0, -2.0) * weight;
+    }
+    // Chóng mặt: đầu lắc vòng tròn.
+    if p.dizzy > 0.0 {
+        let a = p.time * 6.0;
+        let wobble = v(0.0, a.sin() * 3.5, a.cos() * 2.0) * p.dizzy;
+        for j in [&mut s.head, &mut s.snout, &mut s.ear_left, &mut s.ear_right] {
+            *j += wobble;
+        }
+        s.chest += wobble * 0.3;
+    }
     // Nhảy vồ: cả thân bay lên, chân trước vươn ra, chân sau duỗi về sau.
     if p.hop > 0.0 {
         let lift = p.hop * 26.0;
@@ -458,6 +553,12 @@ pub fn target_skeleton(p: &Pose) -> Skeleton {
     if p.startle > 0.0 {
         s = blend(&s, &startled(), p.startle);
     }
+    if p.roll > 0.0 {
+        s = blend(&s, &rolled(p.time), p.roll);
+    }
+    if p.dangle > 0.0 {
+        s = blend(&s, &dangling(), p.dangle);
+    }
 
     apply_gestures(&mut s, p);
 
@@ -485,7 +586,10 @@ pub fn target_skeleton(p: &Pose) -> Skeleton {
     s.head += v(0.0, look_side * 0.4, look_up * 0.4);
 
     // Vẫy đuôi: sóng chạy dọc thân đuôi, biên độ lớn dần về phía chóp.
-    let wag = (1.0 + 1.8 * p.gait + 2.5 * p.crouch) * (1.0 - 0.85 * p.sleep) * (1.0 - p.startle);
+    let wag = (1.0 + 1.8 * p.gait + 2.5 * p.crouch + 1.5 * p.pet)
+        * (1.0 - 0.85 * p.sleep)
+        * (1.0 - p.startle)
+        * (1.0 - 0.7 * p.dangle);
     for (i, t) in s.tail.iter_mut().enumerate().skip(1) {
         let k = i as f32 / TAIL_SEGMENTS as f32;
         t.y += (p.tail_phase - k * 3.4).sin() * wag * 6.0 * k * k;
@@ -524,6 +628,11 @@ mod feel {
 fn squash_kick(from: State, to: State) -> f32 {
     match (from, to) {
         (_, State::Startled) => 2.6,
+        (_, State::Dragged) => 1.6,
+        (State::Dragged, _) => -2.8,
+        (_, State::Rolling) => -1.6,
+        (_, State::Swat) => 0.9,
+        (_, State::Petted) => -0.8,
         (_, State::Pounce) => 2.0,
         (State::Pounce, _) => -2.4,
         (State::Run, State::Idle | State::Sit) => -2.6,
@@ -608,6 +717,55 @@ impl Rig {
 
     /// Tiến `dt` giây. `moved` là quãng mèo vừa đi trên mặt đất (toạ độ thế giới, đơn vị
     /// thiết kế); các khớp bị kéo lại phía sau rồi đuổi theo, tạo quán tính.
+    /// Giữ độ dài xương: bị kéo giật quá mạnh (xách rồi lắc) thì lò xo trễ nhiều,
+    /// nhưng thân, cổ, đầu, tai không bị kéo dài hay ép ngắn quá 20%, bàn chân không
+    /// xa gốc chân hơn chiều dài chân.
+    fn keep_bone_lengths(&mut self, t: &Skeleton) {
+        let s = &mut self.skeleton;
+        let limit = |child: Vec3, parent: Vec3, rest: f32| -> Vec3 {
+            let d = child - parent;
+            let len = d.length();
+            let clamped = len.clamp(rest * 0.8, rest * 1.2);
+            if (clamped - len).abs() < 1e-4 {
+                child
+            } else {
+                parent + d.normalize_or(Vec3::new(1.0, 0.0, 0.0)) * clamped
+            }
+        };
+        let rest = |a: Vec3, b: Vec3| (a - b).length();
+        s.spine = limit(s.spine, s.hips, rest(t.spine, t.hips));
+        s.chest = limit(s.chest, s.spine, rest(t.chest, t.spine));
+        s.neck = limit(s.neck, s.chest, rest(t.neck, t.chest));
+        s.head = limit(s.head, s.neck, rest(t.head, t.neck));
+        s.snout = limit(s.snout, s.head, rest(t.snout, t.head));
+        s.ear_left = limit(s.ear_left, s.head, rest(t.ear_left, t.head));
+        s.ear_right = limit(s.ear_right, s.head, rest(t.ear_right, t.head));
+        for i in 0..4 {
+            let anchor = if i < 2 {
+                (s.chest, t.chest)
+            } else {
+                (s.hips, t.hips)
+            };
+            s.legs[i].root = limit(s.legs[i].root, anchor.0, rest(t.legs[i].root, anchor.1));
+            self.roots[i].value = s.legs[i].root;
+            // Bàn chân không xa gốc chân hơn chiều dài cả chân.
+            let (upper, lower) = if i < 2 { FRONT_LEG } else { BACK_LEG };
+            let reach = (upper + lower) * 0.98;
+            let d = s.legs[i].paw - s.legs[i].root;
+            if d.length() > reach {
+                s.legs[i].paw = s.legs[i].root + d.normalize_or(Vec3::new(0.0, 0.0, -1.0)) * reach;
+                self.paws[i].value = s.legs[i].paw;
+            }
+        }
+        self.body[1].value = s.spine;
+        self.body[2].value = s.chest;
+        self.neck.value = s.neck;
+        self.head[0].value = s.head;
+        self.head[1].value = s.snout;
+        self.ears[0].value = s.ear_left;
+        self.ears[1].value = s.ear_right;
+    }
+
     pub fn update(&mut self, dt: f32, pose: &Pose, state: State, moved: Vec3) {
         // Dịch chuyển quá lớn là dịch tức thời (đổi màn hình, đổi cấu hình): không kéo trễ.
         if moved.length() < 60.0 {
@@ -649,6 +807,9 @@ impl Rig {
             s.legs[i].root = self.roots[i].step(t.legs[i].root, feel::BODY, dt);
             s.legs[i].paw = self.paws[i].step(t.legs[i].paw, feel::PAW, dt);
         }
+
+        self.keep_bone_lengths(&t);
+        let s = &mut self.skeleton;
 
         // Đuôi: gốc bám theo hông, mỗi đốt đuổi theo đích bằng lò xo rồi được kéo lại
         // cho đúng độ dài đốt, nên đuôi uốn theo quán tính mà không bị giãn.
@@ -917,6 +1078,37 @@ mod tests {
         let (a, b) = (run(30.0), run(144.0));
         for (p, q) in a.points().zip(b.points()) {
             assert!((p - q).length() < 1.5, "{p:?} so với {q:?}");
+        }
+    }
+
+    #[test]
+    fn violent_shaking_never_stretches_the_body_or_ears() {
+        let pose = Pose::default();
+        let mut rig = Rig::new(&pose);
+        let rest = target_skeleton(&pose);
+        let len = |a: Vec3, b: Vec3| (a - b).length();
+        for i in 0..240 {
+            // Giật qua lại 44 đơn vị mỗi khung, ngay dưới ngưỡng dịch tức thời.
+            let dir = if (i / 4) % 2 == 0 { 1.0 } else { -1.0 };
+            rig.update(DT, &pose, State::Dragged, Vec3::new(44.0 * dir, 0.0, 0.0));
+            let s = rig.skeleton();
+            for (a, b, ra, rb) in [
+                (s.chest, s.spine, rest.chest, rest.spine),
+                (s.head, s.neck, rest.head, rest.neck),
+                (s.ear_left, s.head, rest.ear_left, rest.head),
+                (s.ear_right, s.head, rest.ear_right, rest.head),
+            ] {
+                let r = len(ra, rb);
+                // Co giãn (squash) được phép thêm khoảng 25%.
+                assert!(len(a, b) < r * 1.5, "xương dài {} so với {r}", len(a, b));
+            }
+            for (i, leg) in s.legs.iter().enumerate() {
+                let (u, l) = if i < 2 { FRONT_LEG } else { BACK_LEG };
+                assert!(
+                    len(leg.paw, leg.root) <= (u + l) * 1.25,
+                    "chân {i} bị kéo dài"
+                );
+            }
         }
     }
 }

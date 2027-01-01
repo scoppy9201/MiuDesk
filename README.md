@@ -21,7 +21,8 @@ Một chú mèo vector chạy theo con trỏ chuột, ngồi chờ khi bạn d�
 
 - **Không cản việc:** cửa sổ trong suốt, luôn nằm trên, chuột bấm xuyên qua.
 - **Chuyển động mềm:** có gia tốc và quán tính; thân nghiêng theo hướng chạy, đuôi đung đưa như lò xo; bám nhịp làm tươi của màn hình.
-- **Biết chơi:** đi, chạy, ngồi, ngáp, liếm chân, rình rồi vồ con trỏ, giật mình khi bị bấm, ngủ khi bạn vắng mặt.
+- **Biết chơi:** đi, chạy, ngồi, ngáp, liếm chân, rình rồi vồ con trỏ, ngủ khi bạn vắng mặt.
+- **Chơi cùng bạn:** bấm để vuốt ve, chuột phải bị vả, lăn chuột thì nằm ngửa, kéo để xách đi, lắc mạnh là chóng mặt.
 - **Mỗi tên một chú mèo:** tên quyết định màu lông, kiểu lông (mướp, tam thể, Xiêm, tuxedo…), màu mắt và phụ kiện.
 - **Có tiếng kêu:** tiếng meo, "mrrp" và gừ gừ được tổng hợp bằng code, không dùng tệp âm thanh.
 - **Cửa sổ cài đặt tiếng Việt:** tên, kích thước, tốc độ, âm lượng, chạy cùng Windows. Thay đổi áp dụng ngay.

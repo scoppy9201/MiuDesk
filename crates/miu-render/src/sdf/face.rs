@@ -212,9 +212,13 @@ fn draw_eyes(pm: &mut Pixmap, h: &Head, pose: &Pose, look: &Appearance, roll: f3
             continue;
         };
         // Tròng màu, nửa dưới sẫm hơn một chút.
-        fill(pm, &ball, pal.eye, fade);
+        let iris = match look.odd_eye {
+            Some(odd) if side < 0.0 => odd,
+            _ => pal.eye,
+        };
+        fill(pm, &ball, iris, fade);
         if let Some(lower) = ellipse(e.pos + V2::new(0.0, ry * 0.35), rx * 0.9, ry * 0.6, roll) {
-            fill(pm, &lower, darken(pal.eye, 0.78), fade * 0.5);
+            fill(pm, &lower, darken(iris, 0.78), fade * 0.5);
         }
         if pose.dizzy > 0.5 {
             // Chóng mặt: mắt xoáy ốc quay tròn thay cho con ngươi.

@@ -227,6 +227,7 @@ fn tail_layer(s: &Skeleton, look: &Appearance, f: &Frame) -> Layer {
     // Thỏ, gấu, gấu trúc: đuôi cục bông ngay sau hông.
     let pom = match look.species {
         Species::Bunny => Some(7.0),
+        Species::Hamster => Some(3.2),
         Species::Bear | Species::Panda => Some(4.5),
         _ => None,
     };
@@ -290,8 +291,14 @@ fn head_layer(s: &Skeleton, look: &Appearance, f: &Frame) -> Layer {
     // Hai má làm mặt bầu ra hai bên, mõm nhô nhẹ phía trước dưới.
     for side in [1.0, -1.0] {
         let cheek = at(fwd * 4.0 + left * (6.5 * side) - up * 5.0);
+        // Hamster má phúng phính như đang nhét đầy hạt.
+        let r = if look.species == Species::Hamster {
+            12.5
+        } else {
+            10.0
+        };
         head.prims
-            .push(prim(cheek, cheek, 10.0 * k, 10.0 * k, Part::Cheek));
+            .push(prim(cheek, cheek, r * k, r * k, Part::Cheek));
     }
     let (snout_a, snout_b, snout_ra, snout_rb) = match look.species {
         Species::Fox => (fwd * 9.0 - up * 5.0, fwd * 16.0 - up * 5.5, 6.0, 2.8),
@@ -325,6 +332,10 @@ fn head_layer(s: &Skeleton, look: &Appearance, f: &Frame) -> Layer {
             Species::Bear | Species::Panda => {
                 let c = dir * (HEAD_R * 0.9);
                 (c, c, 5.8, 5.8)
+            }
+            Species::Hamster => {
+                let c = dir * (HEAD_R * 0.88);
+                (c, c, 4.6, 4.6)
             }
             Species::Puppy => (
                 (up * 0.62 + left * (0.72 * side)) * HEAD_R,

@@ -321,7 +321,11 @@ fn draw_mouth(pm: &mut Pixmap, h: &Head, pose: &Pose, look: &Appearance) {
     let pal = &look.palette;
     // Mũi nằm ở chóp mõm: mõm cáo dài, mõm gấu và cún to.
     let nose = nose_spot(h, look);
-    let big = !matches!(look.species, Species::Cat | Species::Bunny | Species::Tiger);
+    let big = !matches!(
+        look.species,
+        Species::Cat | Species::Bunny | Species::Tiger | Species::Hamster
+    );
+    let rodent = matches!(look.species, Species::Bunny | Species::Hamster);
     let nose_color = if big { pal.pupil } else { pal.nose };
     if nose.vis <= -0.1 {
         return;
@@ -331,7 +335,7 @@ fn draw_mouth(pm: &mut Pixmap, h: &Head, pose: &Pose, look: &Appearance) {
     let across = 0.35 + 0.65 * nose.vis.max(0.0);
     // Mũi tam giác bo tròn.
     let mut w = if big { 2.5 } else { 1.7 } * k * across.max(0.5);
-    if look.species == Species::Bunny {
+    if rodent {
         // Thỏ khẽ nhúc nhích mũi từng đợt ngắn.
         let burst = smoothstep(0.55, 0.8, (pose.time * 1.1).sin());
         w *= 1.0 + 0.22 * burst * (pose.time * 24.0).sin().abs();
@@ -373,7 +377,7 @@ fn draw_mouth(pm: &mut Pixmap, h: &Head, pose: &Pose, look: &Appearance) {
         }
         return;
     }
-    if look.species == Species::Bunny && nose.vis > 0.3 {
+    if rodent && nose.vis > 0.3 {
         // Hai răng cửa bé xíu lấp ló dưới miệng.
         let tooth = 0.75 * k * across;
         for s in [1.0, -1.0] {

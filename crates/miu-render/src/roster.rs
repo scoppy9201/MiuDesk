@@ -387,5 +387,26 @@ pub fn all() -> Vec<(&'static str, Appearance)> {
             (1.12, 1.25, 1.0, 0.55),
         ),
     ));
+    // Chuột hamster vàng cam, bụng trắng, má phúng phính.
+    list.push((
+        "Su Su",
+        Appearance::preset(
+            Hamster,
+            Tuxedo,
+            pal(
+                [236, 172, 100],
+                [214, 148, 80],
+                [196, 130, 66],
+                white,
+                [112, 68, 38],
+                [40, 30, 28],
+            ),
+            "vàng cam",
+            "đen",
+            wear(Accessory::Bow, "đỏ", [226, 72, 80]),
+            ([236, 172, 100], [255, 226, 216], [236, 172, 100]),
+            (1.35, 0.95, 1.1, 0.4),
+        ),
+    ));
     list
 }

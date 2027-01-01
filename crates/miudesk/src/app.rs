@@ -84,7 +84,7 @@ fn voice_of(species: Species) -> Voice {
         Species::Cat => Voice::Cat,
         Species::Tiger => Voice::Tiger,
         Species::Fox => Voice::Fox,
-        Species::Bunny => Voice::Bunny,
+        Species::Bunny | Species::Hamster => Voice::Bunny,
         Species::Bear | Species::Panda => Voice::Bear,
         Species::Puppy => Voice::Dog,
     }

@@ -102,8 +102,8 @@ export const footerColumns = [
         title: 'Sản phẩm',
         links: [
             { label: 'Tải về', href: RELEASES },
-            { label: 'Sân chơi', href: `${import.meta.env.BASE_URL}#playground` },
-            { label: 'Cả đàn mèo', href: `${import.meta.env.BASE_URL}#gallery` },
+                        { label: 'Cả đàn mèo', href: `${import.meta.env.BASE_URL}#gallery` },
+            { label: 'Hành vi', href: `${import.meta.env.BASE_URL}#features` },
             { label: 'Nhật ký thay đổi', href: `${REPO}/blob/main/CHANGELOG.md` },
         ],
     },

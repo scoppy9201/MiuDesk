@@ -3,14 +3,20 @@
 
 @theme {
     --font-sans: 'Be Vietnam Pro', ui-sans-serif, system-ui, sans-serif;
-    --color-cream: #fbf5ec;
-    --color-paper: #fffaf3;
-    --color-ink: #2b1e16;
-    --color-muted: #7a665a;
-    --color-line: #eadfcf;
-    --color-ginger: #ef8f3c;
-    --color-ginger-deep: #c9651f;
-    --color-leaf: #6aa85a;
+    --font-display: 'Baloo 2', 'Be Vietnam Pro', ui-rounded, sans-serif;
+
+    /* Bảng màu lấy từ màn hình máy tính: trời của hình nền, chữ xanh than, len đỏ, cốm xanh. */
+    --color-cream: #edf3fb;
+    --color-paper: #ffffff;
+    --color-sky: #cfe0f4;
+    --color-sky-deep: #9dbde3;
+    --color-ink: #1d2a44;
+    --color-muted: #586781;
+    --color-line: #d6e0ee;
+    --color-ginger: #e5484d;
+    --color-ginger-deep: #b92f36;
+    --color-leaf: #7bb04a;
+    --color-wood: #c99a6b;
 }
 
 html {
@@ -21,39 +27,115 @@ body {
     @apply bg-cream text-ink font-sans antialiased;
 }
 
-::selection {
-    background: #f6c99a;
+h1,
+h2,
+h3 {
+    font-family: var(--font-display);
+    letter-spacing: -0.01em;
 }
 
-/* Tài liệu: chỉnh bảng màu typography cho hợp tông kem. */
+::selection {
+    background: #ffd2d4;
+}
+
+:focus-visible {
+    outline: 3px solid var(--color-ginger);
+    outline-offset: 2px;
+    border-radius: 6px;
+}
+
+/* Mèo đi dọc thanh tác vụ ở màn hình đầu trang: đi sang phải, quay đầu, đi về. */
+@keyframes stroll {
+    0% {
+        transform: translateX(0) scaleX(1);
+    }
+    48% {
+        transform: translateX(var(--stroll)) scaleX(1);
+    }
+    50% {
+        transform: translateX(var(--stroll)) scaleX(-1);
+    }
+    98% {
+        transform: translateX(0) scaleX(-1);
+    }
+    100% {
+        transform: translateX(0) scaleX(1);
+    }
+}
+.stroll {
+    animation: stroll 22s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+    .stroll {
+        animation: none;
+    }
+    html {
+        scroll-behavior: auto;
+    }
+}
+
+/* Tài liệu */
 .doc-body {
     --tw-prose-body: var(--color-ink);
     --tw-prose-headings: var(--color-ink);
     --tw-prose-links: var(--color-ginger-deep);
+    --tw-prose-bold: var(--color-ink);
     --tw-prose-code: var(--color-ink);
+    --tw-prose-quotes: var(--color-muted);
+    --tw-prose-quote-borders: var(--color-sky-deep);
+    --tw-prose-bullets: var(--color-sky-deep);
+    --tw-prose-counters: var(--color-muted);
     --tw-prose-th-borders: var(--color-line);
     --tw-prose-td-borders: var(--color-line);
     --tw-prose-hr: var(--color-line);
 }
+.doc-body :where(h1) {
+    font-size: 2.6rem;
+    line-height: 1.1;
+    font-weight: 800;
+}
 .doc-body :where(h2, h3) {
     scroll-margin-top: 5rem;
+    font-weight: 700;
+}
+.doc-body :where(h2) {
+    margin-top: 2.4em;
+    padding-top: 1.2em;
+    border-top: 1px solid var(--color-line);
+}
+.doc-body :where(a) {
+    text-decoration-thickness: 1.5px;
+    text-underline-offset: 3px;
 }
 .doc-body :where(code):not(pre code) {
-    background: var(--color-paper);
-    border: 1px solid var(--color-line);
+    background: var(--color-sky);
     border-radius: 0.35rem;
     padding: 0.1rem 0.35rem;
     font-weight: 500;
+    font-size: 0.85em;
 }
 .doc-body :where(code):not(pre code)::before,
 .doc-body :where(code):not(pre code)::after {
     content: none;
 }
 .doc-body pre {
-    background: #2b1e16;
-    color: #fbf5ec;
-    border-radius: 0.75rem;
+    background: var(--color-ink);
+    color: #e8eef8;
+    border-radius: 14px;
+}
+.doc-body :where(table) {
+    font-size: 0.92em;
 }
 .doc-body td:first-child code {
     white-space: nowrap;
+}
+.doc-body :where(blockquote) {
+    font-style: normal;
+    background: var(--color-paper);
+    border-radius: 0 12px 12px 0;
+    padding: 0.6em 1.2em;
+}
+.doc-body :where(blockquote p)::before,
+.doc-body :where(blockquote p)::after {
+    content: none;
 }

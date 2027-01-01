@@ -71,7 +71,7 @@ onBeforeUnmount(() => observer?.disconnect())
             </label>
             <nav class="mt-6 space-y-7 text-sm">
                 <div v-for="g in nav" :key="g.id">
-                    <p class="mb-2 text-xs font-semibold tracking-wide text-muted uppercase">{{ g.label }}</p>
+                    <p class="mb-2 font-display text-base font-bold text-ink">{{ g.label }}</p>
                     <ul class="space-y-0.5 border-l border-line">
                         <li v-for="p in g.items" :key="p.slug">
                             <a
@@ -134,7 +134,7 @@ onBeforeUnmount(() => observer?.disconnect())
         </main>
 
         <aside v-if="rendered?.headings.length" class="sticky top-16 hidden h-[calc(100vh-4rem)] w-52 shrink-0 self-start overflow-y-auto py-10 xl:block">
-            <p class="mb-3 text-xs font-semibold tracking-wide text-muted uppercase">Trong trang này</p>
+            <p class="mb-3 font-display text-base font-bold text-ink">Trong trang này</p>
             <ul class="space-y-1.5 text-sm">
                 <li v-for="h in rendered.headings" :key="h.id" :class="h.level === 3 ? 'pl-3' : ''">
                     <a

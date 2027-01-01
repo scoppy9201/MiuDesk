@@ -3,44 +3,50 @@ import CatPortrait from './CatPortrait.vue'
 import { DOCS, galleryNames } from '../data/content'
 import { petName, setName } from '../composables/usePet'
 
-function pick(name: string) {
-    setName(name)
-    window.scrollTo({ top: 0, behavior: 'smooth' })
-}
+// Ba tầng kệ, mỗi tầng sáu chú.
+const shelves = [0, 1, 2].map((i) => galleryNames.slice(i * 6, i * 6 + 6))
 </script>
 
 <template>
-    <section id="gallery" class="border-y border-line bg-paper/60">
-        <div class="mx-auto max-w-7xl px-6 py-24">
-            <div class="flex flex-wrap items-end justify-between gap-6">
-                <div class="max-w-2xl">
-                    <p class="text-sm font-semibold text-ginger-deep">Mỗi tên một chú mèo</p>
-                    <h2 class="mt-2 text-3xl font-extrabold tracking-tight md:text-5xl">Cả một đàn mèo trong một cái tên.</h2>
-                    <p class="mt-4 text-lg text-muted">
-                        Tên quyết định màu lông, kiểu lông, màu mắt, dáng người và phụ kiện. Cùng tên luôn ra cùng một con, nên bạn
-                        có thể gửi mèo của mình cho bạn bè. Bấm một chú để đón về.
-                    </p>
-                </div>
-                <a :href="`${DOCS}/guide/cat-names`" class="rounded-full px-5 py-2.5 text-sm font-semibold ring-1 ring-line hover:bg-paper">
-                    Tên sinh ra mèo thế nào?
-                </a>
+    <section id="gallery" class="mx-auto max-w-7xl px-4 py-28 sm:px-6">
+        <div class="grid gap-6 md:grid-cols-[1fr_auto] md:items-end">
+            <div class="max-w-2xl">
+                <h2 class="text-4xl leading-tight font-extrabold md:text-6xl">Mỗi cái tên là một chú mèo</h2>
+                <p class="mt-4 text-lg leading-relaxed text-muted">
+                    Tên quyết định màu lông, kiểu lông, màu mắt, dáng người và phụ kiện. Cùng tên luôn ra cùng một con, nên gửi tên
+                    cho bạn bè là họ gặp đúng mèo của bạn. Bấm một chú để đón về trang này.
+                </p>
             </div>
+            <a :href="`${DOCS}/guide/cat-names`" class="text-sm font-semibold text-ginger-deep underline decoration-2 underline-offset-4">
+                Tên sinh ra mèo thế nào
+            </a>
+        </div>
 
-            <ul class="mt-12 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
-                <li v-for="n in galleryNames" :key="n">
-                    <button
-                        type="button"
-                        class="group w-full overflow-hidden rounded-2xl bg-cream ring-1 transition hover:-translate-y-1 hover:shadow-[0_20px_40px_-24px_#7a4a2a66]"
-                        :class="petName === n ? 'ring-2 ring-ginger' : 'ring-line'"
-                        @click="pick(n)"
-                    >
-                        <div class="flex h-32 items-center justify-center overflow-hidden">
-                            <CatPortrait :name="n" :kind="0" :size="0.9" :animate="false" />
-                        </div>
-                        <p class="border-t border-line py-2.5 text-sm font-semibold">{{ n }}</p>
-                    </button>
-                </li>
-            </ul>
+        <div class="mt-14 space-y-3">
+            <div v-for="(row, r) in shelves" :key="r" class="relative">
+                <ul class="grid grid-cols-3 sm:grid-cols-6">
+                    <li v-for="n in row" :key="n" class="flex justify-center">
+                        <button
+                            type="button"
+                            class="group flex flex-col items-center"
+                            :aria-pressed="petName === n"
+                            @click="setName(n)"
+                        >
+                            <span class="-mb-3 flex h-28 items-end overflow-hidden transition-transform duration-200 group-hover:-translate-y-1.5">
+                                <CatPortrait :name="n" :kind="r === 1 ? 3 : 0" :size="0.75" :animate="false" />
+                            </span>
+                            <span
+                                class="relative z-10 mt-5 rounded-full px-3 py-0.5 font-display text-sm font-bold transition"
+                                :class="petName === n ? 'bg-ginger text-white' : 'bg-paper text-ink ring-1 ring-line group-hover:ring-ink/30'"
+                            >
+                                {{ n }}
+                            </span>
+                        </button>
+                    </li>
+                </ul>
+                <!-- tấm kệ gỗ -->
+                <div class="absolute inset-x-0 bottom-9 -z-0 h-3 rounded-full bg-wood shadow-[0_8px_0_-2px_#a47a50]" aria-hidden="true" />
+            </div>
         </div>
     </section>
 </template>

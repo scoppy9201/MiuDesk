@@ -1,23 +1,25 @@
 <script setup lang="ts">
-import { DOCS, RELEASES, REPO } from '../data/content'
+import CatPortrait from './CatPortrait.vue'
+import { DOCS, RELEASES } from '../data/content'
+import { petName } from '../composables/usePet'
 </script>
 
 <template>
-    <section id="download" class="px-6">
-        <div class="mx-auto max-w-7xl rounded-[2rem] bg-ink px-8 py-16 text-cream md:px-14">
-            <div class="grid gap-10 md:grid-cols-[1.3fr_1fr] md:items-end">
-                <div>
-                    <h2 class="text-3xl font-extrabold tracking-tight md:text-4xl">Đón mèo về máy.</h2>
-                    <p class="mt-4 max-w-lg text-cream/70">Windows 10 hoặc 11, 64-bit. Tải về, mở lên là mèo xuất hiện; biểu tượng ở khay hệ thống để tạm ẩn hoặc thoát.</p>
-                </div>
-                <div class="flex flex-wrap gap-3 md:justify-end">
-                    <a :href="RELEASES" class="rounded-full bg-ginger px-6 py-3 font-semibold text-ink hover:bg-[#f5a35c]">Tải bản mới nhất</a>
-                    <a :href="`${DOCS}/development/building`" class="rounded-full px-6 py-3 font-semibold ring-1 ring-cream/25 hover:bg-cream/10">Tự build từ mã nguồn</a>
+    <section id="download" class="px-4 sm:px-6">
+        <div class="relative mx-auto max-w-7xl overflow-hidden rounded-[28px] bg-ginger px-8 py-16 text-white md:px-14">
+            <div class="relative z-10 max-w-xl">
+                <h2 class="text-4xl leading-tight font-extrabold md:text-6xl">Đón mèo về máy</h2>
+                <p class="mt-4 text-lg text-white/85">
+                    Windows 10 hoặc 11, 64-bit. Mở tệp là mèo xuất hiện; biểu tượng ở khay hệ thống để tạm ẩn, tắt tiếng hoặc mở cài đặt.
+                </p>
+                <div class="mt-8 flex flex-wrap gap-3">
+                    <a :href="RELEASES" class="rounded-full bg-white px-7 py-3.5 font-semibold text-ink shadow-[0_5px_0_#00000030] hover:translate-y-0.5">Tải bản mới nhất</a>
+                    <a :href="`${DOCS}/development/building`" class="rounded-full px-7 py-3.5 font-semibold ring-2 ring-white/50 hover:bg-white/10">Tự build từ mã nguồn</a>
                 </div>
             </div>
-            <pre class="mt-12 overflow-x-auto rounded-2xl bg-black/30 p-5 font-mono text-sm text-cream/85"><code>git clone {{ REPO }}.git
-cd MiuDesk
-cargo run --release -p miudesk</code></pre>
+            <div class="pointer-events-none absolute right-4 -bottom-6 hidden md:block" aria-hidden="true">
+                <CatPortrait :name="petName.trim() || 'Miu'" :kind="4" :size="1.6" />
+            </div>
         </div>
     </section>
 </template>

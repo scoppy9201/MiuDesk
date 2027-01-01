@@ -41,6 +41,8 @@ pub enum State {
     Eat,
     /// Hứng lên chạy vòng vòng quanh con trỏ đang đứng yên.
     Zoom,
+    /// Nhảy cẫng lên, vặn người giữa không trung vì vui (kiểu thỏ).
+    Binky,
 }
 
 impl State {
@@ -68,10 +70,11 @@ pub enum Trick {
     Dizzy,
     Eat,
     Zoom,
+    Binky,
 }
 
 impl Trick {
-    pub const ALL: [Trick; 12] = [
+    pub const ALL: [Trick; 13] = [
         Trick::Sit,
         Trick::Sleep,
         Trick::Yawn,
@@ -84,6 +87,7 @@ impl Trick {
         Trick::Dizzy,
         Trick::Eat,
         Trick::Zoom,
+        Trick::Binky,
     ];
 
     /// Tên hiển thị tiếng Việt.
@@ -101,6 +105,7 @@ impl Trick {
             Trick::Dizzy => "Chóng mặt",
             Trick::Eat => "Ăn cà rốt",
             Trick::Zoom => "Chạy vòng",
+            Trick::Binky => "Nhảy cẫng",
         }
     }
 }
@@ -167,6 +172,8 @@ pub struct PetConfig {
     pub zoom_chance: f32,
     /// Mỗi lần chạy vòng kéo dài chừng này giây.
     pub zoom_time: f32,
+    /// Một cú nhảy cẫng kéo dài chừng này giây, từ lúc bật tới lúc chạm đất.
+    pub binky_time: f32,
     /// Thời gian con trỏ lắc lư gần mèo để mèo nổi hứng vồ.
     pub pounce_interest: f32,
     pub crouch_time: f32,
@@ -223,6 +230,7 @@ impl Default for PetConfig {
             hop_gait: false,
             zoom_chance: 0.12,
             zoom_time: 3.5,
+            binky_time: 0.75,
             pounce_interest: 0.7,
             crouch_time: 0.75,
             pounce_time: 0.38,
@@ -555,6 +563,7 @@ impl Pet {
             }
             Trick::Eat => self.eat(),
             Trick::Zoom => self.start_zoom(self.last_cursor),
+            Trick::Binky => self.restart(State::Binky),
         }
     }
 
@@ -562,6 +571,15 @@ impl Pet {
         self.events.push(Event::Ate);
         self.still_time = self.still_time.max(self.cfg.sit_after + 0.1);
         self.restart(State::Eat);
+    }
+
+    /// Đang nhảy cẫng: trôi chậm lại, hết cú nhảy thì đáp bốn chân và nhún.
+    fn binky(&mut self, dt: f32) {
+        self.vel = self.vel * (-6.0 * dt).exp();
+        if self.state_time >= self.cfg.binky_time {
+            self.land_timer = LAND_TIME;
+            self.enter(State::Idle);
+        }
     }
 
     /// Bắt đầu chạy vòng quanh `cursor`, từ chỗ đang đứng, chiều ngẫu nhiên.
@@ -709,6 +727,7 @@ impl Pet {
             State::Petted | State::Swat | State::Rolling | State::Dizzy => self.play(dt, to),
             State::Play => self.play_with_toy(dt, to, dist),
             State::Zoom => self.zoom(dt, input.cursor),
+            State::Binky => self.binky(dt),
             State::Dragged => {}
             State::Yawn | State::Groom | State::Stretch | State::Eat => {
                 self.vel = self.vel * (-10.0 * dt).exp();
@@ -775,7 +794,13 @@ impl Pet {
                 self.vel = self.vel * (-10.0 * dt).exp();
                 if self.state_time >= self.cfg.pet_time {
                     self.still_time = self.still_time.max(self.cfg.sit_after + 0.1);
-                    self.enter(State::Sit);
+                    // Thỏ được vuốt xong thì sướng quá nhảy cẫng lên một cái.
+                    let next = if self.cfg.hop_gait {
+                        State::Binky
+                    } else {
+                        State::Sit
+                    };
+                    self.enter(next);
                 }
             }
             State::Swat => {
@@ -1101,6 +1126,11 @@ impl Pet {
             self.eat();
             return;
         }
+        // Thỏ thỉnh thoảng nhảy cẫng một mình. Loài khác không bốc thêm số ngẫu nhiên.
+        if self.cfg.hop_gait && self.next_random() < 0.2 {
+            self.restart(State::Binky);
+            return;
+        }
         // Chỉ chạy vòng khi con trỏ đã yên một lúc, để không chạy loạn lúc người dùng làm việc.
         if self.cfg.zoom_chance > 0.0
             && self.quiet_time > 2.0
@@ -1276,6 +1306,11 @@ impl Pet {
         );
         p.hop = hop;
         p.pet = approach(p.pet, f32::from(state == State::Petted), 8.0, dt);
+        p.binky = if state == State::Binky {
+            (t / c.binky_time).min(1.0)
+        } else {
+            0.0
+        };
         p.swat = swat;
         p.toy = self.toy.map(|toy| Toy {
             x: toy.x - self.pos.x,
@@ -1826,6 +1861,28 @@ mod tests {
     }
 
     #[test]
+    fn petted_bunny_binkies_then_lands() {
+        let cursor = Vec2::new(0.0, 0.0);
+        let mut pet = settled(cursor);
+        let mut cfg = pet.config().clone();
+        cfg.hop_gait = true;
+        pet.set_config(cfg);
+        pet.perform(Trick::Pet);
+        let seen = states_seen(&mut pet, |_| cursor, 4.0);
+        let at = seen.iter().position(|s| *s == State::Binky);
+        assert!(at.is_some(), "{seen:?}");
+        let mut top = 0.0_f32;
+        let mut pet = settled(cursor);
+        pet.perform(Trick::Binky);
+        for _ in 0..(1.0 / DT) as usize {
+            pet.update(DT, Input::at(cursor));
+            top = top.max(pet.pose().binky);
+        }
+        assert!(top > 0.9);
+        assert_ne!(pet.state(), State::Binky);
+    }
+
+    #[test]
     fn zoomies_circle_the_still_cursor_then_stop_when_it_moves() {
         let cursor = Vec2::new(400.0, 300.0);
         let mut pet = settled(cursor);
@@ -1901,6 +1958,7 @@ mod tests {
                 Trick::Dizzy => State::Dizzy,
                 Trick::Eat => State::Eat,
                 Trick::Zoom => State::Zoom,
+                Trick::Binky => State::Binky,
             };
             assert_eq!(pet.state(), want, "{trick:?}");
             pet.update(DT, Input::at(cursor));

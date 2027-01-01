@@ -601,6 +601,43 @@ fn apply_gestures(s: &mut Skeleton, p: &Pose) {
         }
         s.chest += wobble * 0.3;
     }
+    // Nhảy cẫng: bật cao, giữa không trung vặn đầu một phía, hông một phía, đá hai chân sau.
+    if p.binky > 0.0 {
+        let arc = (PI * p.binky).sin();
+        let twist = (TAU * p.binky).sin() * 9.0;
+        let kick = (PI * ((p.binky - 0.25) / 0.5).clamp(0.0, 1.0)).sin();
+        let mut up = s.map(|q| q + v(0.0, 0.0, arc * 30.0));
+        for j in [
+            &mut up.chest,
+            &mut up.neck,
+            &mut up.head,
+            &mut up.snout,
+            &mut up.ear_left,
+            &mut up.ear_right,
+        ] {
+            j.y += twist;
+        }
+        up.legs[0].root.y += twist;
+        up.legs[1].root.y += twist;
+        up.legs[0].paw.y += twist;
+        up.legs[1].paw.y += twist;
+        up.hips.y -= twist * 0.8;
+        for leg in &mut up.legs[2..] {
+            leg.root.y -= twist * 0.8;
+            leg.paw += v(-10.0 * kick, -twist * 1.2, 12.0 * kick);
+        }
+        for t in &mut up.tail {
+            t.y -= twist;
+        }
+        *s = up;
+    }
+    // Thỏ giật mình thì dậm mạnh chân sau xuống đất, "thịch" hai cái.
+    if p.bound > 0.5 && p.startle > 0.05 {
+        let stomp = (p.time * 14.0).sin().max(0.0) * 7.0 * p.startle;
+        for leg in &mut s.legs[2..] {
+            leg.paw.z += stomp;
+        }
+    }
     // Nhảy vồ: cả thân bay lên, chân trước vươn ra, chân sau duỗi về sau.
     if p.hop > 0.0 {
         let lift = p.hop * 26.0;

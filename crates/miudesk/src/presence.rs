@@ -2,6 +2,8 @@
 //!
 //! - Đang gõ phím (có thao tác mà chuột đứng yên): mờ dần còn `TYPING_OPACITY`.
 //! - Có ứng dụng toàn màn hình (phim, game, trình chiếu): ẩn hẳn.
+//! - Người dùng bật "tự ẩn" và không đụng tới máy đủ lâu: mờ dần rồi ẩn, động chuột
+//!   hay phím là hiện lại.
 //!
 //! Chỉ dựa vào mốc thời gian của lần thao tác cuối, không đọc phím nào được bấm.
 
@@ -26,6 +28,8 @@ pub struct Shown {
 pub struct Presence {
     still: f32,
     opacity: f32,
+    /// Không thao tác bấy lâu thì ẩn; `None` là không bao giờ tự ẩn.
+    pub hide_after: Option<Duration>,
 }
 
 impl Default for Presence {
@@ -33,6 +37,7 @@ impl Default for Presence {
         Self {
             still: 0.0,
             opacity: 1.0,
+            hide_after: None,
         }
     }
 }
@@ -49,14 +54,21 @@ impl Presence {
     ) -> Shown {
         self.still = if cursor_moved { 0.0 } else { self.still + dt };
         let typing = self.still > STILL_FOR && input_age < TYPED_WITHIN;
-        let target = if typing && !hovered {
+        let away = self.hide_after.is_some_and(|after| input_age >= after);
+        let target = if hovered {
+            1.0
+        } else if away {
+            0.0
+        } else if typing {
             TYPING_OPACITY
         } else {
             1.0
         };
-        self.opacity += (target - self.opacity) * (1.0 - (-dt / FADE).exp());
+        // Ẩn thì mờ chậm cho êm; hiện lại thì nhanh như khi thôi gõ.
+        let fade = if target == 0.0 { FADE * 4.0 } else { FADE };
+        self.opacity += (target - self.opacity) * (1.0 - (-dt / fade).exp());
         Shown {
-            visible: !fullscreen,
+            visible: !fullscreen && self.opacity > 0.02,
             opacity: self.opacity,
         }
     }
@@ -84,6 +96,25 @@ mod tests {
         // Thôi gõ: mốc thao tác cuối cũ dần, nhân vật hiện rõ lại.
         let idle = run(&mut p, 2.0, false, 5_000);
         assert!(idle.opacity > 0.98, "{idle:?}");
+    }
+
+    #[test]
+    fn hides_after_the_chosen_idle_time_and_returns_on_input() {
+        let mut p = Presence {
+            hide_after: Some(Duration::from_secs(60)),
+            ..Presence::default()
+        };
+        assert!(run(&mut p, 1.0, false, 30_000).visible, "chưa tới giờ ẩn");
+        let gone = run(&mut p, 5.0, false, 61_000);
+        assert!(!gone.visible, "{gone:?}");
+        let back = run(&mut p, 1.0, true, 10);
+        assert!(back.visible && back.opacity > 0.95, "{back:?}");
+    }
+
+    #[test]
+    fn never_hides_when_turned_off() {
+        let mut p = Presence::default();
+        assert!(run(&mut p, 3.0, false, 3_600_000).visible);
     }
 
     #[test]

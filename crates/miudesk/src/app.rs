@@ -147,7 +147,7 @@ pub fn run() -> Result<(), Box<dyn Error>> {
             continue;
         }
 
-        if !guard.show(now, dt, &mut overlay, &frame) {
+        if !guard.show(now, dt, &mut overlay, &frame, look.cfg.hide_after) {
             // Nhường trọn màn hình cho phim, game, trình chiếu: không vẽ, không kêu.
             if let Some(p) = &player {
                 p.set_purring(false);
@@ -196,12 +196,21 @@ impl Guard {
     }
 
     /// Áp độ đục và hiện/ẩn cửa sổ; trả về `false` nếu khung này không cần vẽ.
-    fn show(&mut self, now: Instant, dt: f32, overlay: &mut Overlay, frame: &FrameState) -> bool {
+    /// `hide_after`: số giây không thao tác thì tự ẩn, 0 là tắt.
+    fn show(
+        &mut self,
+        now: Instant,
+        dt: f32,
+        overlay: &mut Overlay,
+        frame: &FrameState,
+        hide_after: u32,
+    ) -> bool {
         // Hỏi cửa sổ đang chọn vài lần mỗi giây là đủ; không cần mỗi khung hình.
         if now - self.last_check > FULLSCREEN_POLL {
             self.last_check = now;
             self.fullscreen = overlay.fullscreen_app_active();
         }
+        self.presence.hide_after = (hide_after > 0).then(|| Duration::from_secs(hide_after.into()));
         let shown = self.presence.update(
             dt,
             frame.cursor_speed > 0.0,

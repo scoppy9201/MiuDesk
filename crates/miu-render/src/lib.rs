@@ -278,7 +278,7 @@ mod tests {
 
     /// Chạy mèo qua nhiều trạng thái thật rồi trả về các cặp (bộ xương, tư thế).
     fn rig_frames() -> Vec<(Skeleton, Pose)> {
-        use miu_core::{Input, Pet, PetConfig, Vec2};
+        use miu_core::{Button, Input, Pet, PetConfig, Vec2};
         let mut pet = Pet::new(PetConfig::default(), Vec2::ZERO);
         let mut out = Vec::new();
         let dt = 1.0 / 60.0;
@@ -291,13 +291,26 @@ mod tests {
                 600..=1799 => pet.position() + Vec2::new(30.0, -30.0),
                 _ => pet.position() + Vec2::new(60.0 * (t * 3.0).sin(), -20.0),
             };
-            pet.update(
-                dt,
-                Input {
-                    cursor,
-                    clicked: i == 1900,
+            let input = match i {
+                1900 => Input::tap(cursor, Button::Middle),
+                2000..=2060 => Input {
+                    scroll: 1.0,
+                    ..Input::at(pet.position() + Vec2::new(0.0, -45.0))
                 },
-            );
+                2100 => Input::tap(pet.position() + Vec2::new(0.0, -45.0), Button::Left),
+                2200 => Input::tap(pet.position() + Vec2::new(0.0, -45.0), Button::Right),
+                2300 => Input {
+                    press: Some(Button::Left),
+                    held: true,
+                    ..Input::at(pet.position() + Vec2::new(0.0, -45.0))
+                },
+                2301..=2380 => Input {
+                    held: true,
+                    ..Input::at(Vec2::new(((i % 10) as f32 - 5.0) * 30.0, -60.0))
+                },
+                _ => Input::at(cursor),
+            };
+            pet.update(dt, input);
             if i % 40 == 0 {
                 out.push((*pet.rig().skeleton(), *pet.pose()));
             }

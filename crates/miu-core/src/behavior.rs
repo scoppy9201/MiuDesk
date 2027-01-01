@@ -22,6 +22,16 @@ pub enum State {
     Crouch,
     /// Đang nhảy vồ con trỏ.
     Pounce,
+    /// Được vuốt ve (bấm trái vào mèo): nhắm mắt, gừ gừ.
+    Petted,
+    /// Vả chân vào con trỏ (bấm phải vào mèo).
+    Swat,
+    /// Nằm lăn ngửa giơ chân (lăn chuột trên mèo).
+    Rolling,
+    /// Bị xách đi (giữ chuột trái và kéo).
+    Dragged,
+    /// Chóng mặt sau khi bị lắc mạnh.
+    Dizzy,
 }
 
 impl State {
@@ -38,6 +48,14 @@ pub enum Event {
     Woke,
     Yawned,
     Pounced,
+    Petted,
+    Swatted,
+    Rolled,
+    /// Vừa bị nhấc lên.
+    Picked,
+    /// Vừa được thả xuống.
+    Dropped,
+    Dizzy,
 }
 
 /// Thông số hành vi. Khoảng cách tính bằng pixel màn hình, thời gian bằng giây.
@@ -71,6 +89,21 @@ pub struct PetConfig {
     pub pounce_interest: f32,
     pub crouch_time: f32,
     pub pounce_time: f32,
+    /// Con trỏ dời quá quãng này khi đang giữ chuột thì thành kéo mèo.
+    pub drag_distance: f32,
+    /// Giữ chuột trên mèo lâu thế này thì nhấc mèo lên dù chưa kéo.
+    pub hold_to_pick: f32,
+    pub pet_time: f32,
+    pub swat_time: f32,
+    /// Lăn chuột xong, mèo nằm ngửa thêm chừng này giây.
+    pub roll_time: f32,
+    pub dizzy_time: f32,
+    /// Tốc độ ngang tối thiểu để một lần đổi chiều được tính là lắc.
+    pub shake_speed: f32,
+    /// Số lần lắc cần để mèo chóng mặt.
+    pub shakes_to_dizzy: f32,
+    /// Con trỏ lảng vảng gần mèo đang ngủ chừng này giây thì mèo thức.
+    pub wake_near_time: f32,
 }
 
 impl Default for PetConfig {
@@ -95,6 +128,15 @@ impl Default for PetConfig {
             pounce_interest: 0.7,
             crouch_time: 0.75,
             pounce_time: 0.38,
+            drag_distance: 8.0,
+            hold_to_pick: 0.4,
+            pet_time: 1.8,
+            swat_time: 0.55,
+            roll_time: 1.8,
+            dizzy_time: 2.8,
+            shake_speed: 900.0,
+            shakes_to_dizzy: 5.0,
+            wake_near_time: 0.8,
         }
     }
 }
@@ -113,6 +155,8 @@ impl PetConfig {
             &mut self.body_height,
             &mut self.startle_radius,
             &mut self.wake_distance,
+            &mut self.drag_distance,
+            &mut self.shake_speed,
         ] {
             *v *= k;
         }
@@ -120,12 +164,52 @@ impl PetConfig {
     }
 }
 
+/// Nút chuột.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Button {
+    Left,
+    Right,
+    Middle,
+}
+
 /// Dữ liệu vào ở mỗi khung hình.
 #[derive(Clone, Copy, Debug)]
 pub struct Input {
     pub cursor: Vec2,
-    /// Vừa bấm chuột trái ở khung hình này.
-    pub clicked: bool,
+    /// Nút vừa bấm xuống ở khung hình này (mèo tự kiểm tra có trúng mình không).
+    pub press: Option<Button>,
+    /// Nút trái đang được giữ.
+    pub held: bool,
+    /// Số nấc lăn chuột ở khung hình này, dương là lăn lên.
+    pub scroll: f32,
+}
+
+impl Input {
+    /// Chỉ có vị trí con trỏ.
+    pub fn at(cursor: Vec2) -> Self {
+        Self {
+            cursor,
+            press: None,
+            held: false,
+            scroll: 0.0,
+        }
+    }
+
+    /// Bấm rồi nhả ngay một nút tại `cursor`.
+    pub fn tap(cursor: Vec2, button: Button) -> Self {
+        Self {
+            press: Some(button),
+            ..Self::at(cursor)
+        }
+    }
+}
+
+/// Cú bấm trái đang chờ xem là vuốt ve hay kéo.
+#[derive(Clone, Copy, Debug)]
+struct Grab {
+    start: Vec2,
+    offset: Vec2,
+    held_for: f32,
 }
 
 /// Một thú cưng: vị trí là điểm giữa hai chân trên mặt đất.
@@ -156,6 +240,13 @@ pub struct Pet {
     rig: Rig,
     /// Vị trí ở khung hình trước, để tính quãng đường cho quán tính của bộ xương.
     rig_pos: Vec2,
+    grab: Option<Grab>,
+    /// Độ lệch từ con trỏ tới điểm đứng khi đang xách.
+    drag_offset: Vec2,
+    shake: f32,
+    shake_dir: f32,
+    roll_timer: f32,
+    near_time: f32,
 }
 
 const BLINK_DURATION: f32 = 0.16;
@@ -195,6 +286,12 @@ impl Pet {
             pose: Pose::default(),
             rig: Rig::default(),
             rig_pos: pos,
+            grab: None,
+            drag_offset: Vec2::ZERO,
+            shake: 0.0,
+            shake_dir: 0.0,
+            roll_timer: 0.0,
+            near_time: 0.0,
         }
     }
 
@@ -233,9 +330,37 @@ impl Pet {
         self.cfg = cfg;
     }
 
-    /// Mèo đang gừ gừ (khi ngủ).
+    /// Mèo đang gừ gừ (khi ngủ hoặc được vuốt ve).
     pub fn is_purring(&self) -> bool {
-        self.state == State::Sleep && self.pose.sleep > 0.6
+        (self.state == State::Sleep && self.pose.sleep > 0.6) || self.state == State::Petted
+    }
+
+    /// Điểm `p` có nằm trên mèo không (vùng elip bao quanh thân và đầu).
+    pub fn hits(&self, p: Vec2) -> bool {
+        let h = self.cfg.body_height;
+        let lift = crate::rig::DANGLE_LIFT * self.scale() * 0.9 * self.pose.dangle;
+        let center = self.pos + Vec2::new(0.0, -h * 0.9 - lift);
+        let d = p - center;
+        let (rx, ry) = (h * 1.7, h * 1.3);
+        (d.x / rx).powi(2) + (d.y / ry).powi(2) <= 1.0
+    }
+
+    /// Giữ điểm đứng trong vùng chữ nhật (ví dụ vùng làm việc của màn hình).
+    pub fn confine(&mut self, min: Vec2, max: Vec2) {
+        let x = self.pos.x.clamp(min.x, max.x.max(min.x));
+        let y = self.pos.y.clamp(min.y, max.y.max(min.y));
+        if x != self.pos.x {
+            self.vel.x = 0.0;
+        }
+        if y != self.pos.y {
+            self.vel.y = 0.0;
+        }
+        self.pos = Vec2::new(x, y);
+    }
+
+    /// Đang giữ chuột trên mèo (chờ vuốt ve hoặc đang kéo): nền tảng nên bắt chuột.
+    pub fn is_held(&self) -> bool {
+        self.grab.is_some() || self.state == State::Dragged
     }
 
     /// Lấy và xoá các sự kiện phát sinh từ lần gọi trước.
@@ -251,17 +376,31 @@ impl Pet {
 
         let to = input.cursor - self.pos;
         let dist = to.length();
-        let body = self.pos + Vec2::new(0.0, -self.cfg.body_height);
-        let near_click = input.clicked && (input.cursor - body).length() < self.cfg.startle_radius;
 
         self.state_time += dt;
+        if self.state == State::Dragged {
+            self.drag(dt, input);
+            self.update_pose(dt, to, dist);
+            return;
+        }
+        self.handle_input(dt, input);
+        if self.state == State::Dragged {
+            self.update_pose(dt, to, dist);
+            return;
+        }
         match self.state {
             State::Sleep => {
                 self.vel = Vec2::ZERO;
                 self.wake_accum += moved;
-                if near_click {
-                    self.startle();
-                } else if self.wake_accum > self.cfg.wake_distance {
+                // Con trỏ lảng vảng sát bên cũng làm mèo thức.
+                if dist < self.cfg.follow_distance * 1.3 && moved > 0.5 {
+                    self.near_time += dt;
+                } else {
+                    self.near_time = (self.near_time - dt).max(0.0);
+                }
+                if self.wake_accum > self.cfg.wake_distance
+                    || self.near_time > self.cfg.wake_near_time
+                {
                     self.still_time = 0.0;
                     self.events.push(Event::Woke);
                     self.enter(State::Idle);
@@ -277,9 +416,7 @@ impl Pet {
             State::Crouch => {
                 self.vel = self.vel * (-12.0 * dt).exp();
                 self.face(to.x);
-                if near_click {
-                    self.startle();
-                } else if dist > self.cfg.follow_distance * 2.5 {
+                if dist > self.cfg.follow_distance * 2.5 {
                     self.chase(dt, to, dist);
                 } else if self.state_time >= self.cfg.crouch_time {
                     // Vồ tới ngay trước con trỏ, không đè lên nó.
@@ -307,7 +444,36 @@ impl Pet {
                     self.enter(State::Idle);
                 }
             }
-            _ if near_click => self.startle(),
+            State::Petted => {
+                self.vel = self.vel * (-10.0 * dt).exp();
+                if self.state_time >= self.cfg.pet_time {
+                    self.still_time = self.still_time.max(self.cfg.sit_after + 0.1);
+                    self.enter(State::Sit);
+                }
+            }
+            State::Swat => {
+                self.vel = self.vel * (-10.0 * dt).exp();
+                self.face(to.x);
+                if self.state_time >= self.cfg.swat_time {
+                    self.enter(State::Idle);
+                }
+            }
+            State::Rolling => {
+                self.vel = Vec2::ZERO;
+                self.roll_timer -= dt;
+                if self.roll_timer <= 0.0 {
+                    self.still_time = 0.0;
+                    self.enter(State::Idle);
+                }
+            }
+            State::Dizzy => {
+                self.vel = Vec2::ZERO;
+                if self.state_time >= self.cfg.dizzy_time {
+                    self.still_time = 0.0;
+                    self.enter(State::Idle);
+                }
+            }
+            State::Dragged => {}
             State::Yawn | State::Groom => {
                 self.vel = self.vel * (-10.0 * dt).exp();
                 let length = if self.state == State::Yawn {
@@ -347,6 +513,109 @@ impl Pet {
             self.state = state;
             self.state_time = 0.0;
             self.wake_accum = 0.0;
+            self.near_time = 0.0;
+        }
+    }
+
+    /// Bấm chuột và lăn chuột trên mèo.
+    fn handle_input(&mut self, dt: f32, input: Input) {
+        let busy = matches!(self.state, State::Startled | State::Pounce);
+        if let Some(button) = input.press
+            && !busy
+            && self.hits(input.cursor)
+        {
+            self.grab = None;
+            match (self.state, button) {
+                (State::Sleep, _) | (_, Button::Middle) => self.startle(),
+                (_, Button::Right) => {
+                    self.vel = Vec2::ZERO;
+                    self.events.push(Event::Swatted);
+                    self.state_time = 0.0;
+                    self.enter(State::Swat);
+                }
+                (_, Button::Left) => {
+                    self.grab = Some(Grab {
+                        start: input.cursor,
+                        offset: self.pos - input.cursor,
+                        held_for: 0.0,
+                    });
+                }
+            }
+        }
+        if let Some(mut g) = self.grab {
+            g.held_for += dt;
+            let dragged = (input.cursor - g.start).length() > self.cfg.drag_distance;
+            if !input.held {
+                self.grab = None;
+                self.pet();
+            } else if dragged || g.held_for >= self.cfg.hold_to_pick {
+                self.grab = None;
+                self.pick_up(g.offset);
+            } else {
+                self.grab = Some(g);
+            }
+        }
+        if input.scroll != 0.0 && !busy && self.state != State::Sleep && self.hits(input.cursor) {
+            self.roll_timer = self.cfg.roll_time;
+            if self.state != State::Rolling {
+                self.vel = Vec2::ZERO;
+                self.events.push(Event::Rolled);
+                self.enter(State::Rolling);
+            }
+        }
+    }
+
+    fn pet(&mut self) {
+        self.vel = Vec2::ZERO;
+        self.interest = 0.0;
+        if self.state != State::Petted {
+            self.events.push(Event::Petted);
+        }
+        // Vuốt tiếp thì kéo dài thêm.
+        self.enter(State::Petted);
+        self.state_time = 0.0;
+    }
+
+    fn pick_up(&mut self, offset: Vec2) {
+        self.vel = Vec2::ZERO;
+        self.interest = 0.0;
+        self.shake = 0.0;
+        self.shake_dir = 0.0;
+        self.drag_offset = offset;
+        self.events.push(Event::Picked);
+        self.enter(State::Dragged);
+    }
+
+    /// Đang xách: mèo treo dưới con trỏ, lắc qua lại đủ mạnh thì chóng mặt.
+    fn drag(&mut self, dt: f32, input: Input) {
+        let lift = crate::rig::DANGLE_LIFT * self.scale() * 0.9 * self.pose.dangle;
+        let target = input.cursor + self.drag_offset + Vec2::new(0.0, lift);
+        let step = target - self.pos;
+        self.vel = if dt > 0.0 {
+            step * (1.0 / dt)
+        } else {
+            Vec2::ZERO
+        };
+        self.pos = target;
+        let vx = self.vel.x;
+        if vx.abs() > self.cfg.shake_speed {
+            let dir = vx.signum();
+            if self.shake_dir != 0.0 && dir != self.shake_dir {
+                self.shake += 1.0;
+            }
+            self.shake_dir = dir;
+        }
+        self.shake = (self.shake - dt * 0.8).max(0.0);
+        if !input.held {
+            self.vel = Vec2::ZERO;
+            self.still_time = 0.0;
+            if self.shake >= self.cfg.shakes_to_dizzy {
+                self.events.push(Event::Dizzy);
+                self.enter(State::Dizzy);
+            } else {
+                self.events.push(Event::Dropped);
+                self.enter(State::Idle);
+            }
         }
     }
 
@@ -461,7 +730,7 @@ impl Pet {
     }
 
     fn update_pose(&mut self, dt: f32, to: Vec2, dist: f32) {
-        let speed = if self.state == State::Pounce {
+        let speed = if matches!(self.state, State::Pounce | State::Dragged) {
             0.0
         } else {
             self.vel.length()
@@ -506,7 +775,8 @@ impl Pet {
         p.gait = approach(p.gait, (speed / walk_full).clamp(0.0, 1.0), 10.0, dt);
         let run_target = ((speed - run_speed * 0.8) / (run_speed * 0.6)).clamp(0.0, 1.0);
         p.run = approach(p.run, run_target, 6.0, dt);
-        let sitting = state == State::Sit || (state == State::Groom && p.sit > 0.5);
+        let sitting = matches!(state, State::Sit | State::Petted | State::Dizzy)
+            || (state == State::Groom && p.sit > 0.5);
         p.sit = approach(p.sit, f32::from(sitting), 5.0, dt);
         p.sleep = approach(p.sleep, f32::from(state == State::Sleep), 2.5, dt);
         p.startle = approach(p.startle, f32::from(startle_on), 18.0, dt);
@@ -514,12 +784,25 @@ impl Pet {
         p.groom = approach(p.groom, f32::from(state == State::Groom), 6.0, dt);
         p.crouch = approach(p.crouch, f32::from(state == State::Crouch), 10.0, dt);
         p.hop = hop;
-        p.tail_phase +=
-            dt * (1.8 + 4.0 * p.gait + 4.0 * p.startle + 6.0 * p.crouch) * (1.0 - 0.8 * p.sleep);
+        p.pet = approach(p.pet, f32::from(state == State::Petted), 8.0, dt);
+        p.swat = if state == State::Swat {
+            (t / c.swat_time).min(1.0)
+        } else {
+            0.0
+        };
+        p.roll = approach(p.roll, f32::from(state == State::Rolling), 6.0, dt);
+        p.dangle = approach(p.dangle, f32::from(state == State::Dragged), 10.0, dt);
+        p.dizzy = approach(p.dizzy, f32::from(state == State::Dizzy), 5.0, dt);
+        p.tail_phase += dt
+            * (1.8 + 4.0 * p.gait + 4.0 * p.startle + 6.0 * p.crouch + 2.0 * p.pet)
+            * (1.0 - 0.8 * p.sleep);
         p.tail_phase %= TAU * 8.0;
         p.breath = (p.breath + dt * (2.4 - 1.1 * p.sleep)) % TAU;
 
-        let look_target = if matches!(state, State::Sleep | State::Groom | State::Yawn) {
+        let look_target = if matches!(
+            state,
+            State::Sleep | State::Groom | State::Yawn | State::Petted | State::Dizzy
+        ) {
             Vec2::ZERO
         } else {
             to * (1.0 / (dist + walk_full * 4.0))
@@ -544,7 +827,7 @@ impl Pet {
             }
         }
         let p = &mut self.pose;
-        let squint = (p.yawn * 1.3).min(1.0).max(p.groom * 0.9);
+        let squint = (p.yawn * 1.3).min(1.0).max(p.groom * 0.9).max(p.pet * 0.95);
         p.blink = blink.max(p.sleep).max(squint);
 
         self.update_heading(dt, to, speed);
@@ -567,7 +850,11 @@ impl Pet {
         };
         let target = match self.state {
             State::Crouch | State::Pounce => Some(toward(to)),
-            State::Sleep | State::Startled => None,
+            // Vả thì nghiêng 3/4 về phía con trỏ, không quay lưng dù con trỏ ở trên đầu.
+            State::Swat if to.x.abs() < c.follow_distance * 0.8 => Some(side),
+            State::Swat => Some(toward(Vec2::new(to.x, to.y.max(0.0)))),
+            State::Sleep | State::Startled | State::Dragged | State::Rolling => None,
+            State::Petted | State::Dizzy => Some(side),
             _ if speed > c.still_speed * 1.5 => Some(toward(self.vel)),
             _ if self.still_time > 0.35 => Some(side),
             _ => None,
@@ -597,37 +884,19 @@ mod tests {
     fn run(pet: &mut Pet, cursor: Vec2, seconds: f32) {
         let frames = (seconds / DT) as usize;
         for _ in 0..frames {
-            pet.update(
-                DT,
-                Input {
-                    cursor,
-                    clicked: false,
-                },
-            );
+            pet.update(DT, Input::at(cursor));
         }
     }
 
     fn click(pet: &mut Pet, cursor: Vec2) {
-        pet.update(
-            DT,
-            Input {
-                cursor,
-                clicked: true,
-            },
-        );
+        pet.update(DT, Input::tap(cursor, Button::Middle));
     }
 
     /// Chạy và ghi lại mọi trạng thái đã đi qua.
     fn states_seen(pet: &mut Pet, cursor: impl Fn(f32) -> Vec2, seconds: f32) -> Vec<State> {
         let mut seen = Vec::new();
         for i in 0..(seconds / DT) as usize {
-            pet.update(
-                DT,
-                Input {
-                    cursor: cursor(i as f32 * DT),
-                    clicked: false,
-                },
-            );
+            pet.update(DT, Input::at(cursor(i as f32 * DT)));
             if seen.last() != Some(&pet.state()) {
                 seen.push(pet.state());
             }
@@ -639,13 +908,7 @@ mod tests {
     fn chases_a_far_cursor_and_stops_near_it() {
         let mut pet = Pet::new(PetConfig::default(), Vec2::ZERO);
         let cursor = Vec2::new(800.0, 0.0);
-        pet.update(
-            DT,
-            Input {
-                cursor,
-                clicked: false,
-            },
-        );
+        pet.update(DT, Input::at(cursor));
         run(&mut pet, cursor, 0.3);
         assert!(matches!(pet.state(), State::Walk | State::Run));
         assert!(pet.velocity().x > 0.0);
@@ -709,7 +972,7 @@ mod tests {
     }
 
     #[test]
-    fn click_on_the_pet_startles_it_but_a_far_click_does_not() {
+    fn middle_click_on_the_pet_startles_it_but_a_far_click_does_not() {
         let mut pet = Pet::new(PetConfig::default(), Vec2::ZERO);
         let on_body = Vec2::new(0.0, -45.0);
         run(&mut pet, on_body, 0.2);
@@ -788,13 +1051,7 @@ mod tests {
         let mut most_back = 0.0_f32;
         let here = pet.position();
         for _ in 0..90 {
-            pet.update(
-                DT,
-                Input {
-                    cursor: here + Vec2::new(-900.0, 0.0),
-                    clicked: false,
-                },
-            );
+            pet.update(DT, Input::at(here + Vec2::new(-900.0, 0.0)));
             let s = pet.pose().heading.sin();
             most_front = most_front.min(s);
             most_back = most_back.max(s);
@@ -820,8 +1077,8 @@ mod tests {
             pet.update(
                 DT,
                 Input {
-                    cursor,
-                    clicked: i % 900 == 450,
+                    press: (i % 900 == 450).then_some(Button::Middle),
+                    ..Input::at(cursor)
                 },
             );
             for p in pet.rig().skeleton().points() {
@@ -849,13 +1106,14 @@ mod tests {
             pet.update(
                 DT,
                 Input {
-                    cursor,
-                    clicked: i % 700 == 0,
+                    press: (i % 700 == 0).then_some(Button::Middle),
+                    ..Input::at(cursor)
                 },
             );
             let p = pet.pose();
             for v in [
-                p.gait, p.run, p.sit, p.sleep, p.startle, p.blink, p.yawn, p.groom, p.crouch, p.hop,
+                p.gait, p.run, p.sit, p.sleep, p.startle, p.blink, p.yawn, p.groom, p.crouch,
+                p.hop, p.pet, p.swat, p.roll, p.dangle, p.dizzy,
             ] {
                 assert!(
                     (0.0..=1.0).contains(&v),
@@ -874,5 +1132,312 @@ mod tests {
         assert!((pet.scale() - crate::rig::PIXELS_PER_UNIT).abs() < 1e-6);
         let big = Pet::new(PetConfig::default().scaled(2.0), Vec2::ZERO);
         assert!((big.scale() - 2.0 * crate::rig::PIXELS_PER_UNIT).abs() < 1e-5);
+    }
+
+    /// Bấm xuống tại `at`, giữ và dời con trỏ theo `path` (mỗi phần tử một khung hình), rồi nhả.
+    fn drag_along(pet: &mut Pet, at: Vec2, path: &[Vec2]) {
+        pet.update(
+            DT,
+            Input {
+                press: Some(Button::Left),
+                held: true,
+                ..Input::at(at)
+            },
+        );
+        for &c in path {
+            pet.update(
+                DT,
+                Input {
+                    held: true,
+                    ..Input::at(c)
+                },
+            );
+        }
+        let end = path.last().copied().unwrap_or(at);
+        pet.update(DT, Input::at(end));
+    }
+
+    fn settled(cursor: Vec2) -> Pet {
+        let mut pet = Pet::new(PetConfig::default(), Vec2::ZERO);
+        run(&mut pet, cursor, 0.5);
+        pet.drain_events().for_each(drop);
+        pet
+    }
+
+    const ON_BODY: Vec2 = Vec2::new(0.0, -45.0);
+
+    #[test]
+    fn hit_area_covers_the_body_but_not_far_away() {
+        let pet = Pet::new(PetConfig::default(), Vec2::ZERO);
+        assert!(pet.hits(ON_BODY));
+        assert!(pet.hits(Vec2::new(50.0, -40.0)));
+        assert!(!pet.hits(Vec2::new(200.0, -40.0)));
+        assert!(!pet.hits(Vec2::new(0.0, 60.0)));
+    }
+
+    #[test]
+    fn left_tap_pets_the_cat_and_it_purrs_then_sits() {
+        let mut pet = settled(ON_BODY);
+        pet.update(DT, Input::tap(ON_BODY, Button::Left));
+        assert_eq!(pet.state(), State::Petted);
+        assert!(pet.drain_events().any(|e| e == Event::Petted));
+        run(&mut pet, ON_BODY, 0.5);
+        assert!(pet.is_purring());
+        assert!(pet.pose().pet > 0.9 && pet.pose().blink > 0.8);
+        run(&mut pet, ON_BODY, 2.0);
+        assert_eq!(pet.state(), State::Sit);
+    }
+
+    #[test]
+    fn tapping_again_keeps_the_petting_going() {
+        let mut pet = settled(ON_BODY);
+        for _ in 0..4 {
+            pet.update(DT, Input::tap(ON_BODY, Button::Left));
+            run(&mut pet, ON_BODY, 1.2);
+            assert_eq!(pet.state(), State::Petted);
+        }
+    }
+
+    #[test]
+    fn right_click_swats_and_a_far_click_does_nothing() {
+        let mut pet = settled(ON_BODY);
+        pet.update(DT, Input::tap(Vec2::new(500.0, 0.0), Button::Right));
+        assert_ne!(pet.state(), State::Swat);
+        pet.update(DT, Input::tap(ON_BODY, Button::Right));
+        assert_eq!(pet.state(), State::Swat);
+        assert!(pet.drain_events().any(|e| e == Event::Swatted));
+        run(&mut pet, ON_BODY, 0.3);
+        assert!(pet.pose().swat > 0.3);
+        run(&mut pet, ON_BODY, 0.5);
+        assert_ne!(pet.state(), State::Swat);
+        assert_eq!(pet.pose().swat, 0.0);
+    }
+
+    #[test]
+    fn scrolling_over_the_cat_rolls_it_until_scrolling_stops() {
+        let mut pet = settled(ON_BODY);
+        for _ in 0..30 {
+            pet.update(
+                DT,
+                Input {
+                    scroll: 1.0,
+                    ..Input::at(ON_BODY)
+                },
+            );
+        }
+        assert_eq!(pet.state(), State::Rolling);
+        let rolled = pet.drain_events().filter(|e| *e == Event::Rolled).count();
+        assert_eq!(rolled, 1, "chỉ báo một lần khi bắt đầu lăn");
+        run(&mut pet, ON_BODY, 1.0);
+        assert_eq!(pet.state(), State::Rolling);
+        assert!(pet.pose().roll > 0.9);
+        run(&mut pet, ON_BODY, 1.2);
+        assert_ne!(pet.state(), State::Rolling);
+        // Lăn chuột ở xa thì không sao.
+        let mut pet = settled(ON_BODY);
+        pet.update(
+            DT,
+            Input {
+                scroll: 1.0,
+                ..Input::at(Vec2::new(600.0, 0.0))
+            },
+        );
+        assert_ne!(pet.state(), State::Rolling);
+    }
+
+    #[test]
+    fn dragging_carries_the_cat_and_drops_it_where_released() {
+        let mut pet = settled(ON_BODY);
+        let start = pet.position();
+        let path: Vec<Vec2> = (1..=60)
+            .map(|i| ON_BODY + Vec2::new(i as f32 * 5.0, i as f32 * 2.0))
+            .collect();
+        drag_along(&mut pet, ON_BODY, &path[..path.len() - 1]);
+        // Vẫn đang giữ ở khung cuối của path[..n-1], nhả ở khung kế tiếp.
+        let events: Vec<Event> = pet.drain_events().collect();
+        assert!(events.contains(&Event::Picked), "{events:?}");
+        assert!(events.contains(&Event::Dropped), "{events:?}");
+        assert_eq!(pet.state(), State::Idle);
+        let moved = pet.position() - start;
+        assert!(moved.x > 250.0, "không theo con trỏ: {moved:?}");
+        // Thả ra thì mèo hạ xuống và đứng yên tại chỗ.
+        let here = pet.position();
+        let cursor = pet.position() + Vec2::new(0.0, -45.0);
+        run(&mut pet, cursor, 1.0);
+        assert!((pet.position() - here).length() < 30.0);
+        assert!(pet.pose().dangle < 0.05);
+    }
+
+    #[test]
+    fn cat_hangs_under_the_cursor_while_carried() {
+        let mut pet = settled(ON_BODY);
+        let grab_offset = pet.position() - ON_BODY;
+        pet.update(
+            DT,
+            Input {
+                press: Some(Button::Left),
+                held: true,
+                ..Input::at(ON_BODY)
+            },
+        );
+        let target = Vec2::new(300.0, -200.0);
+        for _ in 0..60 {
+            pet.update(
+                DT,
+                Input {
+                    held: true,
+                    ..Input::at(target)
+                },
+            );
+        }
+        assert_eq!(pet.state(), State::Dragged);
+        assert!(pet.is_held());
+        assert!(pet.pose().dangle > 0.95);
+        // Điểm đứng thấp hơn độ lệch lúc nắm đúng bằng quãng thân được nhấc lên.
+        let lift = crate::rig::DANGLE_LIFT * pet.scale() * 0.9 * pet.pose().dangle;
+        let expect = target + grab_offset + Vec2::new(0.0, lift);
+        assert!((pet.position() - expect).length() < 0.5);
+        assert!(pet.hits(target), "vẫn nắm trúng mèo");
+        let skel = pet.rig().skeleton();
+        assert!(skel.legs.iter().all(|l| l.paw.z > 3.0), "chân phải lơ lửng");
+    }
+
+    #[test]
+    fn holding_still_on_the_cat_picks_it_up() {
+        let mut pet = settled(ON_BODY);
+        pet.update(
+            DT,
+            Input {
+                press: Some(Button::Left),
+                held: true,
+                ..Input::at(ON_BODY)
+            },
+        );
+        for _ in 0..30 {
+            pet.update(
+                DT,
+                Input {
+                    held: true,
+                    ..Input::at(ON_BODY)
+                },
+            );
+        }
+        assert_eq!(pet.state(), State::Dragged);
+    }
+
+    #[test]
+    fn shaking_while_carried_makes_it_dizzy() {
+        let mut pet = settled(ON_BODY);
+        // Lắc qua lại 60 pixel mỗi khung (3600 px/s), đổi chiều mỗi 6 khung.
+        let path: Vec<Vec2> = (0..72)
+            .map(|i| {
+                let phase = (i / 6) % 2;
+                let x = if phase == 0 {
+                    (i % 6) as f32
+                } else {
+                    6.0 - (i % 6) as f32
+                };
+                ON_BODY + Vec2::new(x * 60.0, 0.0)
+            })
+            .collect();
+        drag_along(&mut pet, ON_BODY, &path);
+        assert_eq!(pet.state(), State::Dizzy);
+        assert!(pet.drain_events().any(|e| e == Event::Dizzy));
+        let here = pet.position();
+        run(&mut pet, here, 1.0);
+        assert!(pet.pose().dizzy > 0.9);
+        run(&mut pet, here, 2.5);
+        assert_ne!(pet.state(), State::Dizzy);
+    }
+
+    #[test]
+    fn gentle_carry_does_not_make_it_dizzy() {
+        let mut pet = settled(ON_BODY);
+        let path: Vec<Vec2> = (0..120)
+            .map(|i| ON_BODY + Vec2::new((i as f32 * 0.2).sin() * 40.0, 0.0))
+            .collect();
+        drag_along(&mut pet, ON_BODY, &path);
+        assert_eq!(pet.state(), State::Idle);
+    }
+
+    #[test]
+    fn any_click_on_a_sleeping_cat_startles_it() {
+        for button in [Button::Left, Button::Right, Button::Middle] {
+            let mut pet = Pet::new(PetConfig::default(), Vec2::ZERO);
+            run(&mut pet, Vec2::new(0.0, -45.0), 30.0);
+            assert_eq!(pet.state(), State::Sleep);
+            pet.update(DT, Input::tap(ON_BODY, button));
+            assert_eq!(pet.state(), State::Startled, "{button:?}");
+        }
+    }
+
+    #[test]
+    fn hovering_next_to_a_sleeping_cat_wakes_it() {
+        let mut pet = Pet::new(PetConfig::default(), Vec2::ZERO);
+        run(&mut pet, Vec2::new(0.0, -45.0), 30.0);
+        assert_eq!(pet.state(), State::Sleep);
+        // Lắc rất nhẹ ngay cạnh mèo: tổng quãng nhỏ hơn ngưỡng đánh thức cũ.
+        for i in 0..60 {
+            let c = Vec2::new(30.0 + (i % 2) as f32 * 1.0, -40.0);
+            pet.update(DT, Input::at(c));
+        }
+        assert_eq!(pet.state(), State::Idle);
+        // Con trỏ ở xa và đứng yên thì không đánh thức.
+        let mut pet = Pet::new(PetConfig::default(), Vec2::ZERO);
+        run(&mut pet, Vec2::new(0.0, -45.0), 30.0);
+        run(&mut pet, Vec2::new(0.0, -45.0), 3.0);
+        assert_eq!(pet.state(), State::Sleep);
+    }
+
+    #[test]
+    fn confine_keeps_the_cat_inside_the_work_area() {
+        let mut pet = Pet::new(PetConfig::default(), Vec2::new(500.0, 900.0));
+        pet.confine(Vec2::new(0.0, 0.0), Vec2::new(400.0, 700.0));
+        assert_eq!(pet.position(), Vec2::new(400.0, 700.0));
+        pet.confine(Vec2::new(0.0, 0.0), Vec2::new(1000.0, 1000.0));
+        assert_eq!(pet.position(), Vec2::new(400.0, 700.0));
+    }
+
+    #[test]
+    fn every_interaction_keeps_the_rig_finite_and_grounded() {
+        let mut pet = settled(ON_BODY);
+        let mut t = 0.0_f32;
+        for i in 0..3000 {
+            t += DT;
+            let c = ON_BODY + Vec2::new((t * 2.0).sin() * 20.0, 0.0);
+            let input = match i % 600 {
+                0 => Input::tap(c, Button::Left),
+                100 => Input::tap(c, Button::Right),
+                200..=260 => Input {
+                    scroll: 1.0,
+                    ..Input::at(c)
+                },
+                400 => Input {
+                    press: Some(Button::Left),
+                    held: true,
+                    ..Input::at(c)
+                },
+                401..=480 => Input {
+                    held: true,
+                    ..Input::at(c + Vec2::new(((i % 8) as f32 - 4.0) * 80.0, 0.0))
+                },
+                _ => Input::at(c),
+            };
+            pet.update(DT, input);
+            let s = pet.rig().skeleton();
+            for p in s.points() {
+                assert!(p.is_finite() && p.z >= 0.0, "{p:?} ở {:?}", pet.state());
+            }
+        }
+    }
+
+    #[test]
+    fn swatting_a_cursor_above_the_head_still_shows_the_face() {
+        let mut pet = settled(ON_BODY);
+        pet.update(DT, Input::tap(ON_BODY, Button::Right));
+        run(&mut pet, ON_BODY, 0.4);
+        assert_eq!(pet.state(), State::Swat);
+        // sin(heading) < 0 nghĩa là mặt quay về phía người xem.
+        assert!(pet.pose().heading.sin() < -0.3, "{}", pet.pose().heading);
     }
 }

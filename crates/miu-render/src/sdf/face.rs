@@ -239,6 +239,14 @@ fn draw_eyes(pm: &mut Pixmap, h: &Head, pose: &Pose, look: &Appearance, roll: f3
             continue;
         };
         fill(pm, &ball, pal.eye, fade);
+        if pose.dizzy > 0.5 {
+            // Chóng mặt: mắt xoáy ốc quay tròn thay cho con ngươi.
+            if let Some(path) = spiral(e.pos, rx.min(ry) * 0.9, pose.time * 8.0 * side) {
+                stroke(pm, &path, pal.pupil, fade, 0.8 * k.sqrt());
+            }
+            stroke(pm, &ball, pal.outline, fade, 1.0 * k.sqrt());
+            continue;
+        }
         // Con ngươi dọc, nở tròn khi giật mình hoặc đang rình.
         let round = pose.startle.max(pose.crouch);
         let look_dir = V2::new(pose.look.x, pose.look.y) * (0.6 * k);
@@ -253,6 +261,23 @@ fn draw_eyes(pm: &mut Pixmap, h: &Head, pose: &Pose, look: &Appearance, roll: f3
         }
         stroke(pm, &ball, pal.outline, fade, 1.0 * k.sqrt());
     }
+}
+
+/// Đường xoáy ốc hai vòng, bán kính ngoài `r`, xoay theo góc `turn`.
+fn spiral(c: V2, r: f32, turn: f32) -> Option<Path> {
+    let mut pb = PathBuilder::new();
+    let steps = 28;
+    for i in 0..=steps {
+        let t = i as f32 / steps as f32;
+        let a = turn + t * std::f32::consts::TAU * 2.0;
+        let p = c + V2::new(a.cos(), a.sin()) * (r * t);
+        if i == 0 {
+            pb.move_to(p.x, p.y);
+        } else {
+            pb.line_to(p.x, p.y);
+        }
+    }
+    pb.finish()
 }
 
 fn draw_accessory(pm: &mut Pixmap, s: &Skeleton, look: &Appearance, f: &Frame, facing: f32) {

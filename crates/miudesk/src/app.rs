@@ -4,7 +4,7 @@ use std::time::{Duration, Instant};
 
 use miu_audio::{Player, Sound};
 use miu_config::{Config, Watcher};
-use miu_core::{Event, Input, Pet, State, Vec2};
+use miu_core::{Button, Event, Input, Pet, State, Vec2};
 use miu_platform::Overlay;
 use miu_render::{Appearance, CatRenderer, Palette};
 
@@ -130,8 +130,9 @@ pub fn run() -> Result<(), Box<dyn Error>> {
         pet.update(
             dt,
             Input {
-                cursor: Vec2::new(cx, cy),
-                clicked: down && !was_down,
+                press: (down && !was_down).then_some(Button::Left),
+                held: down,
+                ..Input::at(Vec2::new(cx, cy))
             },
         );
         was_down = down;
@@ -142,6 +143,10 @@ pub fn run() -> Result<(), Box<dyn Error>> {
                     Event::Startled => Sound::Mew,
                     Event::Pounced => Sound::Chirp,
                     Event::Yawned => Sound::Yawn,
+                    Event::Swatted | Event::Rolled => Sound::Chirp,
+                    Event::Picked | Event::Dizzy => Sound::Mew,
+                    // Vuốt ve thì gừ gừ (qua `is_purring`), thả xuống thì im lặng.
+                    Event::Petted | Event::Dropped => continue,
                 });
             }
             p.set_purring(pet.is_purring());

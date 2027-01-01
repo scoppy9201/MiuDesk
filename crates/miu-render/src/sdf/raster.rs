@@ -17,6 +17,8 @@ pub struct Surface<'a> {
     pub scale: f32,
     /// Mặt quay về người xem bao nhiêu, -1..1 (để hiện lòng tai).
     pub facing: f32,
+    /// Mức nằm ngửa, 0..1: bụng quay lên trên màn hình.
+    pub belly_up: f32,
 }
 
 /// Ảnh đích ở dạng RGBA đã nhân trước alpha.
@@ -165,6 +167,8 @@ fn base_color(pr: &Prim, t: f32, p: V2, s: &Surface) -> [f32; 3] {
             }
             let r = pr.ra + (pr.rb - pr.ra) * t;
             let v = (p - a.lerp(b, t)).dot(up) / r.max(1.0);
+            // Nằm ngửa thì bụng ở phía trên màn hình.
+            let v = v * (1.0 - 2.0 * smoothstep(0.35, 0.75, s.belly_up));
             body_color(u, v, s, fur, cream, stripe_c)
         }
         Part::Head => {

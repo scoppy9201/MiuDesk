@@ -37,6 +37,16 @@ pub struct Pose {
     pub crouch: f32,
     /// Độ cao cú nhảy, 0..1 (1 là đỉnh).
     pub hop: f32,
+    /// Mức được vuốt ve, 0..1 (nhắm mắt, ngửa đầu dụi vào tay).
+    pub pet: f32,
+    /// Tiến trình cú vả chân, 0..1 (0 là không vả).
+    pub swat: f32,
+    /// Mức nằm lăn ngửa giơ chân, 0..1.
+    pub roll: f32,
+    /// Mức bị xách lên, 0..1 (chân và đuôi buông thõng).
+    pub dangle: f32,
+    /// Mức chóng mặt, 0..1.
+    pub dizzy: f32,
     /// Hướng nhìn theo toạ độ màn hình, độ dài tối đa 1.
     pub look: Vec2,
     /// Tổng thời gian đã chạy, giây.
@@ -63,6 +73,11 @@ impl Default for Pose {
             groom: 0.0,
             crouch: 0.0,
             hop: 0.0,
+            pet: 0.0,
+            swat: 0.0,
+            roll: 0.0,
+            dangle: 0.0,
+            dizzy: 0.0,
             look: Vec2::ZERO,
             time: 0.0,
         }

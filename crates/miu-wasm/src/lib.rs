@@ -6,7 +6,7 @@
 use std::cell::RefCell;
 
 use miu_audio::Sound;
-use miu_core::{Event, Input, Pet, PetConfig, Pose, Vec2};
+use miu_core::{Button, Event, Input, Pet, PetConfig, Pose, Vec2};
 use miu_render::{Appearance, CatRenderer, Palette};
 
 struct Demo {
@@ -86,12 +86,28 @@ pub extern "C" fn miu_set_name(len: u32) -> u32 {
 }
 
 /// Tiến một bước; toạ độ con trỏ cùng đơn vị với vị trí đã khởi tạo.
+/// `press`: nút vừa bấm ở khung này (0 không, 1 trái, 2 phải, 3 giữa). `held`: nút trái
+/// đang giữ. `scroll`: số nấc lăn chuột, dương là lăn lên.
 #[unsafe(no_mangle)]
-pub extern "C" fn miu_update(dt: f32, cursor_x: f32, cursor_y: f32, clicked: u32) {
+pub extern "C" fn miu_update(
+    dt: f32,
+    cursor_x: f32,
+    cursor_y: f32,
+    press: u32,
+    held: u32,
+    scroll: f32,
+) {
     with(|d| {
         let input = Input {
             cursor: Vec2::new(cursor_x, cursor_y),
-            clicked: clicked != 0,
+            press: match press {
+                1 => Some(Button::Left),
+                2 => Some(Button::Right),
+                3 => Some(Button::Middle),
+                _ => None,
+            },
+            held: held != 0,
+            scroll: if scroll.is_finite() { scroll } else { 0.0 },
         };
         d.pet.update(dt, input);
         for e in d.pet.drain_events() {
@@ -159,11 +175,30 @@ fn event_bit(e: Event) -> u32 {
         Event::Startled => 1,
         Event::Pounced => 2,
         Event::Yawned => 3,
+        Event::Petted => 5,
+        Event::Swatted => 6,
+        Event::Rolled => 7,
+        Event::Picked => 8,
+        Event::Dropped => 9,
+        Event::Dizzy => 10,
     }
 }
 
+/// 1 nếu điểm (x, y) nằm trên mèo, để trang web quyết định có giữ chuột lại không.
+#[unsafe(no_mangle)]
+pub extern "C" fn miu_hits(x: f32, y: f32) -> u32 {
+    with(|d| u32::from(d.pet.hits(Vec2::new(x, y)))).unwrap_or(0)
+}
+
+/// 1 nếu đang giữ chuột trên mèo hoặc đang xách mèo.
+#[unsafe(no_mangle)]
+pub extern "C" fn miu_held() -> u32 {
+    with(|d| u32::from(d.pet.is_held())).unwrap_or(0)
+}
+
 /// Lấy và xoá các sự kiện từ lần gọi trước, dạng bit:
-/// 1 thức dậy, 2 giật mình, 4 vồ, 8 ngáp, 16 đang gừ gừ.
+/// 1 thức dậy, 2 giật mình, 4 vồ, 8 ngáp, 16 đang gừ gừ, 32 được vuốt ve, 64 vả,
+/// 128 lăn ngửa, 256 bị nhấc lên, 512 được thả, 1024 chóng mặt.
 #[unsafe(no_mangle)]
 pub extern "C" fn miu_take_events() -> u32 {
     with(|d| std::mem::take(&mut d.events)).unwrap_or(0)
@@ -212,6 +247,11 @@ pub extern "C" fn miu_state() -> u32 {
         Groom => 7,
         Crouch => 8,
         Pounce => 9,
+        Petted => 10,
+        Swat => 11,
+        Rolling => 12,
+        Dragged => 13,
+        Dizzy => 14,
     })
     .unwrap_or(0)
 }
@@ -344,7 +384,7 @@ mod tests {
     fn renders_through_the_c_interface() {
         miu_init(1.0, 100.0, 200.0);
         for _ in 0..30 {
-            miu_update(1.0 / 60.0, 500.0, 200.0, 0);
+            miu_update(1.0 / 60.0, 500.0, 200.0, 0, 0, 0.0);
         }
         assert!(!miu_render().is_null());
         assert!(!miu_render_rgba().is_null());
@@ -353,6 +393,27 @@ mod tests {
         assert!(miu_left() > 100.0 - 120.0);
         assert!(!miu_sound(0).is_null() && miu_sound_len() > 1000);
         assert_eq!(miu_take_events(), 0);
+
+        // Bấm trái trúng mèo: vuốt ve (bit 32) và gừ gừ (bit 16).
+        let (x, y) = (miu_left() + 120.0, miu_top() + 160.0 - 45.0);
+        assert_eq!(miu_hits(x, y), 1);
+        assert_eq!(miu_hits(x + 900.0, y), 0);
+        miu_update(1.0 / 60.0, x, y, 1, 0, 0.0);
+        let events = miu_take_events();
+        assert_ne!(events & 32, 0, "{events:b}");
+        assert_eq!(miu_state(), 10);
+        // Giữ chuột trái rồi kéo: bị nhấc lên.
+        for _ in 0..200 {
+            miu_update(1.0 / 60.0, x, y, 0, 0, 0.0);
+        }
+        miu_update(1.0 / 60.0, x, y, 1, 1, 0.0);
+        assert_eq!(miu_held(), 1);
+        miu_update(1.0 / 60.0, x + 40.0, y, 0, 1, 0.0);
+        assert_eq!(miu_state(), 13);
+        assert_ne!(miu_take_events() & 256, 0);
+        miu_update(1.0 / 60.0, x + 40.0, y, 0, 0, 0.0);
+        assert_ne!(miu_take_events() & 512, 0);
+        assert_eq!(miu_held(), 0);
 
         let name = "Mochi".as_bytes();
         let buf = miu_text_buffer();

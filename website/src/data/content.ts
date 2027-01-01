@@ -12,6 +12,11 @@ export const stateLabels = [
     'Đang liếm chân rửa mặt',
     'Phục xuống, ngoáy mông rình…',
     'Vồ!',
+    'Được vuốt ve, gừ gừ',
+    'Vả cho một cái!',
+    'Nằm ngửa giơ bốn chân',
+    'Đang bị xách đi',
+    'Chóng mặt quá…',
 ]
 
 export const suggestedNames = ['Miu', 'Mun', 'Bơ', 'Mochi', 'Tiêu', 'Xíu', 'Sữa', 'Đậu', 'Bông', 'Mít']

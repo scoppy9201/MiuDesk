@@ -33,7 +33,7 @@ MiuDesk đọc tỉ lệ hiển thị (DPI) của Windows. Nếu bạn vừa đ�
 ## Không nghe tiếng mèo
 
 - Kiểm tra **Tắt tiếng** trong menu khay và **Âm lượng** trong cài đặt.
-- Mèo chỉ kêu khi có chuyện: thức dậy, giật mình, vồ, ngáp. Tiếng gừ gừ chỉ có khi mèo ngủ.
+- Mèo chỉ kêu khi có chuyện: thức dậy, giật mình, vồ, ngáp, bị vả, bị xách. Tiếng gừ gừ chỉ có khi mèo ngủ hoặc được vuốt ve.
 
 ## Sửa tay tệp cấu hình nhưng không có tác dụng
 

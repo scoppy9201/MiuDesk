@@ -2,6 +2,7 @@
 
 ## Chưa phát hành
 
+- Chơi với mèo: bấm trái để vuốt ve (gừ gừ), bấm phải bị vả, bấm giữa giật mình, lăn chuột thì nằm ngửa, giữ và kéo để xách đi, lắc mạnh thì chóng mặt; con trỏ lảng vảng cạnh mèo đang ngủ cũng đánh thức. Trang web dùng được đủ các cách này. `miu_update` của WebAssembly đổi tham số (xem tài liệu nhúng).
 - Bộ xương 3D cho mèo (`miu-core::rig`): khớp có lò xo riêng nên đầu, tai, đuôi trễ nhịp rồi nảy về; dáng bước đi và phi; co giãn khi đổi động tác; thở, giật tai ngẫu nhiên, đuôi vẫy thành sóng. Mèo quay mặt như bị dắt dây, quay qua phía trước khi đổi chiều và nhìn người xem khi đứng yên. 
 - Bộ vẽ mới cho bộ xương 3D (`CatRenderer::render_rig`): khối hoà mềm, viền đều, đổ sáng theo hình khối, bóng mềm; hoa văn vẽ thẳng lên thân; mặt và phụ kiện xoay theo đầu. Khoảng 1 ms mỗi khung hình.
 - App, web, cửa sổ cài đặt và biểu tượng khay chuyển sang mèo 3D; bỏ hình vẽ 2D cũ. Khung vẽ cao thêm 10 pixel để mèo nằm quay ra không bị cắt.

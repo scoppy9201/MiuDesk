@@ -507,10 +507,12 @@ fn apply_gestures(s: &mut Skeleton, p: &Pose) {
     // Liếm chân: nhấc chân trước phải lên miệng, cúi đầu xuống.
     if p.groom > 0.0 {
         let lick = (p.time * 9.0).sin() * 1.5;
-        let paw = s.chest + v(11.0, -2.0, 14.0 + lick);
+        // Cúi đầu xuống gặp bàn chân. Bàn chân giơ trước cằm, lệch về phía người xem
+        // để cái đầu to không che mất.
+        let down = v(2.0, -1.0, -8.0) * p.groom;
+        let paw = s.snout + down + v(5.0, -10.0, -7.0 + lick);
         let leg = &mut s.legs[FRONT_RIGHT];
         leg.paw = leg.paw.lerp(paw, p.groom);
-        let down = v(2.0, -1.0, -6.0) * p.groom;
         for j in [&mut s.head, &mut s.snout, &mut s.ear_left, &mut s.ear_right] {
             *j += down;
         }
@@ -1145,5 +1147,27 @@ mod tests {
                 );
             }
         }
+    }
+
+    #[test]
+    fn grooming_paw_reaches_the_mouth() {
+        let pose = Pose {
+            sit: 1.0,
+            groom: 1.0,
+            ..Pose::default()
+        };
+        let mut rig = Rig::new(&Pose::default());
+        for _ in 0..240 {
+            rig.update(DT, &pose, State::Groom, Vec3::ZERO);
+        }
+        let s = rig.skeleton();
+        let paw = s.legs[FRONT_RIGHT].paw;
+        let other = s.legs[FRONT_LEFT].paw;
+        assert!(paw.z > other.z + 10.0, "chân phải giơ lên: {paw:?}");
+        assert!(
+            (paw - s.snout).length() < 16.0,
+            "chân phải tới gần miệng: {paw:?} {:?}",
+            s.snout
+        );
     }
 }

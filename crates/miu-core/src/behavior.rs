@@ -444,35 +444,7 @@ impl Pet {
                     self.enter(State::Idle);
                 }
             }
-            State::Petted => {
-                self.vel = self.vel * (-10.0 * dt).exp();
-                if self.state_time >= self.cfg.pet_time {
-                    self.still_time = self.still_time.max(self.cfg.sit_after + 0.1);
-                    self.enter(State::Sit);
-                }
-            }
-            State::Swat => {
-                self.vel = self.vel * (-10.0 * dt).exp();
-                self.face(to.x);
-                if self.state_time >= self.cfg.swat_time {
-                    self.enter(State::Idle);
-                }
-            }
-            State::Rolling => {
-                self.vel = Vec2::ZERO;
-                self.roll_timer -= dt;
-                if self.roll_timer <= 0.0 {
-                    self.still_time = 0.0;
-                    self.enter(State::Idle);
-                }
-            }
-            State::Dizzy => {
-                self.vel = Vec2::ZERO;
-                if self.state_time >= self.cfg.dizzy_time {
-                    self.still_time = 0.0;
-                    self.enter(State::Idle);
-                }
-            }
+            State::Petted | State::Swat | State::Rolling | State::Dizzy => self.play(dt, to),
             State::Dragged => {}
             State::Yawn | State::Groom => {
                 self.vel = self.vel * (-10.0 * dt).exp();
@@ -514,6 +486,42 @@ impl Pet {
             self.state_time = 0.0;
             self.wake_accum = 0.0;
             self.near_time = 0.0;
+        }
+    }
+
+    /// Các trạng thái chơi với người: vuốt ve, vả, nằm ngửa, chóng mặt.
+    fn play(&mut self, dt: f32, to: Vec2) {
+        match self.state {
+            State::Petted => {
+                self.vel = self.vel * (-10.0 * dt).exp();
+                if self.state_time >= self.cfg.pet_time {
+                    self.still_time = self.still_time.max(self.cfg.sit_after + 0.1);
+                    self.enter(State::Sit);
+                }
+            }
+            State::Swat => {
+                self.vel = self.vel * (-10.0 * dt).exp();
+                self.face(to.x);
+                if self.state_time >= self.cfg.swat_time {
+                    self.enter(State::Idle);
+                }
+            }
+            State::Rolling => {
+                self.vel = Vec2::ZERO;
+                self.roll_timer -= dt;
+                if self.roll_timer <= 0.0 {
+                    self.still_time = 0.0;
+                    self.enter(State::Idle);
+                }
+            }
+            State::Dizzy => {
+                self.vel = Vec2::ZERO;
+                if self.state_time >= self.cfg.dizzy_time {
+                    self.still_time = 0.0;
+                    self.enter(State::Idle);
+                }
+            }
+            _ => {}
         }
     }
 

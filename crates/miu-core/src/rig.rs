@@ -717,50 +717,11 @@ impl Rig {
 
     /// Tiến `dt` giây. `moved` là quãng mèo vừa đi trên mặt đất (toạ độ thế giới, đơn vị
     /// thiết kế); các khớp bị kéo lại phía sau rồi đuổi theo, tạo quán tính.
-    pub fn update(&mut self, dt: f32, pose: &Pose, state: State, moved: Vec3) {
-        // Dịch chuyển quá lớn là dịch tức thời (đổi màn hình, đổi cấu hình): không kéo trễ.
-        if moved.length() < 60.0 {
-            for s in self.all_springs() {
-                s.shift(-moved);
-            }
-        }
-
-        if let Some(prev) = self.state
-            && prev != state
-        {
-            self.squash.kick(squash_kick(prev, state));
-        }
-        self.state = Some(state);
-        self.squash.step(0.0, feel::SQUASH, dt);
-
-        // Giật tai ngẫu nhiên mỗi 2,5–6 giây khi thức.
-        self.ear_timer -= dt;
-        if self.ear_timer <= 0.0 {
-            self.ear_timer = 2.5 + 3.5 * self.random();
-            if pose.sleep < 0.5 {
-                let which = usize::from(self.random() < 0.5);
-                self.ears[which].velocity += Vec3::new(0.0, 0.0, -90.0);
-            }
-        }
-
-        let t = target_skeleton(pose);
-        let [hips, spine, chest] = &mut self.body;
+    /// Giữ độ dài xương: bị kéo giật quá mạnh (xách rồi lắc) thì lò xo trễ nhiều,
+    /// nhưng thân, cổ, đầu, tai không bị kéo dài hay ép ngắn quá 20%, bàn chân không
+    /// xa gốc chân hơn chiều dài chân.
+    fn keep_bone_lengths(&mut self, t: &Skeleton) {
         let s = &mut self.skeleton;
-        s.hips = hips.step(t.hips, feel::BODY, dt);
-        s.spine = spine.step(t.spine, feel::BODY, dt);
-        s.chest = chest.step(t.chest, feel::BODY, dt);
-        s.neck = self.neck.step(t.neck, feel::NECK, dt);
-        s.head = self.head[0].step(t.head, feel::HEAD, dt);
-        s.snout = self.head[1].step(t.snout, feel::HEAD, dt);
-        s.ear_left = self.ears[0].step(t.ear_left, feel::EAR, dt);
-        s.ear_right = self.ears[1].step(t.ear_right, feel::EAR, dt);
-        for i in 0..4 {
-            s.legs[i].root = self.roots[i].step(t.legs[i].root, feel::BODY, dt);
-            s.legs[i].paw = self.paws[i].step(t.legs[i].paw, feel::PAW, dt);
-        }
-
-        // Giữ độ dài xương: bị kéo giật quá mạnh (xách rồi lắc) thì lò xo trễ nhiều,
-        // nhưng thân, cổ, đầu, tai không bị kéo dài hay ép ngắn quá 20%.
         let limit = |child: Vec3, parent: Vec3, rest: f32| -> Vec3 {
             let d = child - parent;
             let len = d.length();
@@ -803,6 +764,52 @@ impl Rig {
         self.head[1].value = s.snout;
         self.ears[0].value = s.ear_left;
         self.ears[1].value = s.ear_right;
+    }
+
+    pub fn update(&mut self, dt: f32, pose: &Pose, state: State, moved: Vec3) {
+        // Dịch chuyển quá lớn là dịch tức thời (đổi màn hình, đổi cấu hình): không kéo trễ.
+        if moved.length() < 60.0 {
+            for s in self.all_springs() {
+                s.shift(-moved);
+            }
+        }
+
+        if let Some(prev) = self.state
+            && prev != state
+        {
+            self.squash.kick(squash_kick(prev, state));
+        }
+        self.state = Some(state);
+        self.squash.step(0.0, feel::SQUASH, dt);
+
+        // Giật tai ngẫu nhiên mỗi 2,5–6 giây khi thức.
+        self.ear_timer -= dt;
+        if self.ear_timer <= 0.0 {
+            self.ear_timer = 2.5 + 3.5 * self.random();
+            if pose.sleep < 0.5 {
+                let which = usize::from(self.random() < 0.5);
+                self.ears[which].velocity += Vec3::new(0.0, 0.0, -90.0);
+            }
+        }
+
+        let t = target_skeleton(pose);
+        let [hips, spine, chest] = &mut self.body;
+        let s = &mut self.skeleton;
+        s.hips = hips.step(t.hips, feel::BODY, dt);
+        s.spine = spine.step(t.spine, feel::BODY, dt);
+        s.chest = chest.step(t.chest, feel::BODY, dt);
+        s.neck = self.neck.step(t.neck, feel::NECK, dt);
+        s.head = self.head[0].step(t.head, feel::HEAD, dt);
+        s.snout = self.head[1].step(t.snout, feel::HEAD, dt);
+        s.ear_left = self.ears[0].step(t.ear_left, feel::EAR, dt);
+        s.ear_right = self.ears[1].step(t.ear_right, feel::EAR, dt);
+        for i in 0..4 {
+            s.legs[i].root = self.roots[i].step(t.legs[i].root, feel::BODY, dt);
+            s.legs[i].paw = self.paws[i].step(t.legs[i].paw, feel::PAW, dt);
+        }
+
+        self.keep_bone_lengths(&t);
+        let s = &mut self.skeleton;
 
         // Đuôi: gốc bám theo hông, mỗi đốt đuổi theo đích bằng lò xo rồi được kéo lại
         // cho đúng độ dài đốt, nên đuôi uốn theo quán tính mà không bị giãn.

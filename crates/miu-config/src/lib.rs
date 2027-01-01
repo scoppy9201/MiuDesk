@@ -6,7 +6,7 @@ use std::io;
 use std::path::{Path, PathBuf};
 use std::time::SystemTime;
 
-use miu_core::PetConfig;
+use miu_core::{PetConfig, ToyKind};
 use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -22,6 +22,8 @@ pub struct Config {
     pub volume: f32,
     pub muted: bool,
     pub autostart: bool,
+    /// Đồ chơi khi rảnh: "yarn", "mouse", "feather" hoặc "none".
+    pub toy: String,
 }
 
 impl Default for Config {
@@ -33,12 +35,21 @@ impl Default for Config {
             volume: 0.7,
             muted: false,
             autostart: false,
+            toy: "yarn".into(),
         }
     }
 }
 
 pub const SIZE_RANGE: (f32, f32) = (0.6, 1.6);
 pub const SPEED_RANGE: (f32, f32) = (0.5, 1.8);
+
+/// Các lựa chọn đồ chơi: mã lưu trong tệp, tên hiển thị, loại.
+pub const TOYS: [(&str, &str, Option<ToyKind>); 4] = [
+    ("yarn", "Cuộn len", Some(ToyKind::Yarn)),
+    ("mouse", "Chuột đồ chơi", Some(ToyKind::Mouse)),
+    ("feather", "Lông vũ", Some(ToyKind::Feather)),
+    ("none", "Không chơi", None),
+];
 
 impl Config {
     /// Đưa mọi giá trị về khoảng hợp lệ (tệp có thể bị sửa tay).
@@ -54,7 +65,17 @@ impl Config {
         self.speed = fix(self.speed, SPEED_RANGE, 1.0);
         self.volume = fix(self.volume, (0.0, 1.0), 0.7);
         self.name = self.name.chars().take(40).collect();
+        if !TOYS.iter().any(|(id, _, _)| *id == self.toy) {
+            self.toy = Config::default().toy;
+        }
         self
+    }
+
+    /// Đồ chơi đã chọn; `None` là không chơi.
+    pub fn toy_kind(&self) -> Option<ToyKind> {
+        TOYS.iter()
+            .find(|(id, _, _)| *id == self.toy)
+            .map_or(Some(ToyKind::Yarn), |t| t.2)
     }
 
     /// Tỉ lệ vẽ thực tế với màn hình có tỉ lệ DPI `dpi`.
@@ -68,6 +89,7 @@ impl Config {
         c.max_speed *= self.speed;
         c.accel *= self.speed;
         c.run_speed *= self.speed;
+        c.toy = self.toy_kind();
         c
     }
 
@@ -201,6 +223,26 @@ mod tests {
         assert!(fast.max_speed > base.max_speed);
         assert_eq!(fast.follow_distance, base.follow_distance);
         assert!((big.follow_distance - base.follow_distance * 3.0).abs() < 1e-3);
+    }
+
+    #[test]
+    fn toy_choice_reaches_the_pet_and_bad_values_fall_back() {
+        let none = Config {
+            toy: "none".into(),
+            ..Config::default()
+        };
+        assert_eq!(none.pet_config(1.0).toy, None);
+        let feather = Config {
+            toy: "feather".into(),
+            ..Config::default()
+        };
+        assert_eq!(feather.pet_config(1.0).toy, Some(ToyKind::Feather));
+        let bad = Config {
+            toy: "bóng bay".into(),
+            ..Config::default()
+        }
+        .clamped();
+        assert_eq!(bad.toy, "yarn");
     }
 
     #[test]

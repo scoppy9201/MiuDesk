@@ -58,7 +58,7 @@ onBeforeUnmount(() => clearInterval(timer))
         </div>
 
         <!-- Màn hình thu nhỏ -->
-        <div class="relative mt-14 overflow-hidden rounded-xl border border-line bg-[#e8dccf] dark:bg-[#2a2420]">
+        <div class="relative mt-14 overflow-hidden rounded-xl border border-line bg-[#e8dccf]">
             <DesktopProps />
 
             <div class="relative grid min-h-[33rem] gap-6 p-5 pt-36 pb-24 sm:p-8 sm:pt-36 sm:pb-24 md:grid-cols-[1.15fr_1fr] lg:pl-28">
@@ -66,7 +66,7 @@ onBeforeUnmount(() => clearInterval(timer))
                     <div class="absolute -top-[9.6rem] right-4 z-10">
                         <CatPortrait :name="shown" :kind="3" :size="1.05" />
                     </div>
-                    <div class="overflow-hidden rounded-lg border border-black/10 bg-paper shadow-[0_8px_32px_#00000030] dark:border-white/10">
+                    <div class="overflow-hidden rounded-lg border border-black/10 bg-paper shadow-[0_8px_32px_#00000030]">
                         <WinTitleBar title="Tên mèo" :maximize="false" />
                         <form class="px-5 pt-2 pb-5" @submit.prevent>
                             <label for="hero-name" class="text-[13px] text-muted">Gõ một cái tên, mèo đổi ngay theo tên đó</label>
@@ -96,7 +96,7 @@ onBeforeUnmount(() => clearInterval(timer))
                     </div>
                 </div>
 
-                <div class="hidden self-end overflow-hidden rounded-lg border border-black/10 bg-paper shadow-[0_8px_32px_#00000030] md:block dark:border-white/10">
+                <div class="hidden self-end overflow-hidden rounded-lg border border-black/10 bg-paper shadow-[0_8px_32px_#00000030] md:block">
                     <WinTitleBar title="Thử ngay trên trang này" :maximize="false" />
                     <ul class="space-y-2 px-5 pt-2 pb-4 text-[13px]">
                         <li><strong class="font-semibold">Rê chuột</strong> khắp trang, mèo chạy theo.</li>
@@ -118,7 +118,7 @@ onBeforeUnmount(() => clearInterval(timer))
             </div>
 
             <!-- Thanh tác vụ kiểu Windows 11 -->
-            <div class="absolute inset-x-0 bottom-0 flex h-12 items-center border-t border-black/5 bg-paper/85 px-3 backdrop-blur-xl dark:border-white/5">
+            <div class="absolute inset-x-0 bottom-0 flex h-12 items-center border-t border-black/5 bg-paper/85 px-3 backdrop-blur-xl">
                 <div class="mx-auto flex items-center gap-1">
                     <span class="grid size-10 place-items-center rounded-md hover:bg-ink/5">
                         <svg viewBox="0 0 20 20" class="size-5" aria-hidden="true"><circle cx="10" cy="10" r="7.5" fill="none" stroke="var(--c-accent-fg)" stroke-width="2" /><circle cx="10" cy="10" r="3" fill="var(--c-accent)" /></svg>

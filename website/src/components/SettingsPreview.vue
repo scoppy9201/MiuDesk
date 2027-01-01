@@ -43,7 +43,7 @@ const icons: Record<string, string> = {
             body="Bấm chuột phải vào biểu tượng mèo ở khay hệ thống, chọn Cài đặt. Đổi gì mèo đổi ngay, không có nút Lưu. Cửa sổ dưới đây dùng được, bạn thử kéo xem."
         />
 
-        <div class="mt-10 overflow-hidden rounded-xl border border-black/10 bg-cream shadow-[0_16px_48px_#0000002e] dark:border-white/10">
+        <div class="mt-10 overflow-hidden rounded-xl border border-black/10 bg-cream shadow-[0_16px_48px_#0000002e]">
             <WinTitleBar title="Cài đặt MiuDesk" />
             <div class="grid md:grid-cols-[15rem_1fr]">
                 <nav class="px-2 pb-4" aria-label="Mục cài đặt">

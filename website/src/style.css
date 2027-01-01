@@ -26,34 +26,18 @@
 }
 
 :root {
-    color-scheme: light dark;
-    --c-page: #f3f3f3;
-    --c-surface: #ffffff;
-    --c-subtle: #f9f9f9;
-    --c-line: #e5e5e5;
-    --c-line-strong: #d1d1d1;
-    --c-text: #1b1b1b;
-    --c-muted: #5f5f5f;
+    /* Màu thương hiệu kem và cam của MiuDesk. */
+    --c-page: #fbf5ec;
+    --c-surface: #fffaf3;
+    --c-subtle: #f6ecdf;
+    --c-line: #eadfcf;
+    --c-line-strong: #d9c8b2;
+    --c-text: #2b1e16;
+    --c-muted: #7a665a;
     --c-accent: #ef8f3c;
-    --c-accent-fg: #b35a12;
-    --c-on-accent: #1b1b1b;
-    --c-code: #1f1f1f;
-}
-
-@media (prefers-color-scheme: dark) {
-    :root {
-        --c-page: #202020;
-        --c-surface: #2b2b2b;
-        --c-subtle: #272727;
-        --c-line: #3a3a3a;
-        --c-line-strong: #4a4a4a;
-        --c-text: #ffffff;
-        --c-muted: #b4b4b4;
-        --c-accent: #f5a35c;
-        --c-accent-fg: #f7b57a;
-        --c-on-accent: #1b1b1b;
-        --c-code: #181818;
-    }
+    --c-accent-fg: #c9651f;
+    --c-on-accent: #2b1e16;
+    --c-code: #2b1e16;
 }
 
 html {

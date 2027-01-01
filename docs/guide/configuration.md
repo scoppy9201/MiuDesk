@@ -27,6 +27,8 @@ Tệp chưa tồn tại thì MiuDesk dùng giá trị mặc định và tạo t�
 | `muted` | đúng/sai | `false` | | Tắt hẳn tiếng mèo |
 | `autostart` | đúng/sai | `false` | | Chạy MiuDesk khi đăng nhập Windows |
 | `toy` | chữ | `"yarn"` | `yarn`, `mouse`, `feather`, `none` | Đồ chơi khi rảnh: cuộn len, chuột đồ chơi, lông vũ, hoặc không chơi |
+| `theme` | chữ | `"ginger"` | `ginger`, `matcha` | Giao diện cửa sổ cài đặt: Gừng hoặc Trà xanh |
+| `polite` | đúng/sai | `true` | | Con trỏ đứng yên trên nhân vật một lúc thì nhân vật bước sang bên nhường chỗ |
 
 Giá trị nằm ngoài giới hạn được kéo về mép gần nhất. Giá trị hỏng (ví dụ không phải số) được thay bằng mặc định. Trường thiếu cũng dùng mặc định, nên tệp chỉ cần chứa những gì bạn muốn đổi.
 

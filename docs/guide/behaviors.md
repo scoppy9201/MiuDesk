@@ -25,6 +25,7 @@ order: 7
 | Bấm chuột phải vào mèo | Quay sang, giơ chân vả con trỏ |
 | Bấm chuột giữa vào mèo | Giật mình dựng lông |
 | Lăn chuột trên mèo | Nằm ngửa giơ bốn chân đạp đạp, dừng lăn chừng 2 giây thì đứng dậy |
+| Để con trỏ yên trên thân mèo chừng 1,5 giây | Bước sang bên nhường chỗ để bạn thấy thứ đang trỏ; đứng yên ở đó tới khi con trỏ đi chỗ khác. Tắt bằng `polite` trong cấu hình. |
 | Giữ chuột trái trên mèo rồi kéo | Bị xách gáy, chân và đuôi buông thõng, đu đưa theo tay. Thả ra thì mèo rơi xuống chỗ đó. |
 | Đang xách mà lắc mạnh qua lại | Thả ra thì mèo chóng mặt: mắt xoáy ốc, đầu lắc vòng tròn |
 | Bấm bất kỳ nút nào khi mèo đang ngủ | Giật mình thức dậy |

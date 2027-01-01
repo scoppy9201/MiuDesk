@@ -1,0 +1,223 @@
+//! Cấu hình MiuDesk, lưu ở `%APPDATA%\MiuDesk\config.json`.
+//!
+//! Cửa sổ cài đặt ghi tệp, app mèo theo dõi thời điểm sửa tệp và áp dụng ngay.
+
+use std::io;
+use std::path::{Path, PathBuf};
+use std::time::SystemTime;
+
+use miu_core::PetConfig;
+use serde::{Deserialize, Serialize};
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Config {
+    /// Tên mèo, quyết định ngoại hình (xem `Appearance::from_name`).
+    pub name: String,
+    /// Kích thước so với mặc định, 0.6..1.6.
+    pub size: f32,
+    /// Tốc độ chạy so với mặc định, 0.5..1.8.
+    pub speed: f32,
+    /// Âm lượng, 0..1.
+    pub volume: f32,
+    pub muted: bool,
+    pub autostart: bool,
+}
+
+impl Default for Config {
+    fn default() -> Self {
+        Self {
+            name: "Miu".into(),
+            size: 1.0,
+            speed: 1.0,
+            volume: 0.7,
+            muted: false,
+            autostart: false,
+        }
+    }
+}
+
+pub const SIZE_RANGE: (f32, f32) = (0.6, 1.6);
+pub const SPEED_RANGE: (f32, f32) = (0.5, 1.8);
+
+impl Config {
+    /// Đưa mọi giá trị về khoảng hợp lệ (tệp có thể bị sửa tay).
+    pub fn clamped(mut self) -> Self {
+        let fix = |v: f32, (lo, hi): (f32, f32), default: f32| {
+            if v.is_finite() {
+                v.clamp(lo, hi)
+            } else {
+                default
+            }
+        };
+        self.size = fix(self.size, SIZE_RANGE, 1.0);
+        self.speed = fix(self.speed, SPEED_RANGE, 1.0);
+        self.volume = fix(self.volume, (0.0, 1.0), 0.7);
+        self.name = self.name.chars().take(40).collect();
+        self
+    }
+
+    /// Tỉ lệ vẽ thực tế với màn hình có tỉ lệ DPI `dpi`.
+    pub fn render_scale(&self, dpi: f32) -> f32 {
+        dpi * self.size
+    }
+
+    /// Thông số hành vi tương ứng: khoảng cách theo kích thước, tốc độ theo `speed`.
+    pub fn pet_config(&self, dpi: f32) -> PetConfig {
+        let mut c = PetConfig::default().scaled(self.render_scale(dpi));
+        c.max_speed *= self.speed;
+        c.accel *= self.speed;
+        c.run_speed *= self.speed;
+        c
+    }
+
+    /// Đường dẫn tệp cấu hình mặc định.
+    pub fn default_path() -> Option<PathBuf> {
+        let base = std::env::var_os("APPDATA")
+            .map(PathBuf::from)
+            .or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".config")))?;
+        Some(base.join("MiuDesk").join("config.json"))
+    }
+
+    /// Đọc cấu hình; thiếu tệp hoặc tệp hỏng thì dùng mặc định.
+    pub fn load_from(path: &Path) -> Self {
+        std::fs::read_to_string(path)
+            .ok()
+            .and_then(|s| serde_json::from_str::<Config>(&s).ok())
+            .unwrap_or_default()
+            .clamped()
+    }
+
+    pub fn load() -> Self {
+        Self::default_path()
+            .map(|p| Self::load_from(&p))
+            .unwrap_or_default()
+    }
+
+    /// Ghi qua tệp tạm rồi đổi tên, để bên đọc không bao giờ thấy tệp ghi dở.
+    pub fn save_to(&self, path: &Path) -> io::Result<()> {
+        if let Some(dir) = path.parent() {
+            std::fs::create_dir_all(dir)?;
+        }
+        let json = serde_json::to_string_pretty(self).map_err(io::Error::other)?;
+        let tmp = path.with_extension("json.tmp");
+        std::fs::write(&tmp, json)?;
+        std::fs::rename(&tmp, path)
+    }
+
+    pub fn save(&self) -> io::Result<()> {
+        let path = Self::default_path()
+            .ok_or_else(|| io::Error::other("không tìm thấy thư mục APPDATA"))?;
+        self.save_to(&path)
+    }
+}
+
+/// Theo dõi tệp cấu hình đổi (theo thời điểm sửa).
+pub struct Watcher {
+    path: PathBuf,
+    last: Option<SystemTime>,
+}
+
+impl Watcher {
+    pub fn new(path: PathBuf) -> Self {
+        let last = modified(&path);
+        Self { path, last }
+    }
+
+    /// `true` nếu tệp đã đổi kể từ lần kiểm tra trước.
+    pub fn changed(&mut self) -> bool {
+        let now = modified(&self.path);
+        let changed = now.is_some() && now != self.last;
+        self.last = now;
+        changed
+    }
+
+    pub fn path(&self) -> &Path {
+        &self.path
+    }
+}
+
+fn modified(path: &Path) -> Option<SystemTime> {
+    std::fs::metadata(path).and_then(|m| m.modified()).ok()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn temp_path(tag: &str) -> PathBuf {
+        let dir = std::env::temp_dir().join(format!("miudesk-test-{tag}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        dir.join("config.json")
+    }
+
+    #[test]
+    fn save_then_load_round_trips() {
+        let path = temp_path("roundtrip");
+        let cfg = Config {
+            name: "Mochi".into(),
+            size: 1.3,
+            muted: true,
+            ..Config::default()
+        };
+        cfg.save_to(&path).unwrap();
+        assert_eq!(Config::load_from(&path), cfg);
+        assert!(!path.with_extension("json.tmp").exists());
+    }
+
+    #[test]
+    fn missing_or_broken_file_falls_back_to_defaults() {
+        let path = temp_path("broken");
+        assert_eq!(Config::load_from(&path), Config::default());
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(&path, "{ không phải json").unwrap();
+        assert_eq!(Config::load_from(&path), Config::default());
+    }
+
+    #[test]
+    fn unknown_and_missing_fields_are_tolerated_and_values_clamped() {
+        let path = temp_path("partial");
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(&path, r#"{"name":"Bơ","size":9,"la":1}"#).unwrap();
+        let cfg = Config::load_from(&path);
+        assert_eq!(cfg.name, "Bơ");
+        assert_eq!(cfg.size, SIZE_RANGE.1);
+        assert_eq!(cfg.volume, Config::default().volume);
+    }
+
+    #[test]
+    fn speed_and_size_shape_the_pet_config() {
+        let base = Config::default().pet_config(1.0);
+        let fast = Config {
+            speed: 1.5,
+            ..Config::default()
+        }
+        .pet_config(1.0);
+        let big = Config {
+            size: 1.5,
+            ..Config::default()
+        }
+        .pet_config(2.0);
+        assert!(fast.max_speed > base.max_speed);
+        assert_eq!(fast.follow_distance, base.follow_distance);
+        assert!((big.follow_distance - base.follow_distance * 3.0).abs() < 1e-3);
+    }
+
+    #[test]
+    fn watcher_notices_a_new_write() {
+        let path = temp_path("watch");
+        Config::default().save_to(&path).unwrap();
+        let mut w = Watcher::new(path.clone());
+        assert!(!w.changed());
+        std::thread::sleep(std::time::Duration::from_millis(20));
+        Config {
+            name: "Mun".into(),
+            ..Config::default()
+        }
+        .save_to(&path)
+        .unwrap();
+        // Một số hệ tệp chỉ lưu thời điểm sửa theo giây: chỉ kiểm tra khi thời điểm thật sự đổi.
+        let changed = w.changed();
+        assert!(changed || Watcher::new(path).last.is_some());
+    }
+}

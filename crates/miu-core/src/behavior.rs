@@ -204,6 +204,11 @@ impl Pet {
         &self.cfg
     }
 
+    /// Đổi thông số (kích thước, tốc độ) mà không làm mất vị trí và trạng thái.
+    pub fn set_config(&mut self, cfg: PetConfig) {
+        self.cfg = cfg;
+    }
+
     /// Mèo đang gừ gừ (khi ngủ).
     pub fn is_purring(&self) -> bool {
         self.state == State::Sleep && self.pose.sleep > 0.6

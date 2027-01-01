@@ -4,13 +4,22 @@
 #[cfg(windows)]
 mod app;
 #[cfg(windows)]
+mod settings;
+#[cfg(windows)]
 mod tray;
 
 fn main() {
     #[cfg(windows)]
-    if let Err(e) = app::run() {
-        eprintln!("MiuDesk gặp lỗi: {e}");
-        std::process::exit(1);
+    {
+        let result = if std::env::args().any(|a| a == "--cai-dat") {
+            settings::run().map_err(Into::into)
+        } else {
+            app::run()
+        };
+        if let Err(e) = result {
+            eprintln!("MiuDesk gặp lỗi: {e}");
+            std::process::exit(1);
+        }
     }
     #[cfg(not(windows))]
     {

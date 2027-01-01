@@ -16,7 +16,7 @@ async function copyLink() {
 </script>
 
 <template>
-    <section id="playground" class="mx-auto max-w-6xl px-6 py-24">
+    <section id="playground" class="mx-auto max-w-7xl px-6 py-24">
         <div class="grid gap-12 md:grid-cols-2">
             <div>
                 <h2 class="text-3xl font-extrabold tracking-tight md:text-4xl">Sân chơi</h2>

@@ -16,38 +16,123 @@ export const stateLabels = [
 
 export const suggestedNames = ['Miu', 'Mun', 'Bơ', 'Mochi', 'Tiêu', 'Xíu', 'Sữa', 'Đậu', 'Bông', 'Mít']
 
-export const features = [
+export const DOCS = `${import.meta.env.BASE_URL}docs`
+
+export const stats = [
+    { value: '10', label: 'hành vi' },
+    { value: '5', label: 'kiểu lông' },
+    { value: '7', label: 'màu lông' },
+    { value: '4', label: 'phụ kiện' },
+]
+
+export const galleryNames = [
+    'Miu', 'Mun', 'Bơ', 'Mochi', 'Tiêu', 'Xíu', 'Sữa', 'Đậu', 'Bông', 'Mít', 'Na', 'Gấu',
+    'Kem', 'Cốm', 'Khoai', 'Bánh Bao', 'Sóc', 'Chanh',
+]
+
+export const behaviors = [
+    { kind: 1, title: 'Đi theo', body: 'Rê chuột chậm, mèo thong thả bước theo, đuôi đung đưa.' },
+    { kind: 2, title: 'Chạy', body: 'Kéo chuột một mạch, mèo phi nước đại, thân đổ về phía trước.' },
+    { kind: 3, title: 'Ngồi chờ', body: 'Dừng tay vài giây, mèo ngồi xuống và ngước nhìn con trỏ.' },
+    { kind: 6, title: 'Ngáp', body: 'Ngồi lâu là buồn ngủ: há miệng ngáp một cái thật dài.' },
+    { kind: 7, title: 'Liếm chân', body: 'Lúc rảnh rỗi, mèo giơ chân lên liếm rồi rửa mặt.' },
+    { kind: 8, title: 'Rình', body: 'Rê chuột lắc lư sát bên, mèo phục xuống, ngoáy mông.' },
+    { kind: 9, title: 'Vồ', body: 'Rình đủ lâu là bật lên vồ con trỏ, kêu “mrrp”.' },
+    { kind: 5, title: 'Giật mình', body: 'Bấm trúng mèo là dựng lông, nảy người, kêu “mew”.' },
+    { kind: 4, title: 'Ngủ', body: 'Bạn đi vắng, mèo cuộn tròn ngủ và gừ gừ khe khẽ.' },
+    { kind: 0, title: 'Đứng ngó', body: 'Thức dậy là đứng ngó quanh, chờ bạn quay lại.' },
+]
+
+export const quickstart = [
     {
-        title: 'Theo chân con trỏ',
-        body: 'Có gia tốc và quán tính thật: đi thong thả khi bạn rê chuột chậm, phi nước đại khi bạn kéo một mạch qua màn hình.',
+        id: 'download',
+        label: 'Tải về',
+        lang: 'text',
+        code: '1. Tải miudesk.exe ở trang Releases trên GitHub\n2. Mở tệp, mèo xuất hiện ngay trên màn hình\n3. Bấm chuột phải biểu tượng mèo ở khay hệ thống → Cài đặt…',
     },
     {
-        title: 'Có tâm trạng riêng',
-        body: 'Dừng tay một lúc là mèo ngồi chờ, đi vắng lâu thì cuộn tròn ngủ. Bấm trúng là giật mình dựng đuôi.',
+        id: 'cargo',
+        label: 'Cargo',
+        lang: 'sh',
+        code: 'git clone https://github.com/scoppy9201/MiuDesk.git\ncd MiuDesk\ncargo run --release -p miudesk',
     },
     {
-        title: 'Biết chơi đùa',
-        body: 'Rê chuột lắc lư sát mèo là nó phục xuống, ngoáy mông rồi vồ. Lúc rảnh thì ngáp, liếm chân rửa mặt.',
+        id: 'cli',
+        label: 'Dòng lệnh',
+        lang: 'sh',
+        code: '# Thử nhanh một chú mèo, không ghi vào cấu hình\nmiudesk --name Mochi\n\n# Chỉ mở cửa sổ cài đặt\nmiudesk --settings',
     },
     {
-        title: 'Có tiếng kêu',
-        body: 'Meo khi thức dậy, "mrrp" khi vồ, gừ gừ khi ngủ. Mọi tiếng đều tổng hợp bằng code, tắt được từ khay hệ thống.',
+        id: 'config',
+        label: 'config.json',
+        lang: 'json',
+        code: '// %APPDATA%\\MiuDesk\\config.json: sửa là mèo đổi ngay, không cần mở lại\n{\n  "name": "Mochi",\n  "size": 1.0,\n  "speed": 1.0,\n  "volume": 0.6,\n  "muted": false,\n  "autostart": true\n}',
+    },
+]
+
+export const craft = [
+    {
+        title: 'Chuyển động có vật lý',
+        body: 'Gia tốc và quán tính thật, thân nghiêng theo lực kéo, đuôi là một lò xo tắt dần. Vẽ lệch từng phần điểm ảnh nên không giật, bám nhịp làm tươi của màn hình.',
+        link: 'development/architecture',
+        cta: 'Đọc kiến trúc',
     },
     {
-        title: 'Không cản việc',
-        body: 'Cửa sổ trong suốt, chuột bấm xuyên qua. Mèo không chiếm focus, không hiện trên thanh tác vụ.',
+        title: 'Tiếng kêu tổng hợp',
+        body: 'Không có tệp âm thanh nào. Tiếng meo, “mrrp”, ngáp và gừ gừ được tạo bằng bộ cộng hưởng formant, nên nhỏ gọn và mỗi lần kêu hơi khác nhau.',
+        link: 'guide/behaviors',
+        cta: 'Xem các hành vi',
     },
     {
-        title: 'Nhẹ như lông',
-        body: 'Viết bằng Rust, chỉ vẽ một khung nhỏ quanh mèo. Bám nhịp màn hình khi thức, giảm khung hình khi ngủ.',
+        title: 'Vẽ bằng vector',
+        body: 'Mèo vẽ từ đường cong bằng tiny-skia, không dùng ảnh. Sắc nét ở mọi DPI, và chính mã vẽ đó chạy trên trang này qua WebAssembly.',
+        link: 'development/web-embedding',
+        cta: 'Nhúng mèo vào web',
+    },
+]
+
+export const principles = [
+    { title: 'MIT hoặc Apache 2.0', body: 'Dùng, sửa, phát hành lại tuỳ ý. Nhân vật là sáng tác riêng của dự án.' },
+    { title: 'Không thu thập dữ liệu', body: 'Không tài khoản, không gửi gì lên mạng. Cấu hình nằm gọn trong một tệp JSON trên máy bạn.' },
+    { title: 'Không có bản trả phí', body: 'Mọi tính năng đều miễn phí. Ai cũng góp sức được: mã, hình, tiếng kêu hay tài liệu.' },
+]
+
+export const footerColumns = [
+    {
+        title: 'Sản phẩm',
+        links: [
+            { label: 'Tải về', href: RELEASES },
+            { label: 'Sân chơi', href: `${import.meta.env.BASE_URL}#playground` },
+            { label: 'Cả đàn mèo', href: `${import.meta.env.BASE_URL}#gallery` },
+            { label: 'Nhật ký thay đổi', href: `${REPO}/blob/main/CHANGELOG.md` },
+        ],
     },
     {
-        title: 'Mỗi tên một chú mèo',
-        body: 'Gõ một cái tên là ra một chú mèo riêng: mướp, tam thể, Xiêm, tuxedo, đeo chuông hay cài hoa. Vẽ bằng vector nên sắc nét ở mọi độ phân giải.',
+        title: 'Tài liệu',
+        links: [
+            { label: 'Giới thiệu', href: `${import.meta.env.BASE_URL}docs/guide/introduction` },
+            { label: 'Cài đặt', href: `${import.meta.env.BASE_URL}docs/guide/installation` },
+            { label: 'Tên và ngoại hình', href: `${import.meta.env.BASE_URL}docs/guide/cat-names` },
+            { label: 'Câu hỏi thường gặp', href: `${import.meta.env.BASE_URL}docs/guide/faq` },
+        ],
     },
     {
-        title: 'Thuần tiếng Việt, mã nguồn mở',
-        body: 'Giao diện tiếng Việt từ đầu. Mã nguồn theo giấy phép MIT hoặc Apache 2.0, ai cũng góp sức được.',
+        title: 'Phát triển',
+        links: [
+            { label: 'Kiến trúc', href: `${import.meta.env.BASE_URL}docs/development/architecture` },
+            { label: 'Build và kiểm tra', href: `${import.meta.env.BASE_URL}docs/development/building` },
+            { label: 'Quy trình đóng góp', href: `${import.meta.env.BASE_URL}docs/development/contributing` },
+            { label: 'GitHub', href: REPO },
+        ],
+    },
+    {
+        title: 'Dự án',
+        links: [
+            { label: 'Báo lỗi', href: `${REPO}/issues` },
+            { label: 'Đề xuất tính năng', href: `${REPO}/issues/new/choose` },
+            { label: 'Bảo mật', href: `${REPO}/blob/main/SECURITY.md` },
+            { label: 'Giấy phép', href: `${REPO}#giấy-phép` },
+        ],
     },
 ]
 
@@ -67,5 +152,13 @@ export const faqs = [
     {
         q: 'Chú mèo trên trang này là ảnh động à?',
         a: 'Không, đó chính là mã Rust của ứng dụng được biên dịch sang WebAssembly và chạy ngay trong trình duyệt của bạn.',
+    },
+    {
+        q: 'Làm sao cho mèo tự chạy khi bật máy?',
+        a: 'Mở Cài đặt từ khay hệ thống và bật “Chạy cùng Windows”. Tắt lại lúc nào cũng được.',
+    },
+    {
+        q: 'Tôi muốn mèo của mình giống mèo thật ở nhà?',
+        a: 'Thử vài cái tên ở mục Cả đàn mèo hoặc Sân chơi. Cùng tên luôn ra cùng một con, nên tìm được rồi thì giữ tên đó.',
     },
 ]

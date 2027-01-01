@@ -12,7 +12,8 @@ const base = import.meta.env.BASE_URL
                 MiuDesk
             </a>
             <div class="hidden gap-6 text-sm text-muted md:flex">
-                <a :href="`${base}#features`" class="hover:text-ink">Tính năng</a>
+                <a :href="`${base}#gallery`" class="hover:text-ink">Cả đàn mèo</a>
+                <a :href="`${base}#features`" class="hover:text-ink">Hành vi</a>
                 <a :href="`${base}#playground`" class="hover:text-ink">Sân chơi</a>
                 <a :href="`${base}#download`" class="hover:text-ink">Tải về</a>
                 <a

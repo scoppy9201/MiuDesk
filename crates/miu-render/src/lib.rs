@@ -5,9 +5,10 @@
 
 mod appearance;
 mod palette;
+mod roster;
 mod sdf;
 
-pub use appearance::{Accessory, Appearance, Patch, Pattern};
+pub use appearance::{Accessory, Appearance, Patch, Pattern, Species};
 pub use palette::{Palette, Rgb};
 pub use tiny_skia::Pixmap;
 

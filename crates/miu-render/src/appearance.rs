@@ -20,6 +20,50 @@ pub enum Pattern {
     Points,
 }
 
+/// Loài vật. Cùng một bộ xương bốn chân, khác nhau ở tai, mõm, đuôi và dáng người.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Default)]
+pub enum Species {
+    #[default]
+    Cat,
+    /// Cáo: tai to nhọn, mõm dài, đuôi xù chóp trắng.
+    Fox,
+    /// Thỏ: tai dài dựng đứng, đuôi cục bông.
+    Bunny,
+    /// Gấu: tai tròn nhỏ, mõm to, đuôi cụt, người mập.
+    Bear,
+    /// Cún: tai cụp rủ hai bên, mõm to.
+    Puppy,
+    /// Gấu trúc: dáng gấu, quầng mắt đen.
+    Panda,
+    /// Hổ con: dáng mèo, tai tròn, vằn đậm.
+    Tiger,
+}
+
+impl Species {
+    pub const ALL: [Species; 7] = [
+        Species::Cat,
+        Species::Fox,
+        Species::Bunny,
+        Species::Bear,
+        Species::Puppy,
+        Species::Panda,
+        Species::Tiger,
+    ];
+
+    /// Tên tiếng Việt.
+    pub fn name(self) -> &'static str {
+        match self {
+            Species::Cat => "Mèo",
+            Species::Fox => "Cáo",
+            Species::Bunny => "Thỏ",
+            Species::Bear => "Gấu",
+            Species::Puppy => "Cún",
+            Species::Panda => "Gấu trúc",
+            Species::Tiger => "Hổ con",
+        }
+    }
+}
+
 /// Phụ kiện đeo trên người.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Accessory {
@@ -41,6 +85,7 @@ pub struct Patch {
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Appearance {
+    pub species: Species,
     pub palette: Palette,
     pub pattern: Pattern,
     pub accessory: Accessory,
@@ -203,6 +248,7 @@ impl Appearance {
     /// Mèo mướp với bảng màu cho trước.
     pub fn from_palette(palette: Palette) -> Self {
         Self {
+            species: Species::Cat,
             tail_color: palette.fur,
             paw_color: palette.cream,
             ear_color: palette.fur,
@@ -221,7 +267,16 @@ impl Appearance {
         }
     }
 
+    /// Tên trùng một nhân vật dựng sẵn (không phân biệt hoa thường) thì ra đúng nhân vật đó,
+    /// còn lại sinh một chú mèo riêng từ tên.
     pub fn from_name(name: &str) -> Self {
+        let wanted = name.trim().to_lowercase();
+        if let Some((_, look)) = crate::roster::all()
+            .into_iter()
+            .find(|(n, _)| n.to_lowercase() == wanted)
+        {
+            return look;
+        }
         let mut rng = Rng(hash_name(name));
         // Vài vòng đầu để trộn đều các bit của hash.
         for _ in 0..3 {
@@ -291,6 +346,7 @@ impl Appearance {
             palette
         };
         Self {
+            species: Species::Cat,
             palette,
             pattern,
             accessory,
@@ -311,6 +367,15 @@ impl Appearance {
 
     /// Mô tả ngắn bằng tiếng Việt, ví dụ "Mướp cam · mắt xanh lá · đeo chuông đỏ".
     pub fn describe(&self) -> String {
+        if self.species != Species::Cat {
+            let extra = self.accessory_text();
+            return format!(
+                "{} {} · mắt {}{extra}",
+                self.species.name(),
+                self.fur_name,
+                self.eye_name
+            );
+        }
         let coat = match self.pattern {
             Pattern::Tabby => format!("Mướp {}", self.fur_name),
             Pattern::Solid => format!("Lông {} trơn", self.fur_name),
@@ -318,14 +383,55 @@ impl Appearance {
             Pattern::Calico => "Tam thể".to_string(),
             Pattern::Points => "Mèo Xiêm".to_string(),
         };
-        let extra = match self.accessory {
+        let extra = self.accessory_text();
+        format!("{coat} · mắt {}{extra}", self.eye_name)
+    }
+
+    fn accessory_text(&self) -> String {
+        match self.accessory {
             Accessory::None => String::new(),
             Accessory::Bell => format!(" · đeo chuông {}", self.accessory_color_name),
             Accessory::Bow => format!(" · thắt nơ {}", self.accessory_color_name),
             Accessory::Flower => format!(" · cài hoa {}", self.accessory_color_name),
             Accessory::Scarf => format!(" · quàng khăn {}", self.accessory_color_name),
-        };
-        format!("{coat} · mắt {}{extra}", self.eye_name)
+        }
+    }
+
+    /// Bộ nhân vật dựng sẵn, theo thứ tự hiện trong phần chọn nhân vật.
+    pub fn characters() -> Vec<(&'static str, Appearance)> {
+        crate::roster::all()
+    }
+
+    /// Dựng một nhân vật từ các thông số rời (dùng cho bộ nhân vật dựng sẵn).
+    #[allow(clippy::too_many_arguments)]
+    pub(crate) fn preset(
+        species: Species,
+        pattern: Pattern,
+        palette: Palette,
+        fur_name: &'static str,
+        eye_name: &'static str,
+        (accessory, accessory_color_name, accessory_color): (Accessory, &'static str, Rgb),
+        (tail_color, paw_color, ear_color): (Rgb, Rgb, Rgb),
+        (chubby, ear_size, eye_size, tail_length): (f32, f32, f32, f32),
+    ) -> Self {
+        Self {
+            species,
+            palette,
+            pattern,
+            accessory,
+            accessory_color,
+            chubby,
+            ear_size,
+            eye_size,
+            tail_length,
+            tail_color,
+            paw_color,
+            ear_color,
+            patches: Vec::new(),
+            fur_name,
+            eye_name,
+            accessory_color_name,
+        }
     }
 }
 
@@ -354,6 +460,17 @@ mod tests {
         assert_eq!(patterns.len(), 5);
         assert_eq!(accessories.len(), 5);
         assert!(furs.len() >= 5);
+    }
+
+    #[test]
+    fn roster_has_every_species_and_unique_names() {
+        let all = Appearance::characters();
+        assert!(all.len() >= 14, "{}", all.len());
+        let species: HashSet<_> = all.iter().map(|c| c.1.species).collect();
+        assert_eq!(species.len(), Species::ALL.len());
+        let names: HashSet<_> = all.iter().map(|c| c.0).collect();
+        assert_eq!(names.len(), all.len());
+        assert_eq!(Appearance::from_name(" trúc ").species, Species::Panda);
     }
 
     #[test]

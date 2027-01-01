@@ -3,7 +3,7 @@
 
 use super::geom::{V2, cone_normal, round_cone, smin, smoothstep};
 use super::shapes::{Layer, Part, Prim};
-use crate::{Appearance, Pattern, Rgb};
+use crate::{Appearance, Pattern, Rgb, Species};
 
 /// Ô vuông dùng để lọc trước các khối ở gần, pixel.
 const TILE: usize = 8;
@@ -185,12 +185,13 @@ fn base_color(pr: &Prim, t: f32, p: V2, s: &Surface) -> [f32; 3] {
         }
         Part::Cheek => fur,
         Part::Snout => match look.pattern {
-            Pattern::Points => rgb(look.ear_color),
+            Pattern::Points if look.species == Species::Cat => rgb(look.ear_color),
             _ => cream,
         },
         Part::Ear => {
             let ear = rgb(look.ear_color);
-            if s.facing <= 0.05 {
+            // Tai cụp của cún rủ xuống, không thấy lòng tai.
+            if s.facing <= 0.05 || look.species == Species::Puppy {
                 return ear;
             }
             let (d, _) = round_cone(
@@ -221,6 +222,9 @@ fn base_color(pr: &Prim, t: f32, p: V2, s: &Surface) -> [f32; 3] {
         Part::Tail { k0, k1 } => {
             let k = k0 + (k1 - k0) * t;
             let tail = rgb(look.tail_color);
+            if look.species == Species::Fox {
+                return mix(tail, cream, smoothstep(0.7, 0.78, k));
+            }
             match look.pattern {
                 Pattern::Tabby => {
                     let ring = stripe(k * 5.5, 0.16).max(smoothstep(0.86, 0.9, k));

@@ -2,6 +2,8 @@
 
 ## Chưa phát hành
 
+- Dáng chibi mới: đầu to tròn, thân và chân ngắn mập, mắt tròn to có hai đốm sáng, mắt nhắm cong như cười, viền theo màu lông; nhìn nghiêng thấy đủ hai tai; vòng cổ nằm dưới cằm, không đè lên mặt.
+- 15 nhân vật dựng sẵn (`Appearance::characters`), gồm 6 mèo và các loài mới: cáo, thỏ, gấu, gấu trúc, cún, hổ con. Gõ tên nhân vật (ví dụ `Trúc`) để chọn.
 - App Windows: cửa sổ mèo chỉ nhận chuột khi con trỏ nằm đúng trên hình mèo (con trỏ đổi thành bàn tay), chỗ khác vẫn bấm xuyên qua; bỏ hẳn việc đọc nút chuột toàn hệ thống. Nhịp vẽ tự hạ còn 30 khung/giây khi mèo nghỉ và 15 khi ngủ. Mèo không đứng dưới thanh tác vụ và đi theo con trỏ sang mọi màn hình.
 - Chơi với mèo: bấm trái để vuốt ve (gừ gừ), bấm phải bị vả, bấm giữa giật mình, lăn chuột thì nằm ngửa, giữ và kéo để xách đi, lắc mạnh thì chóng mặt; con trỏ lảng vảng cạnh mèo đang ngủ cũng đánh thức. Trang web dùng được đủ các cách này. `miu_update` của WebAssembly đổi tham số (xem tài liệu nhúng).
 - Bộ xương 3D cho mèo (`miu-core::rig`): khớp có lò xo riêng nên đầu, tai, đuôi trễ nhịp rồi nảy về; dáng bước đi và phi; co giãn khi đổi động tác; thở, giật tai ngẫu nhiên, đuôi vẫy thành sóng. Mèo quay mặt như bị dắt dây, quay qua phía trước khi đổi chiều và nhìn người xem khi đứng yên. 

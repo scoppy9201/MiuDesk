@@ -161,6 +161,7 @@ fn main() {
         println!("{path}  ({:?})", pet.state());
     }
     coats(&dir, &mut r);
+    characters(&dir, &mut r);
     times.sort_by(f64::total_cmp);
     let avg = times.iter().sum::<f64>() / times.len() as f64;
     let p95 = times[times.len() * 95 / 100];
@@ -198,6 +199,37 @@ fn coats(dir: &str, r: &mut CatRenderer) {
         println!("{name}: {}", r.appearance().describe());
     }
     let path = format!("{dir}/rig-coats.png");
+    sheet.save_png(&path).expect("ghi ảnh");
+    println!("{path}");
+}
+
+/// Bộ nhân vật dựng sẵn, mỗi con quay mặt ba phần tư, xếp 7 cột.
+fn characters(dir: &str, r: &mut CatRenderer) {
+    let all = Appearance::characters();
+    let cols = 7;
+    let rows = all.len().div_ceil(cols) as u32;
+    let (cw, ch) = r.size();
+    let mut sheet = Pixmap::new(cw * cols as u32, ch * rows).expect("kích thước ảnh");
+    sheet.fill(Color::from_rgba8(251, 245, 236, 255));
+    for (i, (name, look)) in all.into_iter().enumerate() {
+        r.set_appearance(look);
+        let pose = Pose {
+            heading: -0.82,
+            ..Pose::default()
+        };
+        let skel = miu_core::rig::target_skeleton(&pose);
+        let pm = r.render_rig(&skel, &pose, 0.0, 0.0);
+        sheet.draw_pixmap(
+            (cw * (i % cols) as u32) as i32,
+            (ch * (i / cols) as u32) as i32,
+            pm.as_ref(),
+            &PixmapPaint::default(),
+            Transform::identity(),
+            None,
+        );
+        println!("{name}: {}", r.appearance().describe());
+    }
+    let path = format!("{dir}/rig-characters.png");
     sheet.save_png(&path).expect("ghi ảnh");
     println!("{path}");
 }

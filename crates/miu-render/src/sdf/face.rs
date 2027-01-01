@@ -6,7 +6,7 @@
 
 use super::geom::{V2, smoothstep};
 use super::shapes::{Frame, HEAD_R};
-use crate::{Accessory, Appearance, Pattern, Rgb};
+use crate::{Accessory, Appearance, Pattern, Rgb, Species};
 use miu_core::{Pose, Skeleton, Vec3};
 use tiny_skia::{
     Color, FillRule, LineCap, LineJoin, Paint, Path, PathBuilder, Pixmap, Rect, Stroke, Transform,
@@ -153,6 +153,22 @@ pub fn draw(pm: &mut Pixmap, s: &Skeleton, pose: &Pose, look: &Appearance, f: &F
         }
     }
 
+    if look.species == Species::Panda {
+        // Quầng mắt gấu trúc: hình giọt nghiêng ra ngoài, nằm dưới mắt.
+        for side in [1.0, -1.0] {
+            let c = h.spot(0.8, side * 0.46, -0.02, -0.3);
+            if c.vis > 0.05
+                && let Some(path) = ellipse(
+                    c.pos,
+                    HEAD_R * 0.3 * k * (0.4 + 0.6 * c.vis),
+                    HEAD_R * 0.36 * k,
+                    roll + side * 0.5,
+                )
+            {
+                fill(pm, &path, look.ear_color, smoothstep(0.05, 0.3, c.vis));
+            }
+        }
+    }
     draw_eyes(pm, &h, pose, look, roll);
     draw_mouth(pm, &h, pose, look);
     draw_accessory(pm, &h, look);
@@ -231,7 +247,14 @@ fn draw_eyes(pm: &mut Pixmap, h: &Head, pose: &Pose, look: &Appearance, roll: f3
 fn draw_mouth(pm: &mut Pixmap, h: &Head, pose: &Pose, look: &Appearance) {
     let k = h.f.scale;
     let pal = &look.palette;
-    let nose = h.spot(0.93, 0.0, -0.3, 0.2);
+    // Mũi nằm ở chóp mõm: mõm cáo dài, mõm gấu và cún to.
+    let nose = match look.species {
+        Species::Fox => h.spot(0.97, 0.0, -0.24, 4.2),
+        Species::Bear | Species::Panda | Species::Puppy => h.spot(0.95, 0.0, -0.22, 2.6),
+        _ => h.spot(0.93, 0.0, -0.3, 0.2),
+    };
+    let big = !matches!(look.species, Species::Cat | Species::Bunny | Species::Tiger);
+    let nose_color = if big { pal.pupil } else { pal.nose };
     if nose.vis <= -0.1 {
         return;
     }
@@ -239,14 +262,14 @@ fn draw_mouth(pm: &mut Pixmap, h: &Head, pose: &Pose, look: &Appearance) {
     let (up2, side) = h.screen_axes();
     let across = 0.35 + 0.65 * nose.vis.max(0.0);
     // Mũi tam giác bo tròn.
-    let w = 1.7 * k * across.max(0.5);
+    let w = if big { 2.5 } else { 1.7 } * k * across.max(0.5);
     if let Some(path) = line(&[
         nose.pos + up2 * (0.7 * k) + side * w,
         nose.pos + up2 * (0.7 * k) - side * w,
         nose.pos - up2 * (0.9 * k),
     ]) {
-        fill(pm, &path, pal.nose, a);
-        stroke(pm, &path, pal.nose, a, 0.9 * k.sqrt());
+        fill(pm, &path, nose_color, a);
+        stroke(pm, &path, nose_color, a, 0.9 * k.sqrt());
     }
     let ink = darken(pal.outline, 0.9);
     let mouth = nose.pos - up2 * (1.8 * k);
@@ -298,16 +321,16 @@ fn draw_accessory(pm: &mut Pixmap, h: &Head, look: &Appearance) {
     let facing = fwd.dot(h.viewer);
     let at = |d: Vec3| h.f.at(h.s.head, d);
     // Vòng cổ nằm ngay dưới cằm.
-    let chin = -up * (HEAD_R * 0.86);
+    let chin = -up * (HEAD_R * 1.04) - fwd * 1.0;
     match look.accessory {
         Accessory::None => {}
         Accessory::Bell | Accessory::Scarf => {
             let scarf = look.accessory == Accessory::Scarf;
             let w = HEAD_R * 0.62;
             let pts = [
-                at(chin + left * w - fwd * 2.0),
-                at(chin + fwd * (w * 0.75) - up * 1.5),
-                at(chin - left * w - fwd * 2.0),
+                at(chin + left * (w * 0.62) + fwd * (w * 0.3)),
+                at(chin + fwd * (w * 0.55) - up * 2.0),
+                at(chin - left * (w * 0.62) + fwd * (w * 0.3)),
             ];
             if let Some(path) = curve(pts[0], pts[1], pts[2]) {
                 let width = if scarf { 5.0 } else { 2.6 } * k;
@@ -315,7 +338,7 @@ fn draw_accessory(pm: &mut Pixmap, h: &Head, look: &Appearance) {
                 stroke(pm, &path, c, 1.0, width);
             }
             if facing > -0.3 {
-                let front = at(chin + fwd * (w * 0.75) - up * 2.5);
+                let front = at(chin + fwd * (w * 0.55) - up * 3.0);
                 if scarf {
                     let end = at(chin + fwd * (w * 0.5) - up * 10.0 - left * 2.5);
                     if let Some(path) = line(&[front, end]) {

@@ -5,7 +5,7 @@
 //! phía xa tự chui ra sau thân.
 
 use super::geom::V2;
-use crate::Appearance;
+use crate::{Appearance, Species};
 use miu_core::rig::{BACK_LEFT, BACK_RIGHT, TAIL_SEGMENTS};
 use miu_core::{Camera, Skeleton, Vec3};
 
@@ -194,7 +194,7 @@ pub fn build(s: &Skeleton, look: &Appearance, f: &Frame) -> Shapes {
         }
     }
 
-    layers.push(tail_layer(s, f));
+    layers.push(tail_layer(s, look, f));
     layers.push(head_layer(s, look, f));
     layers.push(body);
 
@@ -208,7 +208,7 @@ pub fn build(s: &Skeleton, look: &Appearance, f: &Frame) -> Shapes {
 }
 
 /// Đuôi: từ gốc tới chóp nhỏ dần, chóp hơi xù.
-fn tail_layer(s: &Skeleton, f: &Frame) -> Layer {
+fn tail_layer(s: &Skeleton, look: &Appearance, f: &Frame) -> Layer {
     let k = f.scale;
     let sc = |p: Vec3| f.to_screen(p);
     let flat = |p: Vec3| f.cam.depth(Vec3::new(p.x, p.y, 0.0));
@@ -221,11 +221,40 @@ fn tail_layer(s: &Skeleton, f: &Frame) -> Layer {
         thickness: 3.0 * k,
     };
     let n = TAIL_SEGMENTS as f32;
+    let mid = s.tail[3..9].iter().fold(Vec3::ZERO, |acc, &p| acc + p) * (1.0 / 6.0);
+    // Đuôi ưu tiên nằm sau thân, chỉ ra trước khi thật sự gần camera hơn.
+    tail.depth = flat(mid) + 3.0;
+    // Thỏ, gấu, gấu trúc: đuôi cục bông ngay sau hông.
+    let pom = match look.species {
+        Species::Bunny => Some(6.0),
+        Species::Bear | Species::Panda => Some(4.5),
+        _ => None,
+    };
+    if let Some(r) = pom {
+        let p = sc(s.tail[1]);
+        tail.prims
+            .push(prim(p, p, r * k, r * k, Part::Tail { k0: 0.0, k1: 0.0 }));
+        tail.depth = flat(s.hips) + 3.0;
+        return tail;
+    }
     let radius = |j: usize| {
         let t = j as f32 / n;
-        (4.4 - 1.4 * t + 0.6 * ((t - 0.85).max(0.0) / 0.15)) * k
+        match look.species {
+            // Đuôi cáo xù to ở giữa, thon lại ở chóp.
+            Species::Fox => {
+                (3.6 + 5.2 * (std::f32::consts::PI * t.min(0.95)).sin().powf(0.7) - 1.0 * t) * k
+            }
+            Species::Puppy => (5.0 - 1.6 * t) * k,
+            _ => (4.4 - 1.4 * t + 0.6 * ((t - 0.85).max(0.0) / 0.15)) * k,
+        }
     };
-    for j in 0..TAIL_SEGMENTS {
+    // Đuôi cún ngắn, vẫy được: chỉ dùng phần gốc của chuỗi đốt đuôi.
+    let segments = if look.species == Species::Puppy {
+        TAIL_SEGMENTS * 3 / 5
+    } else {
+        TAIL_SEGMENTS
+    };
+    for j in 0..segments {
         tail.prims.push(prim(
             sc(s.tail[j]),
             sc(s.tail[j + 1]),
@@ -237,9 +266,6 @@ fn tail_layer(s: &Skeleton, f: &Frame) -> Layer {
             },
         ));
     }
-    let mid = s.tail[3..9].iter().fold(Vec3::ZERO, |acc, &p| acc + p) * (1.0 / 6.0);
-    // Đuôi ưu tiên nằm sau thân, chỉ ra trước khi thật sự gần camera hơn.
-    tail.depth = flat(mid) + 3.0;
     tail
 }
 
@@ -267,26 +293,54 @@ fn head_layer(s: &Skeleton, look: &Appearance, f: &Frame) -> Layer {
         head.prims
             .push(prim(cheek, cheek, 10.0 * k, 10.0 * k, Part::Cheek));
     }
+    let (snout_a, snout_b, snout_ra, snout_rb) = match look.species {
+        Species::Fox => (fwd * 9.0 - up * 5.0, fwd * 16.0 - up * 5.5, 6.0, 2.8),
+        Species::Bear | Species::Panda | Species::Puppy => {
+            (fwd * 9.5 - up * 5.5, fwd * 12.5 - up * 5.5, 7.0, 6.2)
+        }
+        _ => (fwd * 9.0 - up * 5.5, fwd * 11.5 - up * 5.0, 5.5, 4.8),
+    };
     head.prims.push(prim(
-        at(fwd * 9.0 - up * 5.5),
-        at(fwd * 11.5 - up * 5.0),
-        5.5 * k,
-        4.8 * k,
+        at(snout_a),
+        at(snout_b),
+        snout_ra * k,
+        snout_rb * k,
         Part::Snout,
     ));
-    let reach = 1.22 + 0.16 * look.ear_size;
+    let size = look.ear_size;
     for (ear, side) in [(s.ear_left, 1.0), (s.ear_right, -1.0)] {
-        // Tách hai tai ra hai bên và hơi ngả về trước để nhìn nghiêng vẫn thấy đủ hai tai.
+        // Tách hai tai ra hai bên và ngả một tai về trước để nhìn nghiêng vẫn thấy đủ hai tai.
+        let spread = if look.species == Species::Bunny {
+            0.15
+        } else {
+            0.35
+        };
         let dir =
-            ((ear - s.head).normalize_or(up) + left * (0.35 * side) + fwd * (0.1 + 0.3 * side))
+            ((ear - s.head).normalize_or(up) + left * (spread * side) + fwd * (0.1 + 0.3 * side))
                 .normalize_or(up);
-        head.prims.push(prim(
-            at(dir * (HEAD_R * 0.6)),
-            at(dir * (HEAD_R * reach)),
-            7.6 * look.ear_size * k,
-            1.5 * k,
-            Part::Ear,
-        ));
+        let (a, b, ra, rb) = match look.species {
+            Species::Fox => (dir * (HEAD_R * 0.6), dir * (HEAD_R * 1.55), 8.6, 1.3),
+            Species::Bunny => (dir * (HEAD_R * 0.7), dir * (HEAD_R * 2.15), 4.6, 3.9),
+            Species::Tiger => (dir * (HEAD_R * 0.7), dir * (HEAD_R * 1.12), 6.4, 4.2),
+            Species::Bear | Species::Panda => {
+                let c = dir * (HEAD_R * 0.9);
+                (c, c, 5.8, 5.8)
+            }
+            Species::Puppy => (
+                (up * 0.62 + left * (0.72 * side)) * HEAD_R,
+                (left * (1.02 * side) - up * 0.2 + fwd * 0.12) * HEAD_R,
+                5.6,
+                5.2,
+            ),
+            Species::Cat => (
+                dir * (HEAD_R * 0.6),
+                dir * (HEAD_R * (1.22 + 0.16 * size)),
+                7.6,
+                1.5,
+            ),
+        };
+        head.prims
+            .push(prim(at(a), at(b), ra * size * k, rb * size * k, Part::Ear));
     }
     head
 }

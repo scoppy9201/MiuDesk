@@ -45,8 +45,8 @@ if [ "$EVENT" = pull_request ]; then
   done
   [ "$bad" = 0 ] || exit 1
 
-  if [ "$BASE" = main ]; then
-    # Trước khi vào main, chạy đủ mọi phần.
+  if [ "$BASE" = main ] || [ "$BASE" = staging ]; then
+    # Trước khi vào staging hoặc main, chạy đủ mọi phần.
     windows=$rust website=true
   elif [ "$BASE" = dev ] && [ "$HEAD_REPO" = "$GITHUB_REPOSITORY" ]; then
     if [ "$github" = true ]; then

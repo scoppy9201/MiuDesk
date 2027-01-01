@@ -2,6 +2,8 @@
 
 ## Chưa phát hành
 
+- Menu khay có mục Kích thước để đổi nhanh cỡ nhân vật.
+
 - Bật tắt riêng từng nhóm tiếng trong thẻ Âm thanh (`quiet` trong cấu hình).
 - README có ảnh động và bảng nhân vật, xuất bằng `cargo run -p miu-render --example media`.
 

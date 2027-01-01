@@ -12,6 +12,7 @@ Bấm chuột phải vào biểu tượng mèo ở góc dưới bên phải màn
 | Mục | Tác dụng |
 |---|---|
 | Cài đặt… | Mở cửa sổ cài đặt |
+| Kích thước | Đổi nhanh cỡ nhân vật: Nhỏ, Vừa, To, Rất to. Lưu luôn vào cấu hình |
 | Tạm ẩn / Hiện lại | Giấu mèo đi, ứng dụng vẫn chạy. Phím tắt ở mọi nơi: **Ctrl+Alt+Shift+M** |
 | Tắt tiếng / Bật tiếng | Bật tắt toàn bộ âm thanh |
 | Thoát MiuDesk | Đóng ứng dụng |

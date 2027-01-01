@@ -2,6 +2,8 @@
 
 ## Chưa phát hành
 
+- Chuột để yên một lúc, nhân vật thỉnh thoảng hứng lên chạy vòng vòng quanh con trỏ; động chuột là thôi. Có thêm nút "Chạy vòng" trong danh sách động tác.
+
 - Thanh "Độ rõ khi gõ phím" (khoá `typing_opacity`): chọn nhân vật mờ bao nhiêu khi bạn gõ, kéo hết cỡ là không mờ.
 
 - Thanh "Khoảng cách tới con trỏ" trong thẻ Hiển thị (khoá `distance`, 50–250%): nhân vật đứng chờ xa hoặc gần con trỏ tuỳ ý.

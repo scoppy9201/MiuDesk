@@ -37,6 +37,8 @@ pub enum State {
     Stretch,
     /// Chơi một mình với đồ chơi (cuộn len, chuột, lông vũ) khi rảnh.
     Play,
+    /// Ngồi ôm củ cà rốt gặm từng miếng nhỏ.
+    Eat,
 }
 
 impl State {
@@ -44,7 +46,7 @@ impl State {
     fn is_resting(self) -> bool {
         matches!(
             self,
-            State::Idle | State::Sit | State::Yawn | State::Groom | State::Stretch
+            State::Idle | State::Sit | State::Yawn | State::Groom | State::Stretch | State::Eat
         )
     }
 }
@@ -62,10 +64,11 @@ pub enum Trick {
     Roll,
     Startle,
     Dizzy,
+    Eat,
 }
 
 impl Trick {
-    pub const ALL: [Trick; 10] = [
+    pub const ALL: [Trick; 11] = [
         Trick::Sit,
         Trick::Sleep,
         Trick::Yawn,
@@ -76,6 +79,7 @@ impl Trick {
         Trick::Roll,
         Trick::Startle,
         Trick::Dizzy,
+        Trick::Eat,
     ];
 
     /// Tên hiển thị tiếng Việt.
@@ -91,6 +95,7 @@ impl Trick {
             Trick::Roll => "Lăn ngửa",
             Trick::Startle => "Giật mình",
             Trick::Dizzy => "Chóng mặt",
+            Trick::Eat => "Ăn cà rốt",
         }
     }
 }
@@ -101,6 +106,8 @@ pub enum Event {
     Startled,
     Woke,
     Yawned,
+    /// Bắt đầu gặm cà rốt.
+    Ate,
     Pounced,
     Petted,
     Swatted,
@@ -140,6 +147,10 @@ pub struct PetConfig {
     pub yawn_time: f32,
     pub groom_time: f32,
     pub stretch_time: f32,
+    /// Gặm hết một củ cà rốt mất chừng này giây.
+    pub eat_time: f32,
+    /// Tỉ lệ chọn ăn cà rốt trong các động tác rảnh rỗi, 0..1 (thỏ thích ăn).
+    pub snack_chance: f32,
     /// Thời gian con trỏ lắc lư gần mèo để mèo nổi hứng vồ.
     pub pounce_interest: f32,
     pub crouch_time: f32,
@@ -191,6 +202,8 @@ impl Default for PetConfig {
             yawn_time: 1.8,
             groom_time: 2.8,
             stretch_time: 1.8,
+            eat_time: 5.0,
+            snack_chance: 0.0,
             pounce_interest: 0.7,
             crouch_time: 0.75,
             pounce_time: 0.38,
@@ -510,7 +523,14 @@ impl Pet {
                 self.events.push(Event::Dizzy);
                 self.restart(State::Dizzy);
             }
+            Trick::Eat => self.eat(),
         }
+    }
+
+    fn eat(&mut self) {
+        self.events.push(Event::Ate);
+        self.still_time = self.still_time.max(self.cfg.sit_after + 0.1);
+        self.restart(State::Eat);
     }
 
     /// Vào trạng thái, làm lại từ đầu nếu đang ở sẵn trong đó.
@@ -614,16 +634,19 @@ impl Pet {
             State::Petted | State::Swat | State::Rolling | State::Dizzy => self.play(dt, to),
             State::Play => self.play_with_toy(dt, to, dist),
             State::Dragged => {}
-            State::Yawn | State::Groom | State::Stretch => {
+            State::Yawn | State::Groom | State::Stretch | State::Eat => {
                 self.vel = self.vel * (-10.0 * dt).exp();
                 let length = match self.state {
                     State::Yawn => self.cfg.yawn_time,
                     State::Stretch => self.cfg.stretch_time,
+                    State::Eat => self.cfg.eat_time,
                     _ => self.cfg.groom_time,
                 };
                 self.still_time += dt;
                 // Đang vươn vai thì vươn gần xong rồi mới đi.
-                let busy = self.state == State::Stretch && self.state_time < length * 0.7;
+                // Đang gặm dở thì chỉ bỏ đi khi con trỏ đi thật xa.
+                let busy = (self.state == State::Stretch && self.state_time < length * 0.7)
+                    || (self.state == State::Eat && dist < self.cfg.follow_distance * 4.0);
                 if dist > self.cfg.follow_distance * 1.6 && !busy {
                     self.chase(dt, to, dist);
                 } else if self.sleepy() {
@@ -996,6 +1019,11 @@ impl Pet {
             return;
         }
         self.since_play = self.since_play.saturating_add(1);
+        // Không bốc thêm số ngẫu nhiên khi tắt, để nhịp động tác cũ giữ nguyên.
+        if self.cfg.snack_chance > 0.0 && self.next_random() < self.cfg.snack_chance {
+            self.eat();
+            return;
+        }
         let x = self.next_random();
         let mut action = if x < 0.4 {
             0
@@ -1119,8 +1147,10 @@ impl Pet {
         p.gait = approach(p.gait, (speed / walk_full).clamp(0.0, 1.0), 10.0, dt);
         let run_target = ((speed - run_speed * 0.8) / (run_speed * 0.6)).clamp(0.0, 1.0);
         p.run = approach(p.run, run_target, 6.0, dt);
-        let sitting = matches!(state, State::Sit | State::Petted | State::Dizzy)
-            || (state == State::Groom && p.sit > 0.5);
+        let sitting = matches!(
+            state,
+            State::Sit | State::Petted | State::Dizzy | State::Eat
+        ) || (state == State::Groom && p.sit > 0.5);
         p.sit = approach(p.sit, f32::from(sitting), 5.0, dt);
         p.sleep = approach(p.sleep, f32::from(state == State::Sleep), 2.5, dt);
         p.startle = approach(p.startle, f32::from(startle_on), 18.0, dt);
@@ -1133,6 +1163,7 @@ impl Pet {
             0.0
         };
         p.stretch = approach(p.stretch, stretch_target, 6.0, dt);
+        chew(p, (state == State::Eat).then_some(t / c.eat_time), dt);
         p.crouch = approach(p.crouch, f32::from(state == State::Crouch), 10.0, dt);
         p.hop = hop;
         p.pet = approach(p.pet, f32::from(state == State::Petted), 8.0, dt);
@@ -1229,6 +1260,27 @@ impl Pet {
         let step = (d * (1.0 - (-9.0 * dt).exp())).clamp(-12.0 * dt, 12.0 * dt);
         self.pose.heading = angle_diff(0.0, current + step);
     }
+}
+
+/// Gặm cà rốt theo tiến trình `progress` (0..1), `None` là không ăn.
+fn chew(p: &mut Pose, progress: Option<f32>, dt: f32) {
+    let eating = progress.filter(|&x| x < 1.0);
+    p.eat = approach(p.eat, f32::from(eating.is_some()), 7.0, dt);
+    if let Some(x) = eating {
+        // Gặm từng miếng: cắn nhanh rồi nhai một nhịp.
+        let bites = 7.0;
+        let x = x * bites;
+        let step = x.floor() + smoothstep_fast((x.fract() - 0.55) / 0.3);
+        p.bite = (step / bites).min(1.0);
+    } else if p.eat < 0.02 {
+        p.bite = 0.0;
+    }
+}
+
+/// Bước mềm 0..1 cho `x` trong 0..1.
+fn smoothstep_fast(x: f32) -> f32 {
+    let x = x.clamp(0.0, 1.0);
+    x * x * (3.0 - 2.0 * x)
 }
 
 #[cfg(test)]
@@ -1602,6 +1654,43 @@ mod tests {
     }
 
     #[test]
+    fn carrot_is_eaten_bite_by_bite_then_put_away() {
+        let cursor = Vec2::new(0.0, 0.0);
+        let mut pet = settled(cursor);
+        pet.perform(Trick::Eat);
+        assert!(pet.drain_events().any(|e| e == Event::Ate));
+        let mut last = 0.0;
+        let mut t = 0.0;
+        while t < pet.config().eat_time - 0.05 {
+            pet.update(DT, Input::at(cursor));
+            t += DT;
+            assert!(pet.pose().bite >= last, "cà rốt không mọc lại");
+            last = pet.pose().bite;
+        }
+        assert!(pet.pose().eat > 0.9 && last > 0.8, "{last}");
+        for _ in 0..240 {
+            pet.update(DT, Input::at(cursor));
+        }
+        assert_ne!(pet.state(), State::Eat);
+        assert!(pet.pose().eat < 0.05);
+    }
+
+    #[test]
+    fn bunnies_snack_on_their_own_while_resting() {
+        let cursor = Vec2::new(0.0, 0.0);
+        let mut pet = settled(cursor);
+        let mut cfg = pet.config().clone();
+        cfg.snack_chance = 1.0;
+        cfg.toy = None;
+        pet.set_config(cfg);
+        let ate = (0..120 * 30).any(|_| {
+            pet.update(DT, Input::at(cursor));
+            pet.state() == State::Eat
+        });
+        assert!(ate);
+    }
+
+    #[test]
     fn every_trick_starts_its_state_and_settles_back() {
         let cursor = Vec2::new(0.0, 0.0);
         for trick in Trick::ALL {
@@ -1618,6 +1707,7 @@ mod tests {
                 Trick::Roll => State::Rolling,
                 Trick::Startle => State::Startled,
                 Trick::Dizzy => State::Dizzy,
+                Trick::Eat => State::Eat,
             };
             assert_eq!(pet.state(), want, "{trick:?}");
             pet.update(DT, Input::at(cursor));

@@ -550,6 +550,12 @@ fn apply_gestures(s: &mut Skeleton, p: &Pose) {
         s.ear_left += v(-2.0, 1.0, -1.5) * p.yawn;
         s.ear_right += v(-2.0, -1.0, -1.5) * p.yawn;
     }
+    // Gặm cà rốt: cúi đầu, mõm nhóp nhép.
+    if p.eat > 0.0 {
+        let chew = (p.time * 16.0).sin() * 0.6 * p.eat;
+        s.snout += v(0.5, 0.0, -1.6 + chew) * p.eat;
+        s.head += v(0.3, 0.0, -0.8) * p.eat;
+    }
     // Được vuốt ve: ngửa đầu, dụi qua lại.
     if p.pet > 0.0 {
         let rub = (p.time * 4.0).sin() * 2.0 * p.pet;

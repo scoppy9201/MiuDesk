@@ -50,6 +50,10 @@ pub struct Pose {
     pub dizzy: f32,
     /// Vươn vai kiểu chổng mông, 0..1.
     pub stretch: f32,
+    /// Mức ngồi ôm cà rốt, 0..1.
+    pub eat: f32,
+    /// Phần cà rốt đã gặm, 0..1.
+    pub bite: f32,
     /// Đồ chơi đang chơi, nếu có. `x` tính từ điểm đứng của nhân vật, pixel.
     pub toy: Option<Toy>,
     /// Hướng nhìn theo toạ độ màn hình, độ dài tối đa 1.
@@ -84,6 +88,8 @@ impl Default for Pose {
             dangle: 0.0,
             dizzy: 0.0,
             stretch: 0.0,
+            eat: 0.0,
+            bite: 0.0,
             toy: None,
             look: Vec2::ZERO,
             time: 0.0,

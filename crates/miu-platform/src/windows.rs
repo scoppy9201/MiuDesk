@@ -8,29 +8,33 @@
 use std::cell::Cell;
 use std::ffi::c_void;
 use std::ptr;
+use std::time::Duration;
 
-use windows::Win32::Foundation::{COLORREF, HWND, LPARAM, LRESULT, POINT, SIZE, WPARAM};
+use windows::Win32::Foundation::{COLORREF, HWND, LPARAM, LRESULT, POINT, RECT, SIZE, WPARAM};
 use windows::Win32::Graphics::Dwm::DwmFlush;
 use windows::Win32::Graphics::Gdi::{
     AC_SRC_ALPHA, AC_SRC_OVER, BI_RGB, BITMAPINFO, BITMAPINFOHEADER, BLENDFUNCTION,
     CreateCompatibleDC, CreateDIBSection, DIB_RGB_COLORS, DeleteDC, DeleteObject, GetDC,
     GetMonitorInfoW, HBITMAP, HDC, HGDIOBJ, MONITOR_DEFAULTTONEAREST, MONITORINFO,
-    MonitorFromPoint, ReleaseDC, SelectObject,
+    MonitorFromPoint, MonitorFromWindow, ReleaseDC, SelectObject,
 };
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
+use windows::Win32::System::SystemInformation::GetTickCount;
 use windows::Win32::UI::HiDpi::{
     DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2, GetDpiForWindow, SetProcessDpiAwarenessContext,
 };
-use windows::Win32::UI::Input::KeyboardAndMouse::{ReleaseCapture, SetCapture};
+use windows::Win32::UI::Input::KeyboardAndMouse::{
+    GetLastInputInfo, LASTINPUTINFO, ReleaseCapture, SetCapture,
+};
 use windows::Win32::UI::WindowsAndMessaging::{
-    CreateWindowExW, DefWindowProcW, DestroyWindow, DispatchMessageW, GWL_EXSTYLE, GetCursorPos,
-    GetWindowLongPtrW, HWND_TOPMOST, IDC_HAND, LoadCursorW, MA_NOACTIVATE, MSG, PM_REMOVE,
-    PeekMessageW, PostQuitMessage, RegisterClassW, SW_HIDE, SW_SHOWNOACTIVATE, SWP_NOACTIVATE,
-    SWP_NOMOVE, SWP_NOSIZE, SetCursor, SetWindowLongPtrW, SetWindowPos, ShowWindow,
-    TranslateMessage, ULW_ALPHA, UpdateLayeredWindow, WM_CAPTURECHANGED, WM_DESTROY,
-    WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MBUTTONDOWN, WM_MOUSEACTIVATE, WM_MOUSEWHEEL, WM_QUIT,
-    WM_RBUTTONDOWN, WM_RBUTTONUP, WM_SETCURSOR, WNDCLASSW, WS_EX_LAYERED, WS_EX_NOACTIVATE,
-    WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_EX_TRANSPARENT, WS_POPUP,
+    CreateWindowExW, DefWindowProcW, DestroyWindow, DispatchMessageW, GWL_EXSTYLE, GetClassNameW,
+    GetCursorPos, GetForegroundWindow, GetWindowLongPtrW, GetWindowRect, HWND_TOPMOST, IDC_HAND,
+    LoadCursorW, MA_NOACTIVATE, MSG, PM_REMOVE, PeekMessageW, PostQuitMessage, RegisterClassW,
+    SW_HIDE, SW_SHOWNOACTIVATE, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SetCursor,
+    SetWindowLongPtrW, SetWindowPos, ShowWindow, TranslateMessage, ULW_ALPHA, UpdateLayeredWindow,
+    WM_CAPTURECHANGED, WM_DESTROY, WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MBUTTONDOWN, WM_MOUSEACTIVATE,
+    WM_MOUSEWHEEL, WM_QUIT, WM_RBUTTONDOWN, WM_RBUTTONUP, WM_SETCURSOR, WNDCLASSW, WS_EX_LAYERED,
+    WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_EX_TRANSPARENT, WS_POPUP,
 };
 use windows::core::w;
 
@@ -142,6 +146,8 @@ pub struct Overlay {
     surface: Surface,
     visible: bool,
     click_through: bool,
+    /// Độ đục chung của cửa sổ, 0..255.
+    opacity: u8,
 }
 
 // AN TOÀN: Windows gọi hàm này với đúng chữ ký WNDPROC.
@@ -238,6 +244,7 @@ impl Overlay {
                 surface,
                 visible: true,
                 click_through: true,
+                opacity: 255,
             })
         }
     }
@@ -359,6 +366,64 @@ impl Overlay {
         }
     }
 
+    /// Độ đục chung của mèo, 0 (trong suốt) tới 1; áp dụng từ lần `present` kế tiếp.
+    pub fn set_opacity(&mut self, opacity: f32) {
+        self.opacity = (opacity.clamp(0.0, 1.0) * 255.0).round() as u8;
+    }
+
+    /// Thời gian kể từ lần cuối người dùng bấm phím hoặc dùng chuột, ở mọi ứng dụng.
+    /// Chỉ đọc một mốc thời gian của hệ thống, không đọc phím nào được bấm.
+    pub fn last_input_age(&self) -> Duration {
+        let mut info = LASTINPUTINFO {
+            cbSize: size_of::<LASTINPUTINFO>() as u32,
+            dwTime: 0,
+        };
+        // AN TOÀN: info là biến cục bộ có cbSize đúng.
+        let ok = unsafe { GetLastInputInfo(&mut info).as_bool() };
+        if !ok {
+            return Duration::MAX;
+        }
+        // AN TOÀN: GetTickCount không nhận tham số. Hai mốc cùng quấn vòng 49 ngày nên trừ kiểu wrapping.
+        let now = unsafe { GetTickCount() };
+        Duration::from_millis(now.wrapping_sub(info.dwTime) as u64)
+    }
+
+    /// Cửa sổ đang được chọn phủ kín cả màn hình của nó (xem phim, chơi game, trình chiếu).
+    /// Màn hình nền và chính cửa sổ mèo không tính.
+    pub fn fullscreen_app_active(&self) -> bool {
+        // AN TOÀN: chỉ đọc thông tin của cửa sổ do hệ thống trả về; các bộ đệm là biến cục bộ.
+        unsafe {
+            let fg = GetForegroundWindow();
+            if fg.is_invalid() || fg == self.hwnd {
+                return false;
+            }
+            let mut class = [0u16; 32];
+            let n = GetClassNameW(fg, &mut class) as usize;
+            let class = String::from_utf16_lossy(&class[..n]);
+            // Màn hình nền của Explorer cũng phủ kín màn hình.
+            if matches!(class.as_str(), "Progman" | "WorkerW" | "Shell_TrayWnd") {
+                return false;
+            }
+            let mut rect = RECT::default();
+            if GetWindowRect(fg, &mut rect).is_err() {
+                return false;
+            }
+            let mut info = MONITORINFO {
+                cbSize: size_of::<MONITORINFO>() as u32,
+                ..Default::default()
+            };
+            let monitor = MonitorFromWindow(fg, MONITOR_DEFAULTTONEAREST);
+            if !GetMonitorInfoW(monitor, &mut info).as_bool() {
+                return false;
+            }
+            let m = info.rcMonitor;
+            rect.left <= m.left
+                && rect.top <= m.top
+                && rect.right >= m.right
+                && rect.bottom >= m.bottom
+        }
+    }
+
     /// Chờ tới lần làm tươi màn hình kế tiếp của trình tổng hợp (DWM).
     /// Trả về `false` nếu DWM không sẵn sàng, khi đó người gọi tự ngủ.
     pub fn wait_vsync(&self) -> bool {
@@ -386,7 +451,7 @@ impl Overlay {
         let blend = BLENDFUNCTION {
             BlendOp: AC_SRC_OVER as u8,
             BlendFlags: 0,
-            SourceConstantAlpha: 255,
+            SourceConstantAlpha: self.opacity,
             AlphaFormat: AC_SRC_ALPHA as u8,
         };
         // AN TOÀN: DC và bitmap do Surface sở hữu, còn sống đến lúc giải phóng.

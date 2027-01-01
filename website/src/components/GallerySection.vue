@@ -12,7 +12,7 @@ const isPicked = (n: string) => petName.value.trim().toLowerCase() === n.toLower
         <div class="flex flex-wrap items-end justify-between gap-4">
             <SectionHead
                 title="Chọn bạn đồng hành"
-                body="15 nhân vật dựng sẵn: mèo nhiều kiểu lông, cáo, thỏ, gấu, gấu trúc, cún và hổ con. Bấm vào một con để nó chạy theo chuột của bạn ngay trên trang này."
+                body="17 nhân vật dựng sẵn: mèo nhiều kiểu lông, cáo, thỏ, gấu, gấu trúc, cún và hổ con. Bấm vào một con để nó chạy theo chuột của bạn ngay trên trang này."
             />
             <a :href="`${DOCS}/guide/cat-names`" class="rounded-md px-3 py-1.5 text-sm text-ginger-deep hover:bg-ink/5">Danh sách nhân vật</a>
         </div>

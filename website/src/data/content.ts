@@ -19,12 +19,15 @@ export const stateLabels = [
     'Chóng mặt quá…',
     'Vươn vai một cái cho đã',
     'Đang chơi đồ chơi',
+    'Gặm cà rốt rộp rộp',
 ]
 
 export const toys = [
     { kind: 1, label: 'Cuộn len' },
     { kind: 2, label: 'Chuột' },
     { kind: 3, label: 'Lông vũ' },
+    { kind: 4, label: 'Cá bông' },
+    { kind: 5, label: 'Bất ngờ' },
     { kind: 0, label: 'Không' },
 ]
 
@@ -56,6 +59,8 @@ export const characters = [
     { name: 'Sô Cô La', species: 'Cún' },
     { name: 'Tuyết', species: 'Cáo' },
     { name: 'Hạt Dẻ', species: 'Thỏ' },
+    { name: 'Âm Dương', species: 'Mèo' },
+    { name: 'Bánh Mì', species: 'Cún' },
 ]
 
 /** Vài tên tự do, mỗi tên sinh một chú mèo riêng. */

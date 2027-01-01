@@ -4,12 +4,13 @@ use std::time::{Duration, Instant};
 
 use miu_audio::{Player, Sound, Voice};
 use miu_config::{Config, Watcher};
-use miu_core::{Button, Event, Input, Pet, State, Vec2};
+use miu_core::{Button, Event, Input, Pet, State, Trick, Vec2};
 use miu_platform::{MouseButton, Overlay};
 use miu_render::{Appearance, CatRenderer, Palette, Species};
 
 use crate::pacing;
 use crate::presence::Presence;
+use crate::screens::roam_area;
 use crate::tray::{Action, Tray};
 
 const FRAME: Duration = Duration::from_micros(16_667);
@@ -37,15 +38,44 @@ impl Look {
         renderer.set_scale(self.cfg.render_scale(self.dpi));
         let (w, h) = renderer.size();
         overlay.resize(w, h)?;
-        pet.set_config(self.cfg.pet_config(self.dpi));
+        let mut pc = self.cfg.pet_config(self.dpi);
+        pc.snack_chance = renderer.appearance().species.snack_chance();
+        pet.set_config(pc);
         if let Some(p) = player {
             p.set_voice(voice_of(renderer.appearance().species));
             p.set_volume(self.cfg.volume);
             p.set_muted(self.cfg.muted);
         }
         tray.set_muted(self.cfg.muted);
+        tray.set_size(self.cfg.size);
         Ok(())
     }
+
+    /// Lưu cấu hình (để cửa sổ cài đặt cũng thấy) rồi áp dụng.
+    fn commit(
+        &self,
+        overlay: &mut Overlay,
+        renderer: &mut CatRenderer,
+        pet: &mut Pet,
+        player: &mut Option<Player>,
+        tray: &Tray,
+    ) -> Result<(), Box<dyn Error>> {
+        if let Err(e) = self.cfg.save() {
+            eprintln!("Không lưu được cấu hình: {e}");
+        }
+        self.apply(overlay, renderer, pet, player, tray)
+    }
+}
+
+/// Không có thiết bị âm thanh thì vẫn chạy, chỉ không có tiếng.
+fn open_player(volume: f32, tray: &Tray) -> Option<Player> {
+    let player = Player::new(volume)
+        .map_err(|e| eprintln!("Không mở được âm thanh: {e}"))
+        .ok();
+    if player.is_none() {
+        tray.set_sound_available(false);
+    }
+    player
 }
 
 /// Giọng kêu theo loài của nhân vật đang chọn.
@@ -75,13 +105,7 @@ pub fn run() -> Result<(), Box<dyn Error>> {
     };
     let mut renderer = CatRenderer::new(look.cfg.render_scale(look.dpi), Palette::default());
     let tray = Tray::new(&Palette::default())?;
-    // Không có thiết bị âm thanh thì vẫn chạy, chỉ không có tiếng.
-    let mut player = Player::new(look.cfg.volume)
-        .map_err(|e| eprintln!("Không mở được âm thanh: {e}"))
-        .ok();
-    if player.is_none() {
-        tray.set_sound_available(false);
-    }
+    let mut player = open_player(look.cfg.volume, &tray);
     let (cx, cy) = overlay.cursor();
     let spawn = Vec2::new(cx, cy + 90.0 * look.cfg.render_scale(look.dpi));
     let mut pet = Pet::new(look.cfg.pet_config(look.dpi), spawn);
@@ -93,26 +117,33 @@ pub fn run() -> Result<(), Box<dyn Error>> {
     let mut paused = false;
     let mut frame = FrameState::new(overlay.cursor());
     let mut guard = Guard::new(last);
+    let mut trimmer = crate::trim::Trimmer::new(last);
+
+    if !overlay.register_toggle_hotkey() {
+        eprintln!("Phím tắt Ctrl+Alt+Shift+M đang bị ứng dụng khác dùng.");
+    }
 
     while overlay.pump() {
-        match tray.poll() {
+        let action = tray
+            .poll()
+            .or_else(|| overlay.take_hotkey().then_some(Action::TogglePause));
+        match action {
             Some(Action::Quit) => break,
             Some(Action::OpenSettings) => open_settings(),
             Some(Action::TogglePause) => {
                 paused = !paused;
                 overlay.set_visible(!paused);
                 tray.set_paused(paused);
-                if let Some(p) = &player {
-                    p.set_purring(false);
-                }
+                hush(&player);
             }
             Some(Action::ToggleMute) => {
-                // Lưu vào cấu hình để cửa sổ cài đặt cũng thấy.
                 look.cfg.muted = !look.cfg.muted;
-                if let Err(e) = look.cfg.save() {
-                    eprintln!("Không lưu được cấu hình: {e}");
-                }
-                look.apply(&mut overlay, &mut renderer, &mut pet, &mut player, &tray)?;
+                look.commit(&mut overlay, &mut renderer, &mut pet, &mut player, &tray)?;
+            }
+            Some(Action::Feed) => pet.perform(Trick::Eat),
+            Some(Action::SetSize(size)) => {
+                look.cfg.size = size;
+                look.commit(&mut overlay, &mut renderer, &mut pet, &mut player, &tray)?;
             }
             None => {}
         }
@@ -120,6 +151,10 @@ pub fn run() -> Result<(), Box<dyn Error>> {
         let now = Instant::now();
         let dt = (now - last).as_secs_f32();
         last = now;
+        let hidden = paused || guard.fullscreen;
+        if trimmer.due(now, hidden || pet.state() == State::Sleep) {
+            miu_platform::trim_memory();
+        }
 
         // Cửa sổ cài đặt vừa lưu, hoặc đổi sang màn hình có DPI khác.
         if now - last_poll > CONFIG_POLL {
@@ -138,15 +173,14 @@ pub fn run() -> Result<(), Box<dyn Error>> {
         }
 
         if paused {
+            hush(&player);
             sleep(Duration::from_millis(100));
             continue;
         }
 
-        if !guard.show(now, dt, &mut overlay, &frame) {
+        if !guard.show(now, dt, &mut overlay, &frame, look.cfg.hide_after) {
             // Nhường trọn màn hình cho phim, game, trình chiếu: không vẽ, không kêu.
-            if let Some(p) = &player {
-                p.set_purring(false);
-            }
+            hush(&player);
             pet.drain_events().for_each(drop);
             frame.cursor = overlay.cursor();
             sleep(FULLSCREEN_POLL);
@@ -154,7 +188,7 @@ pub fn run() -> Result<(), Box<dyn Error>> {
         }
 
         step(&mut overlay, &mut pet, &mut frame, dt);
-        play_sounds(&mut pet, &player);
+        play_sounds(&mut pet, &player, &look.cfg);
         frame.present(&mut overlay, &mut renderer, &pet)?;
 
         if now - last_raise > RAISE_EVERY {
@@ -191,12 +225,21 @@ impl Guard {
     }
 
     /// Áp độ đục và hiện/ẩn cửa sổ; trả về `false` nếu khung này không cần vẽ.
-    fn show(&mut self, now: Instant, dt: f32, overlay: &mut Overlay, frame: &FrameState) -> bool {
+    /// `hide_after`: số giây không thao tác thì tự ẩn, 0 là tắt.
+    fn show(
+        &mut self,
+        now: Instant,
+        dt: f32,
+        overlay: &mut Overlay,
+        frame: &FrameState,
+        hide_after: u32,
+    ) -> bool {
         // Hỏi cửa sổ đang chọn vài lần mỗi giây là đủ; không cần mỗi khung hình.
         if now - self.last_check > FULLSCREEN_POLL {
             self.last_check = now;
             self.fullscreen = overlay.fullscreen_app_active();
         }
+        self.presence.hide_after = (hide_after > 0).then(|| Duration::from_secs(hide_after.into()));
         let shown = self.presence.update(
             dt,
             frame.cursor_speed > 0.0,
@@ -283,28 +326,43 @@ fn step(overlay: &mut Overlay, pet: &mut Pet, frame: &mut FrameState, dt: f32) {
     // Không để mèo lọt xuống dưới thanh tác vụ hay ra ngoài màn hình (trừ lúc đang xách).
     if pet.state() != State::Dragged {
         let at = pet.position();
-        let (l, t, r, b) = overlay.work_area(at.x, at.y);
+        let own = overlay.work_area(at.x, at.y);
+        let target = overlay.work_area(cx, cy);
+        let (l, t, r, b) = roam_area(at.x, own, target);
         let h = pet.config().body_height;
         pet.confine(Vec2::new(l + h, t + h * 1.8), Vec2::new(r - h, b));
     }
 }
 
-fn play_sounds(pet: &mut Pet, player: &Option<Player>) {
+/// Im tiếng khi nhân vật bị ẩn; im đủ lâu thì đóng thiết bị âm thanh.
+fn hush(player: &Option<Player>) {
+    if let Some(p) = player {
+        p.set_purring(false);
+        p.rest();
+    }
+}
+
+fn play_sounds(pet: &mut Pet, player: &Option<Player>, cfg: &Config) {
     let Some(p) = player else {
         pet.drain_events().for_each(drop);
         return;
     };
     for event in pet.drain_events() {
-        p.play(match event {
-            Event::Woke => Sound::Meow,
-            Event::Startled | Event::Picked | Event::Dizzy => Sound::Mew,
-            Event::Pounced | Event::Swatted | Event::Rolled => Sound::Chirp,
-            Event::Yawned => Sound::Yawn,
+        let (group, sound) = match event {
+            Event::Woke => ("calls", Sound::Meow),
+            Event::Startled | Event::Picked | Event::Dizzy => ("calls", Sound::Mew),
+            Event::Pounced | Event::Swatted | Event::Rolled => ("play", Sound::Chirp),
+            Event::Yawned => ("yawn", Sound::Yawn),
             // Vuốt ve thì gừ gừ (qua `is_purring`), thả xuống thì im lặng.
-            Event::Petted | Event::Dropped => continue,
-        });
+            Event::Petted | Event::Ate => ("purr", Sound::Happy),
+            Event::Dropped => continue,
+        };
+        if cfg.sound_on(group) {
+            p.play(sound);
+        }
     }
-    p.set_purring(pet.is_purring());
+    p.set_purring(pet.is_purring() && cfg.sound_on("purr"));
+    p.rest();
 }
 
 /// Mở cửa sổ cài đặt trong một tiến trình riêng để vòng lặp vẽ mèo không bị chặn.

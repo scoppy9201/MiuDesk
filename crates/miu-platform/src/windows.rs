@@ -24,7 +24,8 @@ use windows::Win32::UI::HiDpi::{
     DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2, GetDpiForWindow, SetProcessDpiAwarenessContext,
 };
 use windows::Win32::UI::Input::KeyboardAndMouse::{
-    GetLastInputInfo, LASTINPUTINFO, ReleaseCapture, SetCapture,
+    GetLastInputInfo, LASTINPUTINFO, MOD_ALT, MOD_CONTROL, MOD_NOREPEAT, MOD_SHIFT, RegisterHotKey,
+    ReleaseCapture, SetCapture, UnregisterHotKey,
 };
 use windows::Win32::UI::WindowsAndMessaging::{
     CreateWindowExW, DefWindowProcW, DestroyWindow, DispatchMessageW, GWL_EXSTYLE, GetClassNameW,
@@ -32,9 +33,10 @@ use windows::Win32::UI::WindowsAndMessaging::{
     LoadCursorW, MA_NOACTIVATE, MSG, PM_REMOVE, PeekMessageW, PostQuitMessage, RegisterClassW,
     SW_HIDE, SW_SHOWNOACTIVATE, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SetCursor,
     SetWindowLongPtrW, SetWindowPos, ShowWindow, TranslateMessage, ULW_ALPHA, UpdateLayeredWindow,
-    WM_CAPTURECHANGED, WM_DESTROY, WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MBUTTONDOWN, WM_MOUSEACTIVATE,
-    WM_MOUSEWHEEL, WM_QUIT, WM_RBUTTONDOWN, WM_RBUTTONUP, WM_SETCURSOR, WNDCLASSW, WS_EX_LAYERED,
-    WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_EX_TRANSPARENT, WS_POPUP,
+    WM_CAPTURECHANGED, WM_DESTROY, WM_HOTKEY, WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MBUTTONDOWN,
+    WM_MOUSEACTIVATE, WM_MOUSEWHEEL, WM_QUIT, WM_RBUTTONDOWN, WM_RBUTTONUP, WM_SETCURSOR,
+    WNDCLASSW, WS_EX_LAYERED, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_EX_TRANSPARENT,
+    WS_POPUP,
 };
 use windows::core::w;
 
@@ -148,7 +150,14 @@ pub struct Overlay {
     click_through: bool,
     /// Độ đục chung của cửa sổ, 0..255.
     opacity: u8,
+    /// Đã đăng ký được phím tắt bật/tắt.
+    hotkey: bool,
+    /// Phím tắt vừa được bấm, chờ app lấy.
+    hotkey_pressed: bool,
 }
+
+/// Mã phím tắt bật/tắt nhân vật (Ctrl+Alt+Shift+M).
+const TOGGLE_HOTKEY: i32 = 1;
 
 // AN TOÀN: Windows gọi hàm này với đúng chữ ký WNDPROC.
 unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRESULT {
@@ -245,6 +254,8 @@ impl Overlay {
                 visible: true,
                 click_through: true,
                 opacity: 255,
+                hotkey: false,
+                hotkey_pressed: false,
             })
         }
     }
@@ -271,11 +282,33 @@ impl Overlay {
                 if msg.message == WM_QUIT {
                     return false;
                 }
+                if msg.message == WM_HOTKEY && msg.wParam.0 == TOGGLE_HOTKEY as usize {
+                    self.hotkey_pressed = true;
+                    continue;
+                }
                 let _ = TranslateMessage(&msg);
                 DispatchMessageW(&msg);
             }
         }
         true
+    }
+
+    /// Đăng ký phím tắt toàn hệ thống Ctrl+Alt+Shift+M để ẩn/hiện nhân vật.
+    /// Trả `false` nếu ứng dụng khác đã giữ tổ hợp này; app vẫn chạy bình thường.
+    pub fn register_toggle_hotkey(&mut self) -> bool {
+        if !self.hotkey {
+            let mods = MOD_CONTROL | MOD_ALT | MOD_SHIFT | MOD_NOREPEAT;
+            // AN TOÀN: hwnd còn hợp lệ; phím tắt được gỡ trong Drop.
+            self.hotkey =
+                unsafe { RegisterHotKey(Some(self.hwnd), TOGGLE_HOTKEY, mods, u32::from(b'M')) }
+                    .is_ok();
+        }
+        self.hotkey
+    }
+
+    /// Phím tắt bật/tắt có được bấm từ lần gọi trước không.
+    pub fn take_hotkey(&mut self) -> bool {
+        std::mem::take(&mut self.hotkey_pressed)
     }
 
     /// Vị trí con trỏ trên toàn màn hình, pixel vật lý.
@@ -475,6 +508,9 @@ impl Drop for Overlay {
     fn drop(&mut self) {
         // AN TOÀN: DC và bitmap do Surface sở hữu, chỉ giải phóng một lần.
         unsafe {
+            if self.hotkey {
+                let _ = UnregisterHotKey(Some(self.hwnd), TOGGLE_HOTKEY);
+            }
             ReleaseDC(None, self.screen);
             let _ = DestroyWindow(self.hwnd);
         }

@@ -12,11 +12,31 @@ rust-version = "1.85"
 [workspace.dependencies]
 miu-audio = { path = "crates/miu-audio" }
 miu-config = { path = "crates/miu-config" }
+miu-settings = { path = "crates/miu-settings" }
 miu-core = { path = "crates/miu-core" }
 miu-render = { path = "crates/miu-render" }
 miu-platform = { path = "crates/miu-platform" }
 
 [profile.release]
-lto = "thin"
+lto = "fat"
 codegen-units = 1
 strip = true
+# Không cần gỡ ngăn xếp khi panic: file chạy nhỏ hơn, ít mã hơn.
+panic = "abort"
+
+# Thư viện (GPUI, giao diện, khay, âm thanh) tối ưu theo kích thước: file chạy nhỏ hẳn,
+# còn phần vẽ và chuyển động nhân vật chạy mỗi khung hình thì vẫn tối ưu theo tốc độ.
+[profile.release.package."*"]
+opt-level = "s"
+
+[profile.release.package.miu-core]
+opt-level = 3
+
+[profile.release.package.miu-render]
+opt-level = 3
+
+[profile.release.package.tiny-skia]
+opt-level = 3
+
+[profile.release.package.tiny-skia-path]
+opt-level = 3

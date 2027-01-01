@@ -4,7 +4,7 @@
 //! Ngoài các dải chuyển động còn xuất `rig-coats.png` (nhiều bộ lông) và in thời gian vẽ
 //! mỗi khung hình ở tỉ lệ 1.
 
-use miu_core::{Button, Input, Pet, PetConfig, Pose, ToyKind, Vec2};
+use miu_core::{Button, Input, Pet, PetConfig, Pose, ToyKind, Trick, Vec2};
 use miu_render::{Appearance, CatRenderer, Palette};
 use std::time::Instant;
 use tiny_skia::{Color, Pixmap, PixmapPaint, Transform};
@@ -113,7 +113,7 @@ const SCENARIOS: &[Scenario] = &[
                 ..Input::at(c)
             }
         },
-        shots: &[0.45, 0.8, 1.2, 1.9, 2.1, 2.6],
+        shots: &[1.2, 1.95, 2.05, 2.15, 2.25, 2.6],
     },
     Scenario {
         name: "dizzy",
@@ -176,6 +176,8 @@ fn main() {
     coats(&dir, &mut r);
     characters(&dir, &mut r);
     toys(&dir, &mut r);
+    toy_icons(&dir);
+    carrot(&dir, &mut r);
     times.sort_by(f64::total_cmp);
     let avg = times.iter().sum::<f64>() / times.len() as f64;
     let p95 = times[times.len() * 95 / 100];
@@ -290,6 +292,66 @@ fn toys(dir: &str, r: &mut CatRenderer) {
         println!("{kind:?}: {shots} khung");
     }
     let path = format!("{dir}/rig-toys.png");
+    sheet.save_png(&path).expect("ghi ảnh");
+    println!("{path}");
+}
+
+/// Biểu tượng đồ chơi cho cửa sổ cài đặt.
+fn toy_icons(dir: &str) {
+    let size = 96;
+    let kinds = ToyKind::ALL;
+    let mut sheet = Pixmap::new(size * kinds.len() as u32, size).expect("kích thước ảnh");
+    sheet.fill(Color::WHITE);
+    for (i, kind) in kinds.into_iter().enumerate() {
+        let icon = miu_render::toy_icon(kind, size).expect("ảnh");
+        sheet.draw_pixmap(
+            (size * i as u32) as i32,
+            0,
+            icon.as_ref(),
+            &PixmapPaint::default(),
+            Transform::identity(),
+            None,
+        );
+    }
+    let path = format!("{dir}/rig-toy-icons.png");
+    sheet.save_png(&path).expect("ghi ảnh");
+    println!("{path}");
+}
+
+/// Thỏ và mèo gặm cà rốt: hàng trên nhìn nghiêng, hàng dưới quay mặt ra.
+fn carrot(dir: &str, r: &mut CatRenderer) {
+    let shots = [0.4, 1.2, 2.0, 3.0, 4.0, 4.8];
+    let (cw, ch) = r.size();
+    let looks = ["Bánh Bao", "Hạt Dẻ", "Miu"];
+    let mut sheet =
+        Pixmap::new(cw * shots.len() as u32, ch * looks.len() as u32).expect("kích thước ảnh");
+    sheet.fill(Color::from_rgba8(251, 245, 236, 255));
+    for (row, name) in looks.into_iter().enumerate() {
+        r.set_appearance(Appearance::from_name(name));
+        let mut pet = Pet::new(PetConfig::default(), Vec2::ZERO);
+        let cursor = Vec2::new(if row == 2 { -60.0 } else { 60.0 }, -20.0);
+        for _ in 0..240 {
+            pet.update(1.0 / 120.0, Input::at(cursor));
+        }
+        pet.perform(Trick::Eat);
+        let mut t = 0.0;
+        for (col, &at) in shots.iter().enumerate() {
+            while t < at {
+                pet.update(1.0 / 120.0, Input::at(cursor));
+                t += 1.0 / 120.0;
+            }
+            let pm = r.render_rig(pet.rig().skeleton(), pet.pose(), 0.0, 0.0);
+            sheet.draw_pixmap(
+                (cw * col as u32) as i32,
+                (ch * row as u32) as i32,
+                pm.as_ref(),
+                &PixmapPaint::default(),
+                Transform::identity(),
+                None,
+            );
+        }
+    }
+    let path = format!("{dir}/rig-carrot.png");
     sheet.save_png(&path).expect("ghi ảnh");
     println!("{path}");
 }

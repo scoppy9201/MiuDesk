@@ -169,6 +169,11 @@ pub fn synth_voice(voice: Voice, sound: Sound) -> Vec<f32> {
             ),
             Sound::Chirp => cat(Sound::Chirp, 1.35),
             Sound::Yawn => cat(Sound::Yawn, 1.2),
+            // "ké ké ké" nhanh, cáo vui thì kêu lách cách như vậy.
+            Sound::Happy => {
+                let ke = Tone::short(0.06, &[(0.0, 1250.0), (1.0, 1450.0)], 1100.0, 2600.0, 0.3);
+                join(&[ke.clone(), ke.clone(), ke], 0.04)
+            }
         },
         Voice::Bunny => {
             let mut buf = match sound {
@@ -184,6 +189,12 @@ pub fn synth_voice(voice: Voice, sound: Sound) -> Vec<f32> {
                     Tone::short(0.1, &[(0.0, 1500.0), (1.0, 1900.0)], 1400.0, 2900.0, 0.5)
                 }
                 Sound::Yawn => cat(Sound::Yawn, 1.6),
+                // Thỏ vui chỉ khịt mũi khe khẽ.
+                Sound::Happy => {
+                    let sniff =
+                        Tone::short(0.05, &[(0.0, 1800.0), (1.0, 1700.0)], 2500.0, 4200.0, 0.85);
+                    join(&[sniff.clone(), sniff.clone(), sniff], 0.05)
+                }
             };
             // Thỏ kêu rất khẽ.
             normalize(&mut buf, 0.35);
@@ -216,6 +227,20 @@ pub fn synth_voice(voice: Voice, sound: Sound) -> Vec<f32> {
                 buf
             }
             Sound::Yawn => cat(Sound::Yawn, 0.55),
+            // "hừm" trầm, ngậm miệng.
+            Sound::Happy => render(
+                &Tone {
+                    seconds: 0.5,
+                    pitch: &[(0.0, 130.0), (0.4, 165.0), (1.0, 120.0)],
+                    f1: &[(0.0, 300.0), (1.0, 280.0)],
+                    f2: &[(0.0, 700.0), (1.0, 650.0)],
+                    envelope: &[(0.0, 0.0), (0.15, 1.0), (0.7, 0.7), (1.0, 0.0)],
+                    breath: 0.35,
+                    trill: (0.0, 0.0),
+                    gain: 0.6,
+                },
+                1.0,
+            ),
         },
         Voice::Dog => match sound {
             Sound::Meow => {
@@ -237,6 +262,19 @@ pub fn synth_voice(voice: Voice, sound: Sound) -> Vec<f32> {
             ),
             Sound::Chirp => Tone::short(0.12, &[(0.0, 500.0), (1.0, 620.0)], 800.0, 1500.0, 0.3),
             Sound::Yawn => cat(Sound::Yawn, 0.85),
+            // Rên "ư ư" cao, đuôi vẫy.
+            Sound::Happy => {
+                let whine = |from: f32, to: f32| {
+                    Tone::short(
+                        0.22,
+                        &[(0.0, from), (0.6, to), (1.0, to * 0.9)],
+                        700.0,
+                        1900.0,
+                        0.15,
+                    )
+                };
+                join(&[whine(780.0, 1100.0), whine(850.0, 1200.0)], 0.08)
+            }
         },
     }
 }
@@ -285,6 +323,20 @@ fn cat(sound: Sound, pitch: f32) -> Vec<f32> {
             },
             pitch,
         ),
+        // "mrrrp" dài, lên giọng ở cuối: tiếng chào vui của mèo.
+        Sound::Happy => render(
+            &Tone {
+                seconds: 0.42,
+                pitch: &[(0.0, 420.0), (0.6, 560.0), (1.0, 700.0)],
+                f1: &[(0.0, 500.0), (1.0, 800.0)],
+                f2: &[(0.0, 1200.0), (1.0, 1650.0)],
+                envelope: &[(0.0, 0.0), (0.12, 0.9), (0.85, 0.8), (1.0, 0.0)],
+                breath: 0.08,
+                trill: (30.0, 0.6),
+                gain: 0.5,
+            },
+            pitch,
+        ),
         Sound::Yawn => render(
             &Tone {
                 seconds: 1.1,
@@ -301,20 +353,82 @@ fn cat(sound: Sound, pitch: f32) -> Vec<f32> {
     }
 }
 
-/// Một chu kỳ gừ gừ (hít vào rồi thở ra) dài khoảng 2 giây, nối đầu đuôi liền để lặp.
+/// Kiểu tiếng khi được vuốt ve của từng loài.
+struct Purr {
+    /// Nhịp rung, Hz. 2 giây phải chứa số nguyên nhịp để lặp không bị vấp.
+    rate: f32,
+    /// Tần số cắt của nhiễu, Hz: thấp là rù rù, cao là xì xì.
+    cutoff: f32,
+    /// Độ nhọn của mỗi nhịp: cao là từng tiếng tách rời.
+    sharp: i32,
+    /// Lượng âm trầm theo nhịp (thanh quản rung).
+    body: f32,
+    gain: f32,
+}
+
+/// Một chu kỳ gừ gừ của mèo, dài 2 giây, nối đầu đuôi liền để lặp.
 pub fn purr_loop() -> Vec<f32> {
+    purr_voice(Voice::Cat)
+}
+
+/// Vòng lặp 2 giây khi được vuốt ve, theo loài: mèo gừ gừ, hổ gừ trầm, gấu rù rù,
+/// cáo kêu lách cách, thỏ nghiến răng khe khẽ, cún thở hổn hển.
+pub fn purr_voice(voice: Voice) -> Vec<f32> {
+    let p = match voice {
+        Voice::Cat => Purr {
+            rate: 26.0,
+            cutoff: 260.0,
+            sharp: 6,
+            body: 0.25,
+            gain: 0.35,
+        },
+        Voice::Tiger => Purr {
+            rate: 20.0,
+            cutoff: 190.0,
+            sharp: 4,
+            body: 0.45,
+            gain: 0.42,
+        },
+        Voice::Bear => Purr {
+            rate: 15.0,
+            cutoff: 150.0,
+            sharp: 3,
+            body: 0.6,
+            gain: 0.45,
+        },
+        Voice::Fox => Purr {
+            rate: 11.0,
+            cutoff: 1400.0,
+            sharp: 14,
+            body: 0.05,
+            gain: 0.25,
+        },
+        Voice::Bunny => Purr {
+            rate: 7.0,
+            cutoff: 3200.0,
+            sharp: 24,
+            body: 0.0,
+            gain: 0.18,
+        },
+        Voice::Dog => Purr {
+            rate: 3.5,
+            cutoff: 1700.0,
+            sharp: 2,
+            body: 0.0,
+            gain: 0.3,
+        },
+    };
     let sr = SAMPLE_RATE as f32;
     let n = (2.0 * sr) as usize;
     let mut noise = Noise(0x0bad_cafe);
     let (mut lp, mut out) = (0.0f32, Vec::with_capacity(n));
-    let rate = 26.0; // nhịp rung của thanh quản mèo, Hz
-    let cutoff = 1.0 - (-TAU * 260.0 / sr).exp();
+    let cutoff = 1.0 - (-TAU * p.cutoff / sr).exp();
     for i in 0..n {
         let time = i as f32 / sr;
         let t = i as f32 / n as f32;
         lp += (noise.next() - lp) * cutoff;
-        let pulse = (PI * rate * time).sin().abs().powi(6);
-        let body = (TAU * rate * time).sin() * 0.25;
+        let pulse = (PI * p.rate * time).sin().abs().powi(p.sharp);
+        let body = (TAU * p.rate * time).sin() * p.body;
         // Hít vào nhẹ hơn thở ra, có khoảng lặng ngắn giữa hai nhịp.
         let breath = curve(
             &[
@@ -330,7 +444,7 @@ pub fn purr_loop() -> Vec<f32> {
         );
         out.push((lp * 3.0 * pulse + body * pulse) * breath);
     }
-    normalize(&mut out, 0.35);
+    normalize(&mut out, p.gain);
     out
 }
 
@@ -399,6 +513,25 @@ mod tests {
             first.abs() < 0.01 && last.abs() < 0.01,
             "đầu/cuối phải êm để lặp"
         );
+    }
+
+    #[test]
+    fn every_voice_purrs_its_own_way() {
+        let loops: Vec<_> = Voice::ALL.iter().map(|&v| purr_voice(v)).collect();
+        for (v, buf) in Voice::ALL.iter().zip(&loops) {
+            assert_eq!(buf.len(), 2 * SAMPLE_RATE as usize, "{v:?}");
+            assert!(rms(buf) > 0.005, "{v:?} gần như im lặng");
+            assert!(
+                buf[0].abs() < 0.01 && buf[buf.len() - 1].abs() < 0.01,
+                "{v:?}"
+            );
+        }
+        for i in 0..loops.len() {
+            for j in i + 1..loops.len() {
+                assert_ne!(loops[i], loops[j]);
+            }
+        }
+        assert_eq!(purr_loop(), purr_voice(Voice::Cat));
     }
 
     #[test]

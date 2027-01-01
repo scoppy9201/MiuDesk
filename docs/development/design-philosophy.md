@@ -23,6 +23,6 @@ MiuDesk dùng cùng nền tảng giao diện với ZEXA: [GPUI](https://www.gpui
 | Cửa sổ cài đặt | GPUI và gpui-component. Thanh tiêu đề, nút thu nhỏ và đóng theo Windows 11, nền Mica, chế độ sáng và tối theo hệ thống |
 | Chú mèo | Cửa sổ layered trong suốt, vẽ riêng (không qua GPUI) |
 
-Bản 0.1 đang dùng egui cho cửa sổ cài đặt. egui chỉ là bước tạm và sẽ được thay bằng GPUI.
+Cửa sổ cài đặt dựng bằng GPUI và gpui-component, giống ZEXA.
 
 Quy tắc màu và bố cục: nền trung tính, mỗi khối chỉ tách bằng một cách (nền hoặc viền), màu cam chỉ dành cho lựa chọn và nút chính. Không dùng quầng sáng, dải chuyển màu trang trí hay khung màu quanh biểu tượng.

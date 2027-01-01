@@ -25,9 +25,11 @@ order: 7
 | Bấm chuột phải vào mèo | Quay sang, giơ chân vả con trỏ |
 | Bấm chuột giữa vào mèo | Giật mình dựng lông |
 | Lăn chuột trên mèo | Nằm ngửa giơ bốn chân đạp đạp, dừng lăn chừng 2 giây thì đứng dậy |
-| Giữ chuột trái trên mèo rồi kéo | Bị xách gáy, chân và đuôi buông thõng, đu đưa theo tay. Thả ra thì mèo rơi xuống chỗ đó. |
+| Để con trỏ yên trên thân mèo chừng 1,5 giây | Bước sang bên nhường chỗ để bạn thấy thứ đang trỏ; đứng yên ở đó tới khi con trỏ đi chỗ khác. Tắt bằng `polite` trong cấu hình. |
+| Giữ chuột trái trên mèo rồi kéo | Bị xách gáy, chân và đuôi buông thõng, đu đưa theo tay. Thả ra thì mèo rơi xuống chỗ đó, tiếp đất bằng bốn chân và nhún một cái. |
 | Đang xách mà lắc mạnh qua lại | Thả ra thì mèo chóng mặt: mắt xoáy ốc, đầu lắc vòng tròn |
 | Bấm bất kỳ nút nào khi mèo đang ngủ | Giật mình thức dậy |
+| Bấm "Ăn cà rốt" trong cửa sổ cài đặt hoặc "Cho ăn cà rốt" trên trang web | Ngồi xuống ôm củ cà rốt gặm từng miếng, củ ngắn dần tới hết. Thỏ còn tự lôi cà rốt ra gặm lúc rảnh. |
 
 Chỉ khi con trỏ nằm đúng trên hình mèo thì cú bấm mới tới mèo. Bấm ở chỗ khác vẫn đi xuyên qua như bình thường.
 
@@ -35,6 +37,7 @@ Chỉ khi con trỏ nằm đúng trên hình mèo thì cú bấm mới tới mè
 
 - **Đang gõ phím:** chuột đứng yên mà bạn vẫn thao tác thì mèo mờ dần còn khoảng một phần ba. Thôi gõ hoặc rê chuột tới là mèo rõ lại.
 - **Xem phim, chơi game, trình chiếu:** khi cửa sổ đang chọn phủ kín màn hình, mèo ẩn hẳn và im tiếng. Thoát toàn màn hình thì mèo quay lại.
+- **Tự ẩn khi để yên:** bật trong thẻ Hiển thị (1, 5 hoặc 15 phút). Không đụng tới máy đủ lâu thì mèo mờ dần rồi ẩn; động chuột hay gõ phím là hiện lại.
 
 ## Âm thanh
 
@@ -44,18 +47,19 @@ Chỉ khi con trỏ nằm đúng trên hình mèo thì cú bấm mới tới mè
 | Giật mình | mew! |
 | Vồ | mrrp |
 | Ngáp | tiếng ngáp |
-| Ngủ, được vuốt ve | gừ gừ lặp đều |
+| Được vuốt ve | "mrrr" vui, rồi gừ gừ |
+| Ngủ | gừ gừ lặp đều |
 | Vả, nằm ngửa | mrrp |
 | Bị nhấc lên, chóng mặt | mew! |
 
 Bảng trên là giọng mèo. Các loài khác dùng cùng chỗ kêu nhưng đổi giọng:
 
-| Loài | Tiếng chính | Giật mình |
-|---|---|---|
-| Hổ con | meo trầm, khàn | mew khàn |
-| Cáo | "ét ét" cao, ngắn | ré ngắn |
-| Thỏ | "chít chít" rất khẽ | chít cao |
-| Gấu, gấu trúc | gầm "grào" | "hừ" |
-| Cún | "gâu gâu" | ẳng |
+| Loài | Tiếng chính | Giật mình | Được vuốt ve | Thay cho gừ gừ |
+|---|---|---|---|---|
+| Hổ con | meo trầm, khàn | mew khàn | "mrrr" khàn | gừ trầm, to |
+| Cáo | "ét ét" cao, ngắn | ré ngắn | "ké ké ké" | lách cách khe khẽ |
+| Thỏ | "chít chít" rất khẽ | chít cao | khịt mũi | nghiến răng khe khẽ |
+| Gấu, gấu trúc | gầm "grào" | "hừ" | "hừm" trầm | rù rù trầm |
+| Cún | "gâu gâu" | ẳng | rên "ư ư" | thở hổn hển |
 
 Mọi tiếng đều được tổng hợp bằng code từ nguồn răng cưa qua các bộ cộng hưởng formant, không dùng tệp âm thanh.

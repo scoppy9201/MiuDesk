@@ -226,7 +226,7 @@ fn tail_layer(s: &Skeleton, look: &Appearance, f: &Frame) -> Layer {
     tail.depth = flat(mid) + 3.0;
     // Thỏ, gấu, gấu trúc: đuôi cục bông ngay sau hông.
     let pom = match look.species {
-        Species::Bunny => Some(6.0),
+        Species::Bunny => Some(7.0),
         Species::Bear | Species::Panda => Some(4.5),
         _ => None,
     };

@@ -12,6 +12,11 @@ pub use appearance::{Accessory, Appearance, Patch, Pattern, Species};
 pub use palette::{Palette, Rgb};
 pub use tiny_skia::Pixmap;
 
+/// Ảnh biểu tượng của một món đồ chơi, RGBA alpha nhân trước.
+pub fn toy_icon(kind: miu_core::ToyKind, size: u32) -> Option<Pixmap> {
+    sdf::toy::icon(kind, size)
+}
+
 use miu_core::rig::{PIXELS_PER_UNIT, target_skeleton};
 use miu_core::{Camera, Pose, Skeleton};
 use tiny_skia::Color;

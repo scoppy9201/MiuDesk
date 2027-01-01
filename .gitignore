@@ -2,6 +2,7 @@
 /preview
 *.png
 !assets/**/*.png
+!docs/media/*.png
 /website/node_modules
 /website/dist
 /website/public/miu.wasm

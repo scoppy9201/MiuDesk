@@ -6,6 +6,7 @@ interface MiuExports {
     miu_init(scale: number, x: number, y: number): void
     miu_set_palette(index: number): void
     miu_set_toy(kind: number): void
+    miu_feed(): void
     miu_update(dt: number, x: number, y: number, press: number, held: number, scroll: number): void
     miu_hits(x: number, y: number): number
     miu_held(): number
@@ -40,6 +41,11 @@ export const soundOn = ref(false)
 /** Đồ chơi khi rảnh: 0 không chơi, 1 cuộn len, 2 chuột đồ chơi, 3 lông vũ. */
 export const petToy = ref(1)
 
+/** Đưa cho nhân vật một củ cà rốt. */
+export function feed() {
+    wasm?.miu_feed()
+}
+
 export function setToy(kind: number) {
     petToy.value = kind
     wasm?.miu_set_toy(kind)
@@ -53,7 +59,7 @@ let purr: { source: AudioBufferSourceNode; gain: GainNode } | null = null
 /** Đọc mẫu âm thanh do miu-audio tổng hợp (trong WebAssembly) thành AudioBuffer. */
 function loadSounds(ctx: AudioContext, w: MiuExports): AudioBuffer[] {
     const rate = w.miu_sample_rate()
-    return [0, 1, 2, 3, 4].map((kind) => {
+    return [0, 1, 2, 3, 4, 5].map((kind) => {
         const ptr = w.miu_sound(kind)
         const samples = new Float32Array(w.memory.buffer, ptr, w.miu_sound_len())
         const buf = ctx.createBuffer(1, samples.length, rate)
@@ -85,11 +91,12 @@ export async function toggleSound() {
 
 function handleEvents(bits: number) {
     if (!audio || !soundOn.value) return
-    // 1 thức dậy → meo, 2 giật mình → mew, 4 vồ → mrrp, 8 ngáp.
+    // 1 thức dậy → meo, 2 giật mình → mew, 4 vồ → mrrp, 8 ngáp, 32 được vuốt ve → tiếng vui.
     // Vả (64) và lăn ngửa (128) cũng kêu mrrp; bị nhấc lên (256) và chóng mặt (1024) kêu mew.
     if (bits & (64 | 128)) bits |= 4
     if (bits & (256 | 1024)) bits |= 2
-    const kind = [1, 2, 4, 8].findIndex((b) => bits & b)
+    let kind = [1, 2, 4, 8].findIndex((b) => bits & b)
+    if (kind < 0 && bits & 32) kind = 5
     if (kind >= 0) {
         const src = audio.createBufferSource()
         src.buffer = buffers[kind]
@@ -114,8 +121,20 @@ export function setName(name: string) {
     const len = wasm.miu_set_name(bytes.length)
     const text = new Uint8Array(wasm.memory.buffer, wasm.miu_text_buffer(), len)
     petDescription.value = new TextDecoder().decode(text)
-    // Mỗi loài một giọng: nạp lại tiếng kêu (vòng gừ gừ đang phát giữ nguyên).
-    if (audio) buffers = loadSounds(audio, wasm)
+    // Mỗi loài một giọng: nạp lại tiếng kêu và vòng gừ gừ.
+    if (audio) {
+        buffers = loadSounds(audio, wasm)
+        // Mỗi loài một kiểu gừ gừ: thay nguồn lặp, giữ nguyên âm lượng đang có.
+        if (purr) {
+            const source = audio.createBufferSource()
+            source.buffer = buffers[4]
+            source.loop = true
+            source.connect(purr.gain)
+            source.start()
+            purr.source.stop()
+            purr.source = source
+        }
+    }
 }
 
 /** Nạp WebAssembly và cho mèo chạy trên `canvas` (đặt cố định, phủ theo toạ độ màn hình). */

@@ -2,6 +2,30 @@
 
 ## Chưa phát hành
 
+- Im lặng 20 giây, tắt tiếng hoặc ẩn nhân vật thì app đóng thiết bị âm thanh (bộ trộn của hệ điều hành thôi chạy), có tiếng mới thì mở lại.
+
+- File chạy nhỏ hơn khoảng 30%: thư viện tối ưu theo kích thước, phần vẽ nhân vật vẫn tối ưu theo tốc độ (thời gian vẽ không đổi, khoảng 0,95 ms mỗi khung).
+
+- Thả nhân vật xuống thì rơi nhanh, tiếp đất bằng bốn chân và nhún một cái thay vì từ từ hạ chân.
+
+- Sửa: với hai màn hình đặt cạnh nhau, nhân vật đi qua chỗ nối sang màn hình có con trỏ thay vì đứng kẹt ở mép.
+
+- Menu khay có mục Cho ăn cà rốt.
+
+- Menu khay có mục Kích thước để đổi nhanh cỡ nhân vật.
+
+- Bật tắt riêng từng nhóm tiếng trong thẻ Âm thanh (`quiet` trong cấu hình).
+- README có ảnh động và bảng nhân vật, xuất bằng `cargo run -p miu-render --example media`.
+
+- Ăn cà rốt: động tác mới `Trick::Eat` (trạng thái `Eat`, `miu_state` trả 17, `miu_feed` trên web). Nhân vật ngồi gặm từng miếng, củ ngắn dần. Thỏ tự ăn lúc rảnh (`PetConfig.snack_chance`).
+- Thỏ dễ thương hơn: mũi khẽ nhúc nhích, hai răng cửa, đuôi bông to hơn.
+- Nhân vật mới: mèo trắng hai màu mắt Âm Dương và cún corgi Bánh Mì (`Appearance::with_odd_eye`).
+
+- Cửa sổ cài đặt mới dựng bằng GPUI (crate `miu-settings`), thay egui: sân khấu có nhân vật sống thật (bấm để vuốt ve, 12 nút động tác), thẻ Tên, Hiển thị, Âm thanh, Đồ chơi, Hệ thống, dải 15 nhân vật có nút Ngẫu nhiên, hai giao diện Gừng và Trà xanh (`theme` trong cấu hình). Sân khấu nghỉ khi cửa sổ không được chọn.
+- `Pet::perform(Trick)`: bảo nhân vật ngồi, ngủ, ngáp, liếm lông, vươn vai, chơi, lăn ngửa, giật mình, chóng mặt ngay lập tức.
+- Tiếng vui khi được vuốt ve và kiểu gừ gừ riêng cho từng loài (`Sound::Happy`, `purr_voice`); `miu_sound` thêm mã 5.
+- Sửa: bàn chân không còn trượt trên mặt đất, chân vung liền mạch khi đi và chạy.
+- App Windows trả bộ nhớ thừa cho hệ điều hành lúc nhân vật ngủ, tạm dừng hoặc bị ẩn; bản release build với `panic = "abort"`.
 - Sửa: vòng cổ, chuông và khăn quàng quấn quanh cổ trong không gian 3D và vẽ dưới lớp đầu; trước đây chúng đè lên má và miệng.
 - Chơi một mình: khi rảnh, nhân vật lấy đồ chơi ra vả và đuổi theo. Chọn cuộn len, chuột đồ chơi, lông vũ hoặc không chơi trong cửa sổ cài đặt (`toy` trong cấu hình) và trên trang web (`miu_set_toy`).
 - Sửa: khi liếm chân, bàn chân giờ giơ lên tới miệng và không bị cái đầu to che mất.

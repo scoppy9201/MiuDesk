@@ -344,5 +344,48 @@ pub fn all() -> Vec<(&'static str, Appearance)> {
             (1.0, 1.0, 1.0, 1.0),
         ),
     ));
+    // Mèo trắng hai màu mắt: một bên xanh dương, một bên vàng hổ phách.
+    list.push((
+        "Âm Dương",
+        Appearance::preset(
+            Cat,
+            Solid,
+            pal(
+                [250, 249, 246],
+                [226, 224, 220],
+                [214, 212, 208],
+                [255, 255, 255],
+                [112, 110, 118],
+                [86, 146, 222],
+            ),
+            "trắng",
+            "xanh dương",
+            wear(Accessory::Bow, "hồng", [236, 120, 160]),
+            ([250, 249, 246], [250, 249, 246], [250, 249, 246]),
+            (1.0, 1.05, 1.08, 1.05),
+        )
+        .with_odd_eye([226, 168, 60], "vàng"),
+    ));
+    // Chó corgi: lông cam, ngực và chân trắng, tai to, đuôi ngắn.
+    list.push((
+        "Bánh Mì",
+        Appearance::preset(
+            Puppy,
+            Tuxedo,
+            pal(
+                [228, 146, 72],
+                [200, 120, 56],
+                [180, 104, 46],
+                white,
+                [92, 52, 26],
+                [64, 40, 28],
+            ),
+            "cam",
+            "nâu",
+            wear(Accessory::Scarf, "xanh", [70, 130, 200]),
+            ([228, 146, 72], white, [228, 146, 72]),
+            (1.12, 1.25, 1.0, 0.55),
+        ),
+    ));
     list
 }

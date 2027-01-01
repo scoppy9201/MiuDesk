@@ -10,7 +10,7 @@ mod player;
 
 #[cfg(windows)]
 pub use player::Player;
-pub use synth::{SAMPLE_RATE, purr_loop, synth, synth_voice};
+pub use synth::{SAMPLE_RATE, purr_loop, purr_voice, synth, synth_voice};
 
 /// Các tiếng mèo có sẵn.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -23,10 +23,18 @@ pub enum Sound {
     Chirp,
     /// Tiếng ngáp, thở ra.
     Yawn,
+    /// Tiếng vui khi được vuốt ve: mèo "mrrr", cún rên khe khẽ, cáo "kékéké".
+    Happy,
 }
 
 impl Sound {
-    pub const ALL: [Sound; 4] = [Sound::Meow, Sound::Mew, Sound::Chirp, Sound::Yawn];
+    pub const ALL: [Sound; 5] = [
+        Sound::Meow,
+        Sound::Mew,
+        Sound::Chirp,
+        Sound::Yawn,
+        Sound::Happy,
+    ];
 }
 
 /// Giọng theo loài. Mỗi giọng có đủ bốn tiếng trong `Sound`, chỉ khác âm sắc và nhịp.

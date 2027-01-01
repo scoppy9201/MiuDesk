@@ -18,6 +18,9 @@ jobs:
       - uses: ./.github/actions/setup-env
         with:
           cache-key: release-windows-x64
+      - name: Lấy ghi chú phát hành từ CHANGELOG.md
+        if: startsWith(github.ref, 'refs/tags/')
+        run: python scripts/release_notes.py "${{ github.ref_name }}" release-notes.md
       - name: Kiểm thử
         run: cargo test --locked --workspace
       - name: Build
@@ -33,4 +36,4 @@ jobs:
           files: |
             target/release/miudesk.exe
             target/release/miudesk.exe.sha256
-          generate_release_notes: true
+          body_path: release-notes.md

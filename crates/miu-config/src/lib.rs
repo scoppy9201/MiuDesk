@@ -22,8 +22,17 @@ pub struct Config {
     pub volume: f32,
     pub muted: bool,
     pub autostart: bool,
-    /// Đồ chơi khi rảnh: "yarn", "mouse", "feather" hoặc "none".
+    /// Đồ chơi khi rảnh: "yarn", "mouse", "feather", "fish", "surprise" (mỗi lần một
+    /// món ngẫu nhiên) hoặc "none".
     pub toy: String,
+    /// Giao diện cửa sổ cài đặt: "ginger" hoặc "matcha".
+    pub theme: String,
+    /// Con trỏ đứng yên trên nhân vật thì nhân vật bước sang bên nhường chỗ.
+    pub polite: bool,
+    /// Không đụng tới chuột, phím bấy nhiêu giây thì ẩn nhân vật; 0 là không tự ẩn.
+    pub hide_after: u32,
+    /// Nhóm tiếng đang tắt riêng, theo mã trong `SOUND_GROUPS`. Tắt tiếng hẳn thì dùng `muted`.
+    pub quiet: Vec<String>,
 }
 
 impl Default for Config {
@@ -36,20 +45,49 @@ impl Default for Config {
             muted: false,
             autostart: false,
             toy: "yarn".into(),
+            theme: "ginger".into(),
+            polite: true,
+            hide_after: 0,
+            quiet: Vec::new(),
         }
     }
 }
 
+/// Các nhóm tiếng bật tắt được riêng: mã lưu trong tệp, tên hiển thị.
+pub const SOUND_GROUPS: [(&str, &str); 4] = [
+    ("calls", "Tiếng kêu khi thức dậy, giật mình"),
+    ("play", "Tiếng khi vồ, vả, lăn ngửa"),
+    ("yawn", "Tiếng ngáp"),
+    ("purr", "Gừ gừ và tiếng vui khi được vuốt ve, được ăn"),
+];
+
 pub const SIZE_RANGE: (f32, f32) = (0.6, 1.6);
 pub const SPEED_RANGE: (f32, f32) = (0.5, 1.8);
 
+/// Mã của lựa chọn "bất ngờ": mỗi lần chơi bốc ngẫu nhiên một món.
+pub const SURPRISE_TOY: &str = "surprise";
+
 /// Các lựa chọn đồ chơi: mã lưu trong tệp, tên hiển thị, loại.
-pub const TOYS: [(&str, &str, Option<ToyKind>); 4] = [
+/// "Bất ngờ" ghi loại cuộn len để nhân vật luôn có món mặc định.
+pub const TOYS: [(&str, &str, Option<ToyKind>); 6] = [
     ("yarn", "Cuộn len", Some(ToyKind::Yarn)),
     ("mouse", "Chuột đồ chơi", Some(ToyKind::Mouse)),
     ("feather", "Lông vũ", Some(ToyKind::Feather)),
+    ("fish", "Cá bông", Some(ToyKind::Fish)),
+    (SURPRISE_TOY, "Bất ngờ", Some(ToyKind::Yarn)),
     ("none", "Không chơi", None),
 ];
+
+/// Các lựa chọn tự ẩn: số giây, tên hiển thị.
+pub const HIDE_AFTER: [(u32, &str); 4] = [
+    (0, "Không"),
+    (60, "1 phút"),
+    (300, "5 phút"),
+    (900, "15 phút"),
+];
+
+/// Các giao diện của cửa sổ cài đặt: mã lưu trong tệp, tên hiển thị.
+pub const THEMES: [(&str, &str); 2] = [("ginger", "Gừng"), ("matcha", "Trà xanh")];
 
 impl Config {
     /// Đưa mọi giá trị về khoảng hợp lệ (tệp có thể bị sửa tay).
@@ -68,7 +106,28 @@ impl Config {
         if !TOYS.iter().any(|(id, _, _)| *id == self.toy) {
             self.toy = Config::default().toy;
         }
+        self.hide_after = self.hide_after.min(24 * 3600);
+        self.quiet
+            .retain(|id| SOUND_GROUPS.iter().any(|(g, _)| g == id));
+        self.quiet.sort();
+        self.quiet.dedup();
+        if !THEMES.iter().any(|(id, _)| *id == self.theme) {
+            self.theme = Config::default().theme;
+        }
         self
+    }
+
+    /// Nhóm tiếng `group` có đang bật không.
+    pub fn sound_on(&self, group: &str) -> bool {
+        !self.quiet.iter().any(|g| g == group)
+    }
+
+    pub fn set_sound(&mut self, group: &str, on: bool) {
+        self.quiet.retain(|g| g != group);
+        if !on {
+            self.quiet.push(group.to_string());
+            self.quiet.sort();
+        }
     }
 
     /// Đồ chơi đã chọn; `None` là không chơi.
@@ -90,6 +149,10 @@ impl Config {
         c.accel *= self.speed;
         c.run_speed *= self.speed;
         c.toy = self.toy_kind();
+        c.toy_mix = self.toy == SURPRISE_TOY;
+        if !self.polite {
+            c.polite_after = f32::INFINITY;
+        }
         c
     }
 
@@ -167,6 +230,20 @@ fn modified(path: &Path) -> Option<SystemTime> {
 mod tests {
     use super::*;
 
+    #[test]
+    fn sound_groups_turn_off_one_by_one() {
+        let mut cfg = Config::default();
+        assert!(SOUND_GROUPS.iter().all(|(g, _)| cfg.sound_on(g)));
+        cfg.set_sound("yawn", false);
+        cfg.set_sound("yawn", false);
+        assert!(!cfg.sound_on("yawn") && cfg.sound_on("purr"));
+        assert_eq!(cfg.quiet, ["yawn"]);
+        cfg.set_sound("yawn", true);
+        assert!(cfg.quiet.is_empty());
+        cfg.quiet = vec!["bogus".into(), "play".into(), "play".into()];
+        assert_eq!(cfg.clamped().quiet, ["play"]);
+    }
+
     fn temp_path(tag: &str) -> PathBuf {
         let dir = std::env::temp_dir().join(format!("miudesk-test-{tag}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
@@ -237,12 +314,51 @@ mod tests {
             ..Config::default()
         };
         assert_eq!(feather.pet_config(1.0).toy, Some(ToyKind::Feather));
+        assert!(!feather.pet_config(1.0).toy_mix);
+        let surprise = Config {
+            toy: SURPRISE_TOY.into(),
+            ..Config::default()
+        }
+        .clamped();
+        assert_eq!(surprise.toy, SURPRISE_TOY);
+        assert!(surprise.pet_config(1.0).toy_mix);
+        let fish = Config {
+            toy: "fish".into(),
+            ..Config::default()
+        };
+        assert_eq!(fish.pet_config(1.0).toy, Some(ToyKind::Fish));
         let bad = Config {
             toy: "bóng bay".into(),
             ..Config::default()
         }
         .clamped();
         assert_eq!(bad.toy, "yarn");
+    }
+
+    #[test]
+    fn polite_switch_reaches_the_pet() {
+        assert!(Config::default().pet_config(1.0).polite_after.is_finite());
+        let off = Config {
+            polite: false,
+            ..Config::default()
+        };
+        assert!(off.pet_config(1.0).polite_after.is_infinite());
+    }
+
+    #[test]
+    fn unknown_theme_falls_back_to_ginger() {
+        let c = Config {
+            theme: "neon".into(),
+            ..Config::default()
+        }
+        .clamped();
+        assert_eq!(c.theme, "ginger");
+        let m = Config {
+            theme: "matcha".into(),
+            ..Config::default()
+        }
+        .clamped();
+        assert_eq!(m.theme, "matcha");
     }
 
     #[test]

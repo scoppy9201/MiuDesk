@@ -71,7 +71,8 @@ pub extern "C" fn miu_set_palette(index: u32) {
     with(|d| d.renderer.set_palette(palette(index)));
 }
 
-/// Đồ chơi khi rảnh: 0 không chơi, 1 cuộn len, 2 chuột đồ chơi, 3 lông vũ.
+/// Đồ chơi khi rảnh: 0 không chơi, 1 cuộn len, 2 chuột đồ chơi, 3 lông vũ, 4 cá bông,
+/// 5 bất ngờ (mỗi lần một món).
 #[unsafe(no_mangle)]
 pub extern "C" fn miu_set_toy(kind: u32) {
     with(|d| {
@@ -80,10 +81,19 @@ pub extern "C" fn miu_set_toy(kind: u32) {
             1 => Some(ToyKind::Yarn),
             2 => Some(ToyKind::Mouse),
             3 => Some(ToyKind::Feather),
+            4 => Some(ToyKind::Fish),
+            5 => Some(ToyKind::Yarn),
             _ => None,
         };
+        cfg.toy_mix = kind == 5;
         d.pet.set_config(cfg);
     });
+}
+
+/// Đưa cho nhân vật một củ cà rốt: ngồi xuống gặm ngay.
+#[unsafe(no_mangle)]
+pub extern "C" fn miu_feed() {
+    with(|d| d.pet.perform(miu_core::Trick::Eat));
 }
 
 /// Vùng nhớ để JavaScript ghi tên (UTF-8, tối đa 256 byte) trước khi gọi `miu_set_name`.
@@ -105,6 +115,9 @@ pub extern "C" fn miu_set_name(len: u32) -> u32 {
         let name = String::from_utf8_lossy(&d.text[..len]).into_owned();
         let look = Appearance::from_name(&name);
         let text = look.describe().into_bytes();
+        let mut cfg = d.pet.config().clone();
+        cfg.snack_chance = look.species.snack_chance();
+        d.pet.set_config(cfg);
         d.renderer.set_appearance(look);
         d.text = text;
         d.text.len() as u32
@@ -202,7 +215,7 @@ fn event_bit(e: Event) -> u32 {
         Event::Startled => 1,
         Event::Pounced => 2,
         Event::Yawned => 3,
-        Event::Petted => 5,
+        Event::Petted | Event::Ate => 5,
         Event::Swatted => 6,
         Event::Rolled => 7,
         Event::Picked => 8,
@@ -232,7 +245,7 @@ pub extern "C" fn miu_take_events() -> u32 {
 }
 
 /// Tổng hợp âm thanh theo giọng của nhân vật đang chọn: 0 tiếng chính (meo, gâu gâu…),
-/// 1 giật mình, 2 vồ, 3 ngáp, 4 một chu kỳ gừ gừ.
+/// 1 giật mình, 2 vồ, 3 ngáp, 4 một vòng gừ gừ theo loài, 5 tiếng vui khi được vuốt ve.
 /// Trả về con trỏ tới mẫu f32 mono ở `miu_sample_rate`; độ dài lấy bằng `miu_sound_len`.
 #[unsafe(no_mangle)]
 pub extern "C" fn miu_sound(kind: u32) -> *const f32 {
@@ -243,7 +256,8 @@ pub extern "C" fn miu_sound(kind: u32) -> *const f32 {
             1 => miu_audio::synth_voice(voice, Sound::Mew),
             2 => miu_audio::synth_voice(voice, Sound::Chirp),
             3 => miu_audio::synth_voice(voice, Sound::Yawn),
-            _ => miu_audio::purr_loop(),
+            5 => miu_audio::synth_voice(voice, Sound::Happy),
+            _ => miu_audio::purr_voice(voice),
         };
         d.sound.as_ptr()
     })
@@ -262,7 +276,7 @@ pub extern "C" fn miu_sample_rate() -> u32 {
 
 /// Trạng thái hiện tại: 0 đứng, 1 đi, 2 chạy, 3 ngồi, 4 ngủ, 5 giật mình,
 /// 6 ngáp, 7 liếm chân, 8 phục rình, 9 vồ, 10 được vuốt ve, 11 vả, 12 lăn ngửa,
-/// 13 bị xách, 14 chóng mặt, 15 vươn vai, 16 chơi đồ chơi.
+/// 13 bị xách, 14 chóng mặt, 15 vươn vai, 16 chơi đồ chơi, 17 ăn cà rốt.
 #[unsafe(no_mangle)]
 pub extern "C" fn miu_state() -> u32 {
     use miu_core::State::*;
@@ -284,6 +298,7 @@ pub extern "C" fn miu_state() -> u32 {
         Dizzy => 14,
         Stretch => 15,
         Play => 16,
+        Eat => 17,
     })
     .unwrap_or(0)
 }

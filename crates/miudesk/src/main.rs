@@ -7,10 +7,14 @@ mod app;
 mod pacing;
 #[cfg(any(windows, test))]
 mod presence;
+#[cfg(any(windows, test))]
+mod screens;
 #[cfg(windows)]
 mod settings;
 #[cfg(windows)]
 mod tray;
+#[cfg(any(windows, test))]
+mod trim;
 
 fn main() {
     #[cfg(windows)]

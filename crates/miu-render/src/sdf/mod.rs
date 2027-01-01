@@ -8,7 +8,7 @@ mod face;
 mod geom;
 mod raster;
 mod shapes;
-mod toy;
+pub(crate) mod toy;
 
 use crate::Appearance;
 use geom::V2;

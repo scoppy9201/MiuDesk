@@ -17,6 +17,7 @@ Gõ đúng một trong các tên dưới đây để chọn nhân vật dựng s
 | Bông | Mèo | tam thể, cài hoa hồng |
 | Sữa | Mèo | Xiêm, mắt xanh dương, khăn xanh |
 | Khói | Mèo | mướp xám khói, mũm mĩm, chuông tím |
+| Âm Dương | Mèo | trắng, một mắt xanh dương một mắt vàng, nơ hồng |
 | Cam Cam | Cáo | cam đỏ, chân nâu, đuôi xù chóp trắng |
 | Tuyết | Cáo | trắng tuyết, mắt xanh dương |
 | Bánh Bao | Thỏ | trắng, tai dài, nơ hồng |
@@ -24,6 +25,7 @@ Gõ đúng một trong các tên dưới đây để chọn nhân vật dựng s
 | Gấu Mật | Gấu | nâu, mõm vàng nhạt, tai tròn |
 | Trúc | Gấu trúc | trắng đen, quầng mắt, cài hoa |
 | Lu Lu | Cún | kem, tai cụp nâu, chuông xanh |
+| Bánh Mì | Cún | corgi cam, ngực trắng, chân ngắn, khăn xanh |
 | Sô Cô La | Cún | nâu yếm trắng, khăn vàng |
 | Hổ Con | Hổ | cam vằn đen, tai tròn |
 

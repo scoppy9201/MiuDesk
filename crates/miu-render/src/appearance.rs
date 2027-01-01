@@ -62,6 +62,14 @@ impl Species {
             Species::Tiger => "Hổ con",
         }
     }
+
+    /// Tỉ lệ tự lôi cà rốt ra gặm lúc rảnh: thỏ mê cà rốt, loài khác thỉnh thoảng.
+    pub fn snack_chance(self) -> f32 {
+        match self {
+            Species::Bunny => 0.4,
+            _ => 0.0,
+        }
+    }
 }
 
 /// Phụ kiện đeo trên người.
@@ -100,6 +108,9 @@ pub struct Appearance {
     pub paw_color: Rgb,
     pub ear_color: Rgb,
     pub patches: Vec<Patch>,
+    /// Màu mắt trái khi hai mắt khác màu (mèo "mắt âm dương").
+    pub odd_eye: Option<Rgb>,
+    odd_eye_name: &'static str,
     fur_name: &'static str,
     eye_name: &'static str,
     accessory_color_name: &'static str,
@@ -261,6 +272,8 @@ impl Appearance {
             eye_size: 1.0,
             tail_length: 1.0,
             patches: Vec::new(),
+            odd_eye: None,
+            odd_eye_name: "",
             fur_name: "cam",
             eye_name: "xanh lá",
             accessory_color_name: "đỏ",
@@ -359,6 +372,8 @@ impl Appearance {
             paw_color,
             ear_color,
             patches,
+            odd_eye: None,
+            odd_eye_name: "",
             fur_name: fur.name,
             eye_name,
             accessory_color_name,
@@ -366,6 +381,20 @@ impl Appearance {
     }
 
     /// Mô tả ngắn bằng tiếng Việt, ví dụ "Mướp cam · mắt xanh lá · đeo chuông đỏ".
+    /// Cho mắt trái một màu khác, ví dụ mèo trắng mắt xanh một bên vàng một bên.
+    pub fn with_odd_eye(mut self, color: Rgb, name: &'static str) -> Self {
+        self.odd_eye = Some(color);
+        self.odd_eye_name = name;
+        self
+    }
+
+    fn eye_text(&self) -> String {
+        match self.odd_eye {
+            Some(_) => format!("{} và {}", self.eye_name, self.odd_eye_name),
+            None => self.eye_name.to_string(),
+        }
+    }
+
     pub fn describe(&self) -> String {
         if self.species != Species::Cat {
             let extra = self.accessory_text();
@@ -373,7 +402,7 @@ impl Appearance {
                 "{} {} · mắt {}{extra}",
                 self.species.name(),
                 self.fur_name,
-                self.eye_name
+                self.eye_text()
             );
         }
         let coat = match self.pattern {
@@ -384,7 +413,7 @@ impl Appearance {
             Pattern::Points => "Mèo Xiêm".to_string(),
         };
         let extra = self.accessory_text();
-        format!("{coat} · mắt {}{extra}", self.eye_name)
+        format!("{coat} · mắt {}{extra}", self.eye_text())
     }
 
     fn accessory_text(&self) -> String {
@@ -428,6 +457,8 @@ impl Appearance {
             paw_color,
             ear_color,
             patches: Vec::new(),
+            odd_eye: None,
+            odd_eye_name: "",
             fur_name,
             eye_name,
             accessory_color_name,
@@ -465,7 +496,7 @@ mod tests {
     #[test]
     fn roster_has_every_species_and_unique_names() {
         let all = Appearance::characters();
-        assert!(all.len() >= 14, "{}", all.len());
+        assert!(all.len() >= 17, "{}", all.len());
         let species: HashSet<_> = all.iter().map(|c| c.1.species).collect();
         assert_eq!(species.len(), Species::ALL.len());
         let names: HashSet<_> = all.iter().map(|c| c.0).collect();
@@ -478,5 +509,16 @@ mod tests {
         let d = Appearance::from_name("Bơ").describe();
         assert!(d.contains("mắt"), "{d}");
         assert_eq!(Appearance::default().describe(), "Mướp cam · mắt xanh lá");
+    }
+
+    #[test]
+    fn odd_eyes_are_named_in_the_description() {
+        let look = Appearance::default().with_odd_eye([226, 168, 60], "vàng");
+        assert_eq!(look.describe(), "Mướp cam · mắt xanh lá và vàng");
+        assert!(
+            Appearance::characters()
+                .iter()
+                .any(|(_, a)| a.odd_eye.is_some())
+        );
     }
 }

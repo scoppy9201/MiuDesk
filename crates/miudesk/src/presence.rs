@@ -1,6 +1,6 @@
 //! Lúc nào nên ẩn hay làm mờ nhân vật để không cản việc của người dùng.
 //!
-//! - Đang gõ phím (có thao tác mà chuột đứng yên): mờ dần còn `TYPING_OPACITY`.
+//! - Đang gõ phím (có thao tác mà chuột đứng yên): mờ dần còn `typing_opacity`.
 //! - Có ứng dụng toàn màn hình (phim, game, trình chiếu): ẩn hẳn.
 //! - Người dùng bật "tự ẩn" và không đụng tới máy đủ lâu: mờ dần rồi ẩn, động chuột
 //!   hay phím là hiện lại.
@@ -9,7 +9,7 @@
 
 use std::time::Duration;
 
-/// Độ đục khi đang gõ phím.
+/// Độ đục mặc định khi đang gõ phím.
 pub const TYPING_OPACITY: f32 = 0.3;
 /// Chuột phải đứng yên bấy lâu thì thao tác gần đây mới được coi là gõ phím.
 const STILL_FOR: f32 = 0.6;
@@ -30,6 +30,8 @@ pub struct Presence {
     opacity: f32,
     /// Không thao tác bấy lâu thì ẩn; `None` là không bao giờ tự ẩn.
     pub hide_after: Option<Duration>,
+    /// Độ đục khi đang gõ phím; 1 là không mờ.
+    pub typing_opacity: f32,
 }
 
 impl Default for Presence {
@@ -38,6 +40,7 @@ impl Default for Presence {
             still: 0.0,
             opacity: 1.0,
             hide_after: None,
+            typing_opacity: TYPING_OPACITY,
         }
     }
 }
@@ -60,7 +63,7 @@ impl Presence {
         } else if away {
             0.0
         } else if typing {
-            TYPING_OPACITY
+            self.typing_opacity
         } else {
             1.0
         };
@@ -115,6 +118,19 @@ mod tests {
     fn never_hides_when_turned_off() {
         let mut p = Presence::default();
         assert!(run(&mut p, 3.0, false, 3_600_000).visible);
+    }
+
+    #[test]
+    fn typing_opacity_follows_the_setting() {
+        let mut p = Presence {
+            typing_opacity: 1.0,
+            ..Presence::default()
+        };
+        let out = run(&mut p, 2.0, false, 50);
+        assert!(out.opacity > 0.99, "{out:?}");
+        p.typing_opacity = 0.6;
+        let out = run(&mut p, 2.0, false, 50);
+        assert!((out.opacity - 0.6).abs() < 0.02, "{out:?}");
     }
 
     #[test]

@@ -18,6 +18,8 @@ pub struct Config {
     pub size: f32,
     /// Tốc độ chạy so với mặc định, 0.5..1.8.
     pub speed: f32,
+    /// Khoảng cách nhân vật đứng chờ cạnh con trỏ so với mặc định, 0.5..2.5.
+    pub distance: f32,
     /// Âm lượng, 0..1.
     pub volume: f32,
     pub muted: bool,
@@ -31,6 +33,8 @@ pub struct Config {
     pub polite: bool,
     /// Không đụng tới chuột, phím bấy nhiêu giây thì ẩn nhân vật; 0 là không tự ẩn.
     pub hide_after: u32,
+    /// Độ rõ của nhân vật khi đang gõ phím, 0.1..1 (1 là không mờ).
+    pub typing_opacity: f32,
     /// Nhóm tiếng đang tắt riêng, theo mã trong `SOUND_GROUPS`. Tắt tiếng hẳn thì dùng `muted`.
     pub quiet: Vec<String>,
 }
@@ -41,6 +45,7 @@ impl Default for Config {
             name: "Miu".into(),
             size: 1.0,
             speed: 1.0,
+            distance: 1.0,
             volume: 0.7,
             muted: false,
             autostart: false,
@@ -48,6 +53,7 @@ impl Default for Config {
             theme: "ginger".into(),
             polite: true,
             hide_after: 0,
+            typing_opacity: 0.3,
             quiet: Vec::new(),
         }
     }
@@ -63,6 +69,8 @@ pub const SOUND_GROUPS: [(&str, &str); 4] = [
 
 pub const SIZE_RANGE: (f32, f32) = (0.6, 1.6);
 pub const SPEED_RANGE: (f32, f32) = (0.5, 1.8);
+pub const DISTANCE_RANGE: (f32, f32) = (0.5, 2.5);
+pub const TYPING_OPACITY_RANGE: (f32, f32) = (0.1, 1.0);
 
 /// Mã của lựa chọn "bất ngờ": mỗi lần chơi bốc ngẫu nhiên một món.
 pub const SURPRISE_TOY: &str = "surprise";
@@ -101,6 +109,8 @@ impl Config {
         };
         self.size = fix(self.size, SIZE_RANGE, 1.0);
         self.speed = fix(self.speed, SPEED_RANGE, 1.0);
+        self.distance = fix(self.distance, DISTANCE_RANGE, 1.0);
+        self.typing_opacity = fix(self.typing_opacity, TYPING_OPACITY_RANGE, 0.3);
         self.volume = fix(self.volume, (0.0, 1.0), 0.7);
         self.name = self.name.chars().take(40).collect();
         if !TOYS.iter().any(|(id, _, _)| *id == self.toy) {
@@ -142,18 +152,24 @@ impl Config {
         dpi * self.size
     }
 
-    /// Thông số hành vi tương ứng: khoảng cách theo kích thước, tốc độ theo `speed`.
+    /// Thông số hành vi tương ứng: khoảng cách theo kích thước và `distance`, tốc độ theo `speed`.
     pub fn pet_config(&self, dpi: f32) -> PetConfig {
         let mut c = PetConfig::default().scaled(self.render_scale(dpi));
-        c.max_speed *= self.speed;
-        c.accel *= self.speed;
-        c.run_speed *= self.speed;
+        self.tune(&mut c);
         c.toy = self.toy_kind();
         c.toy_mix = self.toy == SURPRISE_TOY;
         if !self.polite {
             c.polite_after = f32::INFINITY;
         }
         c
+    }
+
+    /// Áp tốc độ và khoảng cách đứng chờ lên thông số đã co theo kích thước.
+    pub fn tune(&self, c: &mut PetConfig) {
+        c.max_speed *= self.speed;
+        c.accel *= self.speed;
+        c.run_speed *= self.speed;
+        c.follow_distance *= self.distance;
     }
 
     /// Đường dẫn tệp cấu hình mặc định.
@@ -300,6 +316,42 @@ mod tests {
         assert!(fast.max_speed > base.max_speed);
         assert_eq!(fast.follow_distance, base.follow_distance);
         assert!((big.follow_distance - base.follow_distance * 3.0).abs() < 1e-3);
+    }
+
+    #[test]
+    fn typing_opacity_never_makes_the_pet_invisible() {
+        let faint = Config {
+            typing_opacity: 0.0,
+            ..Config::default()
+        }
+        .clamped();
+        assert_eq!(faint.typing_opacity, TYPING_OPACITY_RANGE.0);
+        let old: Config = serde_json::from_str(r#"{"name":"Miu"}"#).unwrap();
+        assert_eq!(old.typing_opacity, 0.3);
+    }
+
+    #[test]
+    fn distance_keeps_the_pet_further_away_and_is_clamped() {
+        let base = Config::default().pet_config(1.0);
+        let far = Config {
+            distance: 2.0,
+            ..Config::default()
+        };
+        let c = far.pet_config(1.0);
+        assert!((c.follow_distance - base.follow_distance * 2.0).abs() < 1e-3);
+        assert_eq!(c.max_speed, base.max_speed);
+        let wild = Config {
+            distance: 40.0,
+            ..Config::default()
+        }
+        .clamped();
+        assert_eq!(wild.distance, DISTANCE_RANGE.1);
+        let nan = Config {
+            distance: f32::NAN,
+            ..Config::default()
+        }
+        .clamped();
+        assert_eq!(nan.distance, 1.0);
     }
 
     #[test]

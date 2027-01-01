@@ -519,6 +519,16 @@ impl SettingsView {
         for (id, label, kind) in TOYS {
             let picked = self.cfg.toy == id;
             let art = match kind.and_then(|k| self.toy_icon(k)) {
+                // "Bất ngờ": cả bốn món nhỏ xếp cạnh nhau.
+                Some(_) if id == miu_config::SURPRISE_TOY => {
+                    let mut row = h_flex().gap(px(-6.));
+                    for k in ToyKind::ALL {
+                        if let Some(im) = self.toy_icon(k) {
+                            row = row.child(img(im).size(px(28.)));
+                        }
+                    }
+                    row.into_any_element()
+                }
                 Some(im) => img(im).size(px(44.)).into_any_element(),
                 // "Không chơi": một vòng tròn trống.
                 None => div()

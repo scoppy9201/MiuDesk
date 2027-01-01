@@ -22,7 +22,8 @@ pub struct Config {
     pub volume: f32,
     pub muted: bool,
     pub autostart: bool,
-    /// Đồ chơi khi rảnh: "yarn", "mouse", "feather" hoặc "none".
+    /// Đồ chơi khi rảnh: "yarn", "mouse", "feather", "fish", "surprise" (mỗi lần một
+    /// món ngẫu nhiên) hoặc "none".
     pub toy: String,
     /// Giao diện cửa sổ cài đặt: "ginger" hoặc "matcha".
     pub theme: String,
@@ -49,11 +50,17 @@ impl Default for Config {
 pub const SIZE_RANGE: (f32, f32) = (0.6, 1.6);
 pub const SPEED_RANGE: (f32, f32) = (0.5, 1.8);
 
+/// Mã của lựa chọn "bất ngờ": mỗi lần chơi bốc ngẫu nhiên một món.
+pub const SURPRISE_TOY: &str = "surprise";
+
 /// Các lựa chọn đồ chơi: mã lưu trong tệp, tên hiển thị, loại.
-pub const TOYS: [(&str, &str, Option<ToyKind>); 4] = [
+/// "Bất ngờ" ghi loại cuộn len để nhân vật luôn có món mặc định.
+pub const TOYS: [(&str, &str, Option<ToyKind>); 6] = [
     ("yarn", "Cuộn len", Some(ToyKind::Yarn)),
     ("mouse", "Chuột đồ chơi", Some(ToyKind::Mouse)),
     ("feather", "Lông vũ", Some(ToyKind::Feather)),
+    ("fish", "Cá bông", Some(ToyKind::Fish)),
+    (SURPRISE_TOY, "Bất ngờ", Some(ToyKind::Yarn)),
     ("none", "Không chơi", None),
 ];
 
@@ -102,6 +109,7 @@ impl Config {
         c.accel *= self.speed;
         c.run_speed *= self.speed;
         c.toy = self.toy_kind();
+        c.toy_mix = self.toy == SURPRISE_TOY;
         if !self.polite {
             c.polite_after = f32::INFINITY;
         }
@@ -252,6 +260,19 @@ mod tests {
             ..Config::default()
         };
         assert_eq!(feather.pet_config(1.0).toy, Some(ToyKind::Feather));
+        assert!(!feather.pet_config(1.0).toy_mix);
+        let surprise = Config {
+            toy: SURPRISE_TOY.into(),
+            ..Config::default()
+        }
+        .clamped();
+        assert_eq!(surprise.toy, SURPRISE_TOY);
+        assert!(surprise.pet_config(1.0).toy_mix);
+        let fish = Config {
+            toy: "fish".into(),
+            ..Config::default()
+        };
+        assert_eq!(fish.pet_config(1.0).toy, Some(ToyKind::Fish));
         let bad = Config {
             toy: "bóng bay".into(),
             ..Config::default()

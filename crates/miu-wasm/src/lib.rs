@@ -71,7 +71,8 @@ pub extern "C" fn miu_set_palette(index: u32) {
     with(|d| d.renderer.set_palette(palette(index)));
 }
 
-/// Đồ chơi khi rảnh: 0 không chơi, 1 cuộn len, 2 chuột đồ chơi, 3 lông vũ.
+/// Đồ chơi khi rảnh: 0 không chơi, 1 cuộn len, 2 chuột đồ chơi, 3 lông vũ, 4 cá bông,
+/// 5 bất ngờ (mỗi lần một món).
 #[unsafe(no_mangle)]
 pub extern "C" fn miu_set_toy(kind: u32) {
     with(|d| {
@@ -80,8 +81,11 @@ pub extern "C" fn miu_set_toy(kind: u32) {
             1 => Some(ToyKind::Yarn),
             2 => Some(ToyKind::Mouse),
             3 => Some(ToyKind::Feather),
+            4 => Some(ToyKind::Fish),
+            5 => Some(ToyKind::Yarn),
             _ => None,
         };
+        cfg.toy_mix = kind == 5;
         d.pet.set_config(cfg);
     });
 }

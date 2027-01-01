@@ -25,6 +25,8 @@ export const toys = [
     { kind: 1, label: 'Cuộn len' },
     { kind: 2, label: 'Chuột' },
     { kind: 3, label: 'Lông vũ' },
+    { kind: 4, label: 'Cá bông' },
+    { kind: 5, label: 'Bất ngờ' },
     { kind: 0, label: 'Không' },
 ]
 

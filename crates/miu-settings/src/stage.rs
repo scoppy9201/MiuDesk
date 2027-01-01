@@ -1,0 +1,152 @@
+//! Sân khấu xem trước: một nhân vật sống thật trong khung nhỏ của cửa sổ cài đặt.
+//!
+//! Chạy đúng bộ hành vi của app (`miu_core::Pet`) nên thấy được nhân vật đi, ngồi,
+//! ngáp, chơi đồ chơi... như trên màn hình. Phần này không phụ thuộc GPUI.
+
+use miu_config::Config;
+use miu_core::{Button, Input, Pet, PetConfig, Trick, Vec2};
+use miu_render::{Appearance, CatRenderer, Palette};
+
+use crate::preview::Portrait;
+
+/// Kích thước sân khấu, pixel logic.
+pub const WIDTH: f32 = 360.0;
+pub const HEIGHT: f32 = 210.0;
+/// Mặt đất cách đáy khung.
+const GROUND: f32 = HEIGHT - 34.0;
+/// Tỉ lệ vẽ cố định, để nhân vật vừa khung dù người dùng chọn cỡ nào.
+const SCALE: f32 = 1.15;
+
+/// Một khung hình: ảnh nhân vật và chỗ đặt góc trên trái trong sân khấu.
+pub struct Frame {
+    pub image: Portrait,
+    pub x: f32,
+    pub y: f32,
+}
+
+pub struct Stage {
+    pet: Pet,
+    renderer: CatRenderer,
+    /// Chỗ nhân vật hướng tới, đóng vai con trỏ chuột.
+    target: Vec2,
+    /// Lần bấm đang chờ gửi vào nhân vật ở khung sau.
+    tap: Option<Vec2>,
+}
+
+fn pet_config(cfg: &Config) -> PetConfig {
+    let mut c = PetConfig::default().scaled(SCALE);
+    c.max_speed *= cfg.speed;
+    c.accel *= cfg.speed;
+    c.run_speed *= cfg.speed;
+    c.toy = cfg.toy_kind();
+    c
+}
+
+impl Stage {
+    pub fn new(cfg: &Config) -> Self {
+        let home = Vec2::new(WIDTH * 0.5, GROUND);
+        let mut renderer = CatRenderer::new(SCALE, Palette::default());
+        renderer.set_appearance(Appearance::from_name(&cfg.name));
+        Self {
+            pet: Pet::new(pet_config(cfg), home),
+            renderer,
+            target: home + Vec2::new(30.0, -40.0),
+            tap: None,
+        }
+    }
+
+    /// Áp dụng cấu hình mới: ngoại hình, tốc độ, đồ chơi.
+    pub fn configure(&mut self, cfg: &Config) {
+        self.renderer
+            .set_appearance(Appearance::from_name(&cfg.name));
+        self.pet.set_config(pet_config(cfg));
+    }
+
+    pub fn perform(&mut self, trick: Trick) {
+        self.pet.perform(trick);
+    }
+
+    /// Cho nhân vật đi sang phía bên kia sân khấu.
+    pub fn walk(&mut self) {
+        let x = self.pet.position().x;
+        // Đích nằm ngoài khung để nhân vật đi hẳn tới mép rồi dừng.
+        let to = if x < WIDTH * 0.5 { WIDTH + 40.0 } else { -40.0 };
+        self.target = Vec2::new(to, GROUND - 40.0);
+    }
+
+    /// Bấm vào sân khấu tại `(x, y)`: trúng nhân vật là vuốt ve.
+    pub fn tap(&mut self, x: f32, y: f32) {
+        self.tap = Some(Vec2::new(x, y));
+    }
+
+    /// Chạy tới khung sau rồi vẽ.
+    pub fn step(&mut self, dt: f32) -> Frame {
+        if let Some(at) = self.tap.take() {
+            self.pet.update(dt * 0.5, Input::tap(at, Button::Left));
+            self.pet.update(dt * 0.5, Input::at(at));
+        } else {
+            self.pet.update(dt, Input::at(self.target));
+        }
+        self.pet.drain_events().for_each(drop);
+        let h = self.pet.config().body_height;
+        self.pet.confine(
+            Vec2::new(h * 0.9, GROUND),
+            Vec2::new(WIDTH - h * 0.9, GROUND),
+        );
+        let (ox, oy) = self.renderer.origin_px();
+        let pos = self.pet.position();
+        let pm = self
+            .renderer
+            .render_rig(self.pet.rig().skeleton(), self.pet.pose(), 0.0, 0.0);
+        Frame {
+            image: Portrait::from_premultiplied(pm.width(), pm.height(), pm.data()),
+            x: pos.x - ox,
+            y: pos.y - oy,
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use miu_core::State;
+
+    fn run(stage: &mut Stage, seconds: f32) -> Frame {
+        let mut frame = stage.step(0.0);
+        for _ in 0..(seconds * 30.0) as usize {
+            frame = stage.step(1.0 / 30.0);
+        }
+        frame
+    }
+
+    #[test]
+    fn pet_stays_inside_the_stage_and_draws_something() {
+        let mut stage = Stage::new(&Config::default());
+        stage.walk();
+        let f = run(&mut stage, 4.0);
+        let p = stage.pet.position();
+        assert!(p.x > 0.0 && p.x < WIDTH, "{p:?}");
+        assert!(f.image.rgba.chunks_exact(4).any(|px| px[3] > 200));
+    }
+
+    #[test]
+    fn walking_crosses_the_stage() {
+        let mut stage = Stage::new(&Config::default());
+        let start = stage.pet.position().x;
+        stage.walk();
+        run(&mut stage, 5.0);
+        assert!((stage.pet.position().x - start).abs() > WIDTH * 0.3);
+    }
+
+    #[test]
+    fn tapping_the_pet_pets_it() {
+        let mut stage = Stage::new(&Config::default());
+        run(&mut stage, 1.0);
+        let p = stage.pet.position();
+        let on_body = p + Vec2::new(0.0, -stage.pet.config().body_height * 0.6);
+        assert!(stage.pet.hits(on_body));
+        stage.tap(on_body.x, on_body.y);
+        stage.step(1.0 / 30.0);
+        assert_eq!(stage.pet.state(), State::Petted);
+    }
+}

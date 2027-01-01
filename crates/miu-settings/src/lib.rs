@@ -4,6 +4,7 @@
 //! Windows) được truyền vào qua `Hooks`, nên crate này không phụ thuộc `miu-platform`.
 
 mod preview;
+mod stage;
 mod view;
 
 use gpui::{App, AppContext as _, Bounds, TitlebarOptions, WindowBounds, WindowOptions, px, size};

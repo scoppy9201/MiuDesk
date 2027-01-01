@@ -13,6 +13,34 @@ pub struct Portrait {
     pub rgba: Vec<u8>,
 }
 
+/// Đổi một điểm ảnh alpha nhân trước sang alpha thường.
+fn push_straight(out: &mut Vec<u8>, px: &[u8]) {
+    let a = px[3];
+    let un = |c: u8| {
+        if a == 0 {
+            0
+        } else {
+            ((c as u32 * 255 + a as u32 / 2) / a as u32).min(255) as u8
+        }
+    };
+    out.extend_from_slice(&[un(px[0]), un(px[1]), un(px[2]), a]);
+}
+
+impl Portrait {
+    /// Lấy nguyên khung ảnh RGBA alpha nhân trước (như `tiny_skia::Pixmap`).
+    pub fn from_premultiplied(width: u32, height: u32, data: &[u8]) -> Self {
+        let mut rgba = Vec::with_capacity(data.len());
+        for px in data.chunks_exact(4) {
+            push_straight(&mut rgba, px);
+        }
+        Self {
+            width,
+            height,
+            rgba,
+        }
+    }
+}
+
 /// Ngồi, quay mặt ba phần tư về phía người xem.
 fn sitting() -> Pose {
     Pose {
@@ -55,15 +83,7 @@ pub fn portrait(name: &str, scale: f32, pad: u32) -> Portrait {
     for y in y0..y1 {
         for x in x0..x1 {
             let i = ((y * w + x) * 4) as usize;
-            let a = data[i + 3];
-            let un = |c: u8| {
-                if a == 0 {
-                    0
-                } else {
-                    ((c as u32 * 255 + a as u32 / 2) / a as u32).min(255) as u8
-                }
-            };
-            rgba.extend_from_slice(&[un(data[i]), un(data[i + 1]), un(data[i + 2]), a]);
+            push_straight(&mut rgba, &data[i..i + 4]);
         }
     }
     Portrait {

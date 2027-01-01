@@ -3,13 +3,17 @@
 //! Mọi thay đổi được ghi ngay vào tệp cấu hình; app nhân vật theo dõi tệp và áp dụng
 //! liền. Thanh trượt chỉ ghi khi thả tay để khỏi ghi tệp liên tục lúc kéo.
 
+use std::cell::Cell;
 use std::collections::HashMap;
+use std::rc::Rc;
 use std::sync::Arc;
+use std::time::{Duration, Instant};
 
 use gpui::prelude::*;
 use gpui::{
-    AnyElement, Context, Entity, FontWeight, Hsla, ObjectFit, RenderImage, SharedString,
-    Subscription, Window, div, img, px, rgb,
+    AnyElement, Bounds, Context, Div, Entity, FontWeight, Hsla, MouseButton, MouseDownEvent,
+    ObjectFit, Pixels, RenderImage, SharedString, Stateful, Subscription, Window, canvas, div, img,
+    px, rgb,
 };
 use gpui_component::input::{Input, InputEvent, InputState};
 use gpui_component::slider::{Slider, SliderEvent, SliderState};
@@ -17,11 +21,13 @@ use gpui_component::switch::Switch;
 use gpui_component::{h_flex, v_flex};
 use image::{Frame, RgbaImage};
 use miu_config::{Config, SIZE_RANGE, SPEED_RANGE, TOYS};
+use miu_core::Trick;
 use miu_render::Appearance;
 use smallvec::SmallVec;
 
 use crate::Hooks;
 use crate::preview::{Portrait, portrait};
+use crate::stage::{self, Stage};
 
 /// Bảng màu kiểu Windows 11: nền trung tính, thẻ trắng, màu cam chỉ cho lựa chọn.
 mod color {
@@ -32,6 +38,7 @@ mod color {
     pub const MUTED: u32 = 0x5f5f5f;
     pub const SUBTLE: u32 = 0xf6f0e8;
     pub const ACCENT: u32 = 0xd9731f;
+    pub const GROUND: u32 = 0xeee3d3;
 }
 
 fn hsla(c: u32) -> Hsla {
@@ -60,7 +67,12 @@ pub struct SettingsView {
     volume: Entity<SliderState>,
     /// Ảnh nhân vật theo tên, vẽ một lần rồi giữ lại.
     thumbs: HashMap<String, Arc<RenderImage>>,
-    hero: Option<(String, Arc<RenderImage>)>,
+    stage: Stage,
+    /// Khung hình hiện tại của sân khấu và chỗ đặt nó.
+    frame: Option<(Arc<RenderImage>, f32, f32)>,
+    /// Vùng sân khấu trên cửa sổ, để đổi toạ độ chuột.
+    stage_bounds: Rc<Cell<Option<Bounds<Pixels>>>>,
+    last_tick: Instant,
     status: Option<SharedString>,
     _subs: Vec<Subscription>,
 }
@@ -119,6 +131,19 @@ impl SettingsView {
             }));
         }
         let saved = cfg.clone();
+        let stage = Stage::new(&cfg);
+        // Khoảng 30 khung hình mỗi giây cho sân khấu.
+        cx.spawn(async move |this, cx| {
+            loop {
+                cx.background_executor()
+                    .timer(Duration::from_millis(33))
+                    .await;
+                if this.update(cx, |this, cx| this.tick(cx)).is_err() {
+                    break;
+                }
+            }
+        })
+        .detach();
         Self {
             cfg,
             saved,
@@ -128,7 +153,10 @@ impl SettingsView {
             speed,
             volume,
             thumbs: HashMap::new(),
-            hero: None,
+            stage,
+            frame: None,
+            stage_bounds: Rc::default(),
+            last_tick: Instant::now(),
             status: None,
             _subs: subs,
         }
@@ -151,6 +179,7 @@ impl SettingsView {
                 Ok(()) => "Đã lưu. Nhân vật đổi ngay.".into(),
                 Err(e) => format!("Không lưu được: {e}").into(),
             });
+            self.stage.configure(&cfg);
             self.saved = cfg;
         }
         cx.notify();
@@ -170,18 +199,6 @@ impl SettingsView {
         let t = to_image(&portrait(name, 1.0, 2))?;
         self.thumbs.insert(name.to_string(), t.clone());
         Some(t)
-    }
-
-    fn hero_image(&mut self) -> Option<Arc<RenderImage>> {
-        let name = self.cfg.name.trim().to_string();
-        if let Some((n, im)) = &self.hero
-            && *n == name
-        {
-            return Some(im.clone());
-        }
-        let im = to_image(&portrait(&name, 2.0, 4))?;
-        self.hero = Some((name, im.clone()));
-        Some(im)
     }
 }
 
@@ -229,50 +246,126 @@ fn row(label: &str, hint: Option<String>, control: impl IntoElement) -> impl Int
         .child(control)
 }
 
+/// Nút nhỏ dạng viên thuốc; `picked` là đang chọn.
+fn chip(id: &str, label: &str, picked: bool) -> Stateful<Div> {
+    div()
+        .id(SharedString::from(format!("chip-{id}")))
+        .px_3()
+        .py_1()
+        .text_sm()
+        .rounded(px(6.))
+        .border_1()
+        .border_color(hsla(if picked { color::ACCENT } else { color::LINE }))
+        .bg(hsla(if picked { color::SUBTLE } else { color::CARD }))
+        .hover(|s| s.bg(hsla(color::SUBTLE)))
+        .cursor_pointer()
+        .child(label.to_string())
+}
+
 fn percent(v: f32) -> String {
     format!("{:.0}%", v * 100.0)
 }
 
 impl SettingsView {
-    fn header(&mut self) -> AnyElement {
+    fn header(&mut self, cx: &mut Context<Self>) -> AnyElement {
         let look = Appearance::from_name(&self.cfg.name);
-        h_flex()
-            .gap_4()
-            .items_center()
+        let bounds = self.stage_bounds.clone();
+        let stage = div()
+            .id("stage")
+            .relative()
+            .w(px(stage::WIDTH))
+            .h(px(stage::HEIGHT))
+            .flex_none()
+            .overflow_hidden()
+            .rounded(px(8.))
+            .bg(hsla(color::SUBTLE))
+            .cursor_pointer()
+            .child(
+                canvas(move |b, _, _| bounds.set(Some(b)), |_, _, _, _| {})
+                    .absolute()
+                    .size_full(),
+            )
+            // Mặt đất: một dải đậm hơn ở đáy khung.
             .child(
                 div()
-                    .size(px(120.))
-                    .flex()
-                    .items_end()
-                    .justify_center()
-                    .rounded(px(8.))
-                    .bg(hsla(color::SUBTLE))
-                    .children(self.hero_image().map(|im| {
-                        img(im)
-                            .max_w(px(112.))
-                            .max_h(px(112.))
-                            .object_fit(ObjectFit::Contain)
-                    })),
+                    .absolute()
+                    .left_0()
+                    .right_0()
+                    .bottom_0()
+                    .h(px(34.))
+                    .bg(hsla(color::GROUND)),
             )
+            .children(
+                self.frame
+                    .clone()
+                    .map(|(im, x, y)| img(im).absolute().left(px(x)).top(px(y))),
+            )
+            .on_mouse_down(
+                MouseButton::Left,
+                cx.listener(|this, ev: &MouseDownEvent, _, cx| {
+                    if let Some(b) = this.stage_bounds.get() {
+                        let x = f32::from(ev.position.x - b.origin.x);
+                        let y = f32::from(ev.position.y - b.origin.y);
+                        this.stage.tap(x, y);
+                        cx.notify();
+                    }
+                }),
+            );
+        let mut tricks = div().flex().flex_wrap().gap_1();
+        tricks = tricks.child(
+            chip("walk", "Đi dạo", false).on_click(cx.listener(|this, _, _, _| this.stage.walk())),
+        );
+        for trick in Trick::ALL {
+            tricks = tricks.child(
+                chip(trick.label(), trick.label(), false)
+                    .on_click(cx.listener(move |this, _, _, _| this.stage.perform(trick))),
+            );
+        }
+        v_flex()
+            .gap_3()
             .child(
-                v_flex()
-                    .flex_1()
-                    .gap_2()
-                    .child(
-                        div()
-                            .text_sm()
-                            .text_color(hsla(color::MUTED))
-                            .child("Tên nhân vật"),
-                    )
-                    .child(Input::new(&self.name))
-                    .child(
-                        div()
-                            .text_xs()
-                            .text_color(hsla(color::MUTED))
-                            .child(look.describe()),
-                    ),
+                h_flex().gap_4().items_start().child(stage).child(
+                    v_flex()
+                        .flex_1()
+                        .gap_2()
+                        .child(
+                            div()
+                                .text_sm()
+                                .text_color(hsla(color::MUTED))
+                                .child("Tên nhân vật"),
+                        )
+                        .child(Input::new(&self.name))
+                        .child(
+                            div()
+                                .text_xs()
+                                .text_color(hsla(color::MUTED))
+                                .child(look.describe()),
+                        )
+                        .child(
+                            div()
+                                .pt_2()
+                                .text_xs()
+                                .text_color(hsla(color::MUTED))
+                                .child("Bấm vào nhân vật để vuốt ve."),
+                        ),
+                ),
             )
+            .child(tricks)
             .into_any_element()
+    }
+
+    /// Chạy sân khấu thêm một khung hình.
+    fn tick(&mut self, cx: &mut Context<Self>) {
+        let now = Instant::now();
+        let dt = (now - self.last_tick).as_secs_f32().min(0.1);
+        self.last_tick = now;
+        let f = self.stage.step(dt);
+        if let Some(im) = to_image(&f.image)
+            && let Some((old, _, _)) = self.frame.replace((im, f.x, f.y))
+        {
+            cx.drop_image(old, None);
+        }
+        cx.notify();
     }
 
     fn characters(&mut self, cx: &mut Context<Self>) -> AnyElement {
@@ -325,24 +418,12 @@ impl SettingsView {
         let mut bar = h_flex().gap_1();
         for (id, label, _) in TOYS {
             let picked = self.cfg.toy == id;
-            bar = bar.child(
-                div()
-                    .id(SharedString::from(format!("toy-{id}")))
-                    .px_3()
-                    .py_1()
-                    .text_sm()
-                    .rounded(px(6.))
-                    .border_1()
-                    .border_color(hsla(if picked { color::ACCENT } else { color::LINE }))
-                    .bg(hsla(if picked { color::SUBTLE } else { color::CARD }))
-                    .hover(|s| s.bg(hsla(color::SUBTLE)))
-                    .cursor_pointer()
-                    .child(label)
-                    .on_click(cx.listener(move |this, _, _, cx| {
-                        this.cfg.toy = id.to_string();
-                        this.save(cx);
-                    })),
-            );
+            bar = bar.child(chip(id, label, picked).on_click(cx.listener(
+                move |this, _, _, cx| {
+                    this.cfg.toy = id.to_string();
+                    this.save(cx);
+                },
+            )));
         }
         bar.into_any_element()
     }
@@ -350,7 +431,7 @@ impl SettingsView {
 
 impl Render for SettingsView {
     fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let header = self.header();
+        let header = self.header(cx);
         let characters = self.characters(cx);
         let toys = self.toys(cx);
         let muted = self.cfg.muted;

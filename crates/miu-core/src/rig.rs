@@ -357,6 +357,39 @@ fn crouching(time: f32) -> Skeleton {
 }
 
 /// Vươn vai: chân trước duỗi dài ra trước, ngực sát đất, mông chổng cao, đuôi dựng.
+/// Đứng thẳng trên hai chân sau, hai chân trước buông trước ngực, đầu ngó sang hai bên.
+fn rearing(time: f32) -> Skeleton {
+    let mut s = standing();
+    let look = (time * 1.4).sin() * 6.0;
+    s.hips = v(-10.0, 0.0, 22.0);
+    s.spine = v(-6.0, 0.0, 38.0);
+    s.chest = v(-2.0, 0.0, 53.0);
+    s.neck = v(0.0, 0.0, 63.0);
+    s.head = v(2.0, look * 0.4, 73.0);
+    s.snout = v(13.0, look, 71.0);
+    s.ear_left = v(0.0, 7.5 + look * 0.3, 86.0);
+    s.ear_right = v(0.0, -7.5 + look * 0.3, 86.0);
+    for (i, leg) in s.legs.iter_mut().enumerate() {
+        let side = if i % 2 == 0 { 1.0 } else { -1.0 };
+        if i < 2 {
+            leg.root = v(1.0, 6.0 * side, 52.0);
+            leg.paw = v(9.0, 5.0 * side, 41.0);
+        } else {
+            leg.root = v(-10.0, 7.5 * side, 20.0);
+            leg.paw = v(-6.0, 7.5 * side, 0.0);
+        }
+        leg.knee = Vec3::ZERO;
+    }
+    // Đuôi chống xuống đất phía sau cho vững.
+    let base = v(-17.0, 0.0, 17.0);
+    for (i, p) in s.tail.iter_mut().enumerate() {
+        let len = TAIL_SEGMENT_LEN * i as f32;
+        *p = base + v(-len * 0.7, 0.0, -len * 0.55);
+        p.z = p.z.max(1.5);
+    }
+    s
+}
+
 fn stretching() -> Skeleton {
     let mut s = standing();
     s.hips = v(-17.0, 0.0, 27.0);
@@ -695,6 +728,9 @@ pub fn target_skeleton(p: &Pose) -> Skeleton {
     }
     if p.sit > 0.0 {
         s = blend(&s, &sitting(), p.sit);
+    }
+    if p.rear > 0.0 {
+        s = blend(&s, &rearing(p.time), p.rear);
     }
     if p.sleep > 0.0 {
         s = blend(&s, &sleeping(), p.sleep);
@@ -1047,6 +1083,18 @@ mod tests {
         assert!(s.head.z > s.chest.z && s.snout.x > s.head.x);
         assert!(s.tail[0].x < s.hips.x, "đuôi mọc ở phía sau");
         assert!(s.ear_left.y > 0.0 && s.ear_right.y < 0.0);
+    }
+
+    #[test]
+    fn rearing_lifts_the_head_high_and_front_paws_off_the_ground() {
+        let up = target_skeleton(&Pose {
+            rear: 1.0,
+            ..still_pose()
+        });
+        let stand = target_skeleton(&still_pose());
+        assert!(up.head.z > stand.head.z + 15.0);
+        assert!(up.legs[0].paw.z > 30.0 && up.legs[1].paw.z > 30.0);
+        assert!(up.legs[2].paw.z < 3.0 && up.legs[3].paw.z < 3.0);
     }
 
     #[test]

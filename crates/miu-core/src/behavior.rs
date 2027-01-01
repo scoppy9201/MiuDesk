@@ -43,6 +43,8 @@ pub enum State {
     Zoom,
     /// Nhảy cẫng lên, vặn người giữa không trung vì vui (kiểu thỏ).
     Binky,
+    /// Đứng thẳng trên hai chân sau, ngó nghiêng (kiểu gấu).
+    Rear,
 }
 
 impl State {
@@ -50,7 +52,13 @@ impl State {
     fn is_resting(self) -> bool {
         matches!(
             self,
-            State::Idle | State::Sit | State::Yawn | State::Groom | State::Stretch | State::Eat
+            State::Idle
+                | State::Sit
+                | State::Yawn
+                | State::Groom
+                | State::Stretch
+                | State::Eat
+                | State::Rear
         )
     }
 }
@@ -71,10 +79,11 @@ pub enum Trick {
     Eat,
     Zoom,
     Binky,
+    Rear,
 }
 
 impl Trick {
-    pub const ALL: [Trick; 13] = [
+    pub const ALL: [Trick; 14] = [
         Trick::Sit,
         Trick::Sleep,
         Trick::Yawn,
@@ -88,6 +97,7 @@ impl Trick {
         Trick::Eat,
         Trick::Zoom,
         Trick::Binky,
+        Trick::Rear,
     ];
 
     /// Tên hiển thị tiếng Việt.
@@ -106,6 +116,7 @@ impl Trick {
             Trick::Eat => "Ăn cà rốt",
             Trick::Zoom => "Chạy vòng",
             Trick::Binky => "Nhảy cẫng",
+            Trick::Rear => "Đứng hai chân",
         }
     }
 }
@@ -172,6 +183,10 @@ pub struct PetConfig {
     pub happy_wag: bool,
     /// Vồ chúi đầu như cáo bắt chuột dưới tuyết, và tự phục rình lúc rảnh.
     pub dive_pounce: bool,
+    /// Lúc rảnh thỉnh thoảng đứng thẳng hai chân sau ngó nghiêng (gấu).
+    pub rears_up: bool,
+    /// Mỗi lần đứng hai chân kéo dài chừng này giây.
+    pub rear_time: f32,
     /// Tỉ lệ nổi hứng chạy vòng quanh con trỏ trong các động tác rảnh rỗi, 0..1.
     pub zoom_chance: f32,
     /// Mỗi lần chạy vòng kéo dài chừng này giây.
@@ -234,6 +249,8 @@ impl Default for PetConfig {
             hop_gait: false,
             happy_wag: false,
             dive_pounce: false,
+            rears_up: false,
+            rear_time: 2.6,
             zoom_chance: 0.12,
             zoom_time: 3.5,
             binky_time: 0.75,
@@ -573,6 +590,10 @@ impl Pet {
             Trick::Eat => self.eat(),
             Trick::Zoom => self.start_zoom(self.last_cursor),
             Trick::Binky => self.restart(State::Binky),
+            Trick::Rear => {
+                self.still_time = self.still_time.max(self.cfg.sit_after + 0.1);
+                self.restart(State::Rear);
+            }
         }
     }
 
@@ -738,12 +759,13 @@ impl Pet {
             State::Zoom => self.zoom(dt, input.cursor),
             State::Binky => self.binky(dt),
             State::Dragged => {}
-            State::Yawn | State::Groom | State::Stretch | State::Eat => {
+            State::Yawn | State::Groom | State::Stretch | State::Eat | State::Rear => {
                 self.vel = self.vel * (-10.0 * dt).exp();
                 let length = match self.state {
                     State::Yawn => self.cfg.yawn_time,
                     State::Stretch => self.cfg.stretch_time,
                     State::Eat => self.cfg.eat_time,
+                    State::Rear => self.cfg.rear_time,
                     _ => self.cfg.groom_time,
                 };
                 self.still_time += dt;
@@ -1135,6 +1157,11 @@ impl Pet {
             self.eat();
             return;
         }
+        // Gấu thỉnh thoảng đứng thẳng lên ngó xem xung quanh có gì.
+        if self.cfg.rears_up && self.next_random() < 0.3 {
+            self.enter(State::Rear);
+            return;
+        }
         // Cáo thỉnh thoảng phục xuống rình rồi vồ như nghe thấy chuột dưới tuyết.
         if self.cfg.dive_pounce && self.next_random() < 0.25 {
             self.interest = 0.0;
@@ -1230,7 +1257,7 @@ impl Pet {
         (self.rng.wrapping_mul(0x2545_F491_4F6C_DD1D) >> 40) as f32 / (1u64 << 24) as f32
     }
 
-    /// Tâm trạng hiện ra ở đuôi và miệng (cún): vẫy đuôi khi vui, thở hổn hển sau khi chạy.
+    /// Dáng riêng theo loài: cún vẫy đuôi, thở hổn hển; cáo vồ chúi đầu; gấu đứng hai chân.
     fn mood(&mut self, dt: f32, dist: f32) {
         let c = &self.cfg;
         let (wag, pant) = if c.happy_wag {
@@ -1251,8 +1278,10 @@ impl Pet {
             (0.0, 0.0)
         };
         let dive = f32::from(c.dive_pounce);
+        let rear = f32::from(self.state == State::Rear);
         let p = &mut self.pose;
         p.dive = dive;
+        p.rear = approach(p.rear, rear, 5.0, dt);
         p.wag = approach(p.wag, wag, 4.0, dt);
         p.pant = approach(p.pant, pant, 5.0, dt);
     }
@@ -1904,6 +1933,23 @@ mod tests {
     }
 
     #[test]
+    fn bears_stand_up_on_their_own_and_sit_back_down() {
+        let cfg = PetConfig {
+            rears_up: true,
+            toy: None,
+            ..PetConfig::default()
+        };
+        let cursor = Vec2::new(60.0, -20.0);
+        let mut pet = Pet::new(cfg, Vec2::ZERO);
+        let seen = states_seen(&mut pet, |_| cursor, 60.0);
+        let first = seen
+            .iter()
+            .position(|s| *s == State::Rear)
+            .expect("gấu phải đứng lên");
+        assert!(seen[first..].iter().any(|s| *s != State::Rear), "{seen:?}");
+    }
+
+    #[test]
     fn foxes_crouch_and_pounce_on_their_own() {
         let cfg = PetConfig {
             dive_pounce: true,
@@ -2037,6 +2083,7 @@ mod tests {
                 Trick::Eat => State::Eat,
                 Trick::Zoom => State::Zoom,
                 Trick::Binky => State::Binky,
+                Trick::Rear => State::Rear,
             };
             assert_eq!(pet.state(), want, "{trick:?}");
             pet.update(DT, Input::at(cursor));

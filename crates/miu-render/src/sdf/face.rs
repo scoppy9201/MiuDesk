@@ -260,7 +260,7 @@ fn draw_eyes(pm: &mut Pixmap, h: &Head, pose: &Pose, look: &Appearance, roll: f3
             continue;
         }
         let fade = smoothstep(0.05, 0.3, e.vis);
-        let r = HEAD_R * 0.26 * look.eye_size * k;
+        let r = HEAD_R * 0.3 * look.eye_size * k;
         let rx = r * (0.4 + 0.6 * e.vis) * wide;
         let ry = r * 1.1 * wide;
         if closed > 0.8 {

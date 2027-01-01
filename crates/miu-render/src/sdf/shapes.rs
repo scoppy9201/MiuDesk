@@ -120,7 +120,7 @@ fn prim(a: V2, b: V2, ra: f32, rb: f32, part: Part) -> Prim {
 pub const HIPS_R: f32 = 13.0;
 pub const CHEST_R: f32 = 12.5;
 /// Đầu to kiểu chibi.
-pub const HEAD_R: f32 = 16.5;
+pub const HEAD_R: f32 = 19.0;
 
 pub fn build(s: &Skeleton, look: &Appearance, f: &Frame) -> Shapes {
     let k = f.scale;

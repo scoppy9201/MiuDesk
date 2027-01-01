@@ -292,7 +292,10 @@ fn shade(base: [f32; 3], normal: V2, inside: f32, light: f32) -> [f32; 3] {
     let l = LIGHT;
     let len = (l[0] * l[0] + l[1] * l[1] + l[2] * l[2]).sqrt();
     let diffuse = ((n[0] * l[0] + n[1] * l[1] + n[2] * l[2]) / len).max(0.0);
-    let k = (0.74 + 0.34 * smoothstep(0.05, 0.85, diffuse)) * light;
+    // Tô hai tông kiểu hoạt hình: phía sáng giữ màu lông, phía khuất sẫm một bậc,
+    // ranh giới hẹp nhưng mềm. Giữ chút chuyển sắc để khối vẫn tròn.
+    let band = smoothstep(0.22, 0.34, diffuse);
+    let k = (0.82 + 0.14 * band + 0.06 * diffuse) * light;
     [base[0] * k, base[1] * k, base[2] * k]
 }
 

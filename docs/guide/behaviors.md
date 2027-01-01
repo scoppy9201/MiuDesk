@@ -44,18 +44,19 @@ Chỉ khi con trỏ nằm đúng trên hình mèo thì cú bấm mới tới mè
 | Giật mình | mew! |
 | Vồ | mrrp |
 | Ngáp | tiếng ngáp |
-| Ngủ, được vuốt ve | gừ gừ lặp đều |
+| Được vuốt ve | "mrrr" vui, rồi gừ gừ |
+| Ngủ | gừ gừ lặp đều |
 | Vả, nằm ngửa | mrrp |
 | Bị nhấc lên, chóng mặt | mew! |
 
 Bảng trên là giọng mèo. Các loài khác dùng cùng chỗ kêu nhưng đổi giọng:
 
-| Loài | Tiếng chính | Giật mình |
-|---|---|---|
-| Hổ con | meo trầm, khàn | mew khàn |
-| Cáo | "ét ét" cao, ngắn | ré ngắn |
-| Thỏ | "chít chít" rất khẽ | chít cao |
-| Gấu, gấu trúc | gầm "grào" | "hừ" |
-| Cún | "gâu gâu" | ẳng |
+| Loài | Tiếng chính | Giật mình | Được vuốt ve | Thay cho gừ gừ |
+|---|---|---|---|---|
+| Hổ con | meo trầm, khàn | mew khàn | "mrrr" khàn | gừ trầm, to |
+| Cáo | "ét ét" cao, ngắn | ré ngắn | "ké ké ké" | lách cách khe khẽ |
+| Thỏ | "chít chít" rất khẽ | chít cao | khịt mũi | nghiến răng khe khẽ |
+| Gấu, gấu trúc | gầm "grào" | "hừ" | "hừm" trầm | rù rù trầm |
+| Cún | "gâu gâu" | ẳng | rên "ư ư" | thở hổn hển |
 
 Mọi tiếng đều được tổng hợp bằng code từ nguồn răng cưa qua các bộ cộng hưởng formant, không dùng tệp âm thanh.

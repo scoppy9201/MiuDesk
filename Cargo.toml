@@ -20,3 +20,5 @@ miu-platform = { path = "crates/miu-platform" }
 lto = "thin"
 codegen-units = 1
 strip = true
+# Không cần gỡ ngăn xếp khi panic: file chạy nhỏ hơn, ít mã hơn.
+panic = "abort"

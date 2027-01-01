@@ -26,7 +26,7 @@ Tệp chưa tồn tại thì MiuDesk dùng giá trị mặc định và tạo t�
 | `volume` | số | `0.7` | `0.0` – `1.0` | Âm lượng tiếng mèo |
 | `muted` | đúng/sai | `false` | | Tắt hẳn tiếng mèo |
 | `autostart` | đúng/sai | `false` | | Chạy MiuDesk khi đăng nhập Windows |
-| `toy` | chữ | `"yarn"` | `yarn`, `mouse`, `feather`, `none` | Đồ chơi khi rảnh: cuộn len, chuột đồ chơi, lông vũ, hoặc không chơi |
+| `toy` | chữ | `"yarn"` | `yarn`, `mouse`, `feather`, `fish`, `surprise`, `none` | Đồ chơi khi rảnh: cuộn len, chuột đồ chơi, lông vũ, cá bông, bất ngờ (mỗi lần một món), hoặc không chơi |
 | `theme` | chữ | `"ginger"` | `ginger`, `matcha` | Giao diện cửa sổ cài đặt: Gừng hoặc Trà xanh |
 | `polite` | đúng/sai | `true` | | Con trỏ đứng yên trên nhân vật một lúc thì nhân vật bước sang bên nhường chỗ |
 

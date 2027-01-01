@@ -479,6 +479,8 @@ fn apply_gait(s: &mut Skeleton, p: &Pose) {
     }
     let walk_offsets = [0.25, 0.75, 0.0, 0.5];
     let run_offsets = [0.5, 0.6, 0.0, 0.1];
+    // Nhảy cóc: hai chân trước gần như cùng nhịp, hai chân sau cùng đạp nửa nhịp sau.
+    let hop_offsets = [0.5, 0.56, 0.0, 0.04];
     let stance = 0.6 - 0.2 * p.run;
     // Chân chạm đất quét đúng quãng thân đi trong phần chạm đất của chu kỳ.
     let stride = STRIDE_UNITS * (1.0 + (RUN_STRIDE - 1.0) * p.run);
@@ -487,6 +489,7 @@ fn apply_gait(s: &mut Skeleton, p: &Pose) {
     let lift = (4.5 + 4.0 * p.run) * amount;
     for (i, leg) in s.legs.iter_mut().enumerate() {
         let offset = walk_offsets[i] + (run_offsets[i] - walk_offsets[i]) * p.run;
+        let offset = offset + (hop_offsets[i] - offset) * p.bound;
         let (dx, up) = foot_cycle(p.gait_phase / TAU + offset, stance);
         leg.paw.x += dx * reach;
         leg.paw.z += up * lift;
@@ -515,6 +518,17 @@ fn apply_gait(s: &mut Skeleton, p: &Pose) {
     s.legs[1].root.z += bob + gallop;
     s.legs[2].root.z += bob - gallop * 0.6;
     s.legs[3].root.z += bob - gallop * 0.6;
+    // Nhảy cóc: mỗi nhịp cả người bật lên thành vòng cung, chúi đầu khi đáp.
+    if p.bound > 0.0 {
+        let arc = phase.sin().max(0.0);
+        let rise = arc * (9.0 + 7.0 * p.run) * p.bound * amount;
+        let tip = phase.cos() * 2.5 * p.bound * amount;
+        *s = s.map(|q| q + v(0.0, 0.0, rise));
+        for j in [&mut s.chest, &mut s.neck, &mut s.head, &mut s.snout] {
+            j.z -= tip;
+        }
+        s.hips.z += tip;
+    }
     // Chạy nhanh thì hạ đầu, duỗi đuôi ra sau.
     for j in [&mut s.head, &mut s.snout, &mut s.ear_left, &mut s.ear_right] {
         j.z -= 5.0 * p.run;
@@ -965,6 +979,35 @@ mod tests {
         assert!(s.head.z > s.chest.z && s.snout.x > s.head.x);
         assert!(s.tail[0].x < s.hips.x, "đuôi mọc ở phía sau");
         assert!(s.ear_left.y > 0.0 && s.ear_right.y < 0.0);
+    }
+
+    #[test]
+    fn hopping_bunny_bounces_and_moves_paws_in_pairs() {
+        let peak = |bound: f32| {
+            let (mut top, mut pair_gap) = (0.0_f32, 0.0_f32);
+            for i in 0..64 {
+                let pose = Pose {
+                    gait: 1.0,
+                    bound,
+                    gait_phase: i as f32 / 64.0 * TAU,
+                    ..still_pose()
+                };
+                let s = target_skeleton(&pose);
+                top = top.max(s.hips.z);
+                pair_gap = pair_gap.max((s.legs[2].paw.z - s.legs[3].paw.z).abs());
+            }
+            (top, pair_gap)
+        };
+        let (walk_top, walk_gap) = peak(0.0);
+        let (hop_top, hop_gap) = peak(1.0);
+        assert!(
+            hop_top > walk_top + 5.0,
+            "thỏ phải bật lên: {walk_top} -> {hop_top}"
+        );
+        assert!(
+            hop_gap < walk_gap * 0.5,
+            "hai chân sau đạp cùng nhịp: {walk_gap} -> {hop_gap}"
+        );
     }
 
     #[test]

@@ -159,6 +159,8 @@ pub struct PetConfig {
     pub eat_time: f32,
     /// Tỉ lệ chọn ăn cà rốt trong các động tác rảnh rỗi, 0..1 (thỏ thích ăn).
     pub snack_chance: f32,
+    /// Đi bằng cách nhảy cóc (thỏ) thay vì bước từng chân.
+    pub hop_gait: bool,
     /// Tỉ lệ nổi hứng chạy vòng quanh con trỏ trong các động tác rảnh rỗi, 0..1.
     pub zoom_chance: f32,
     /// Mỗi lần chạy vòng kéo dài chừng này giây.
@@ -216,6 +218,7 @@ impl Default for PetConfig {
             stretch_time: 1.8,
             eat_time: 5.0,
             snack_chance: 0.0,
+            hop_gait: false,
             zoom_chance: 0.12,
             zoom_time: 3.5,
             pounce_interest: 0.7,
@@ -1244,6 +1247,7 @@ impl Pet {
         };
         p.stretch = approach(p.stretch, stretch_target, 6.0, dt);
         chew(p, (state == State::Eat).then_some(t / c.eat_time), dt);
+        p.bound = approach(p.bound, f32::from(c.hop_gait), 4.0, dt);
         p.crouch = approach(
             p.crouch,
             f32::from(state == State::Crouch).max(land),

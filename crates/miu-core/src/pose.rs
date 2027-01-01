@@ -54,6 +54,8 @@ pub struct Pose {
     pub eat: f32,
     /// Phần cà rốt đã gặm, 0..1.
     pub bite: f32,
+    /// Mức đi kiểu nhảy cóc của thỏ, 0..1: hai chân sau cùng đạp, cả người bật lên.
+    pub bound: f32,
     /// Đồ chơi đang chơi, nếu có. `x` tính từ điểm đứng của nhân vật, pixel.
     pub toy: Option<Toy>,
     /// Hướng nhìn theo toạ độ màn hình, độ dài tối đa 1.
@@ -90,6 +92,7 @@ impl Default for Pose {
             stretch: 0.0,
             eat: 0.0,
             bite: 0.0,
+            bound: 0.0,
             toy: None,
             look: Vec2::ZERO,
             time: 0.0,

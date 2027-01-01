@@ -62,6 +62,14 @@ impl Species {
             Species::Tiger => "Hổ con",
         }
     }
+
+    /// Tỉ lệ tự lôi cà rốt ra gặm lúc rảnh: thỏ mê cà rốt, loài khác thỉnh thoảng.
+    pub fn snack_chance(self) -> f32 {
+        match self {
+            Species::Bunny => 0.4,
+            _ => 0.0,
+        }
+    }
 }
 
 /// Phụ kiện đeo trên người.

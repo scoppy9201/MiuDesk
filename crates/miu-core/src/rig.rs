@@ -704,7 +704,7 @@ pub fn target_skeleton(p: &Pose) -> Skeleton {
     s.head += v(0.0, look_side * 0.4, look_up * 0.4);
 
     // Vẫy đuôi: sóng chạy dọc thân đuôi, biên độ lớn dần về phía chóp.
-    let wag = (1.0 + 1.8 * p.gait + 2.5 * p.crouch + 1.5 * p.pet)
+    let wag = (1.0 + 1.8 * p.gait + 2.5 * p.crouch + 1.5 * p.pet + 2.2 * p.wag)
         * (1.0 - 0.85 * p.sleep)
         * (1.0 - p.startle)
         * (1.0 - 0.7 * p.dangle);

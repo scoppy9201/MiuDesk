@@ -168,6 +168,8 @@ pub struct PetConfig {
     pub snack_chance: f32,
     /// Đi bằng cách nhảy cóc (thỏ) thay vì bước từng chân.
     pub hop_gait: bool,
+    /// Vẫy đuôi tít khi ở gần con trỏ hay được vuốt ve, thở hổn hển sau khi chạy (cún).
+    pub happy_wag: bool,
     /// Tỉ lệ nổi hứng chạy vòng quanh con trỏ trong các động tác rảnh rỗi, 0..1.
     pub zoom_chance: f32,
     /// Mỗi lần chạy vòng kéo dài chừng này giây.
@@ -228,6 +230,7 @@ impl Default for PetConfig {
             eat_time: 5.0,
             snack_chance: 0.0,
             hop_gait: false,
+            happy_wag: false,
             zoom_chance: 0.12,
             zoom_time: 3.5,
             binky_time: 0.75,
@@ -371,6 +374,8 @@ pub struct Pet {
     zoom_dir: f32,
     /// Miếng cà rốt vừa cắn, -1 là chưa cắn miếng nào.
     last_bite: i32,
+    /// Còn thở hổn hển bấy nhiêu giây sau lần chạy gần nhất.
+    pant_timer: f32,
     /// Thời gian từ lúc bắt đầu vả đồ chơi, nếu đang vả.
     toy_swat: Option<f32>,
     /// Con trỏ đã đứng yên trên nhân vật bao lâu.
@@ -435,6 +440,7 @@ impl Pet {
             zoom_angle: 0.0,
             zoom_dir: 1.0,
             last_bite: -1,
+            pant_timer: 0.0,
             toy_swat: None,
             cover_time: 0.0,
             aside: None,
@@ -1215,6 +1221,31 @@ impl Pet {
         (self.rng.wrapping_mul(0x2545_F491_4F6C_DD1D) >> 40) as f32 / (1u64 << 24) as f32
     }
 
+    /// Tâm trạng hiện ra ở đuôi và miệng (cún): vẫy đuôi khi vui, thở hổn hển sau khi chạy.
+    fn mood(&mut self, dt: f32, dist: f32) {
+        let c = &self.cfg;
+        let (wag, pant) = if c.happy_wag {
+            let near = dist < c.follow_distance * 2.2;
+            let happy = matches!(self.state, State::Petted | State::Eat | State::Binky)
+                || (near && matches!(self.state, State::Idle | State::Sit | State::Walk));
+            if self.state == State::Run {
+                self.pant_timer = 4.0;
+            } else {
+                self.pant_timer = (self.pant_timer - dt).max(0.0);
+            }
+            let panting = self.pant_timer > 0.0 && self.state != State::Run;
+            (
+                f32::from(happy),
+                f32::from(panting && self.state != State::Sleep),
+            )
+        } else {
+            (0.0, 0.0)
+        };
+        let p = &mut self.pose;
+        p.wag = approach(p.wag, wag, 4.0, dt);
+        p.pant = approach(p.pant, pant, 5.0, dt);
+    }
+
     /// Mỗi miếng cắn (lúc răng khép lại, xem `chew`) báo một tiếng rộp.
     fn count_bites(&mut self) {
         let bite = if self.state == State::Eat {
@@ -1241,6 +1272,7 @@ impl Pet {
         let t = self.state_time;
         let startle_on = state == State::Startled && t < c.startle_time * 0.7;
         self.count_bites();
+        self.mood(dt, dist);
         let c = &self.cfg;
         // Ngáp: há dần, giữ, rồi khép lại.
         let yawn_target = if state == State::Yawn {
@@ -1322,10 +1354,10 @@ impl Pet {
         p.dangle = approach(p.dangle, f32::from(state == State::Dragged), drop_rate, dt);
         p.dizzy = approach(p.dizzy, f32::from(state == State::Dizzy), 5.0, dt);
         p.tail_phase += dt
-            * (1.8 + 4.0 * p.gait + 4.0 * p.startle + 6.0 * p.crouch + 2.0 * p.pet)
+            * (1.8 + 4.0 * p.gait + 4.0 * p.startle + 6.0 * p.crouch + 2.0 * p.pet + 9.0 * p.wag)
             * (1.0 - 0.8 * p.sleep);
         p.tail_phase %= TAU * 8.0;
-        p.breath = (p.breath + dt * (2.4 - 1.1 * p.sleep)) % TAU;
+        p.breath = (p.breath + dt * (2.4 - 1.1 * p.sleep + 9.0 * p.pant)) % TAU;
 
         let look_target = if matches!(
             state,
@@ -1858,6 +1890,27 @@ mod tests {
             pet.state() == State::Eat
         });
         assert!(ate);
+    }
+
+    #[test]
+    fn happy_puppy_wags_and_pants_after_a_run() {
+        let cfg = PetConfig {
+            happy_wag: true,
+            ..PetConfig::default()
+        };
+        let mut pet = Pet::new(cfg, Vec2::ZERO);
+        run(&mut pet, Vec2::new(40.0, 0.0), 1.0);
+        assert!(pet.pose().wag > 0.9, "gần con trỏ thì vẫy đuôi");
+        run(&mut pet, Vec2::new(2000.0, 0.0), 1.5);
+        assert!(pet.pose().pant < 0.1, "đang chạy thì chưa thở hổn hển");
+        let stop = pet.position() + Vec2::new(40.0, 0.0);
+        run(&mut pet, stop, 1.5);
+        assert!(pet.pose().pant > 0.9, "chạy xong thì thở hổn hển");
+        run(&mut pet, stop, 5.0);
+        assert!(pet.pose().pant < 0.1, "nghỉ một lúc thì thôi");
+        let mut cat = Pet::new(PetConfig::default(), Vec2::ZERO);
+        run(&mut cat, Vec2::new(40.0, 0.0), 1.0);
+        assert_eq!(cat.pose().wag, 0.0);
     }
 
     #[test]

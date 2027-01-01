@@ -1,7 +1,13 @@
+---
+title: Kiến trúc
+order: 1
+---
+
 # Kiến trúc MiuDesk
 
 ```
-miudesk (bin) ──► miu-platform ──► Win32 (cửa sổ layered, chuột, DPI, DWM)
+miudesk (bin) ──► miu-config ──► serde_json
+     ├──► miu-platform ──► Win32 (cửa sổ layered, chuột, DPI, DWM)
      │
      ├──► miu-audio ──► rodio (chỉ Windows; phần tổng hợp thuần Rust)
      ├──► miu-render ──► tiny-skia
@@ -15,7 +21,8 @@ miudesk (bin) ──► miu-platform ──► Win32 (cửa sổ layered, chuộ
 | `miu-audio` | Tổng hợp tiếng mèo bằng nguồn răng cưa qua các bộ cộng hưởng formant (meo, mew, mrrp, ngáp) và vòng gừ gừ; `Player` (rodio) phát trên Windows. Ví dụ `export_wav` xuất tệp để nghe thử. |
 | `miu-render` | `Appearance` (ngoại hình sinh từ tên: màu, kiểu lông, tỉ lệ, phụ kiện). Vẽ nhân vật vector từ `Pose` và `Appearance`: thân, chân, đuôi thon, đầu, tô chuyển màu. Ví dụ `preview` xuất PNG. |
 | `miu-platform` | Cửa sổ `WS_EX_LAYERED` trong suốt từng điểm ảnh, bấm xuyên qua, không lấy focus; `GetCursorPos`, `GetAsyncKeyState`, DPI theo màn hình, `DwmFlush` để bám nhịp màn hình. |
-| `miudesk` | Vòng lặp chính, khay hệ thống (`tray-icon`). |
+| `miu-config` | `Config` lưu ở `%APPDATA%\MiuDesk\config.json`, ghi qua tệp tạm rồi đổi tên; `Watcher` báo khi tệp đổi. |
+| `miudesk` | Vòng lặp chính, khay hệ thống (`tray-icon`), cửa sổ cài đặt egui chạy ở tiến trình riêng (`--settings`). |
 | `miu-wasm` | Giao diện C tối giản (`miu_*`) để trang web chạy cùng lõi và bộ vẽ. |
 
 ## Vòng lặp khung hình

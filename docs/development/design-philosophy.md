@@ -1,3 +1,8 @@
+---
+title: Triết lý thiết kế
+order: 2
+---
+
 # Triết lý thiết kế
 
 1. **Không cản việc.** Mèo không bao giờ chặn chuột, lấy focus hay bật thông báo. Người dùng phải quên là nó đang chạy, cho tới khi nhìn thấy nó.

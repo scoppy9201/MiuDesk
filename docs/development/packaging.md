@@ -1,3 +1,21 @@
-# Đóng gói Windows
+---
+title: Đóng gói và phát hành
+order: 6
+---
 
-Giai đoạn 6 trong [lộ trình](../../ROADMAP.md): bộ cài `.msi` (WiX hoặc `cargo-dist`), biểu tượng ứng dụng, tự chạy cùng Windows và tự cập nhật có kiểm chữ ký. Hiện CI chỉ xuất `miudesk.exe` dạng chạy trực tiếp.
+# Đóng gói và phát hành
+
+Workflow [release.yml](https://github.com/scoppy9201/MiuDesk/blob/main/.github/workflows/release.yml) chạy khi đẩy tag `v*` lên `main`: build `miudesk.exe` bản release trên Windows và đính vào GitHub Release cùng tệp SHA-256.
+
+## Các bước
+
+1. Cập nhật `version` trong `Cargo.toml` gốc.
+2. Chuyển mục "Chưa phát hành" trong `CHANGELOG.md` thành phiên bản mới.
+3. Gộp vào `main`, rồi tạo tag: `git tag v0.2.0 && git push origin v0.2.0`.
+4. Tải bản vừa phát hành về chạy thử trên một máy Windows sạch.
+
+## Việc còn lại
+
+- Bộ cài `.msi` (WiX hoặc `cargo-dist`) có biểu tượng ứng dụng.
+- Ký số tệp để SmartScreen và Smart App Control không chặn.
+- Tự cập nhật có kiểm chữ ký.

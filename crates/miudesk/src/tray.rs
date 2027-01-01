@@ -1,4 +1,4 @@
-use tray_icon::menu::{Menu, MenuEvent, MenuItem, PredefinedMenuItem};
+use tray_icon::menu::{CheckMenuItem, Menu, MenuEvent, MenuItem, PredefinedMenuItem, Submenu};
 use tray_icon::{Icon, TrayIcon, TrayIconBuilder};
 
 use miu_render::Palette;
@@ -7,8 +7,12 @@ use miu_render::Palette;
 const PAUSE: &str = "Tạm ẩn\tCtrl+Alt+Shift+M";
 const RESUME: &str = "Hiện lại\tCtrl+Alt+Shift+M";
 
+/// Các cỡ chọn nhanh trong menu khay, theo tỉ lệ `size` của cấu hình.
+pub const SIZES: [(f32, &str); 4] = [(0.75, "Nhỏ"), (1.0, "Vừa"), (1.3, "To"), (1.6, "Rất to")];
+
 pub enum Action {
     OpenSettings,
+    SetSize(f32),
     TogglePause,
     ToggleMute,
     Quit,
@@ -20,6 +24,7 @@ pub struct Tray {
     settings: MenuItem,
     pause: MenuItem,
     mute: MenuItem,
+    sizes: Vec<CheckMenuItem>,
     quit: MenuItem,
 }
 
@@ -29,10 +34,19 @@ impl Tray {
         let pause = MenuItem::new(PAUSE, true, None);
         let mute = MenuItem::new("Tắt tiếng", true, None);
         let quit = MenuItem::new("Thoát MiuDesk", true, None);
+        let sizes: Vec<_> = SIZES
+            .iter()
+            .map(|(_, label)| CheckMenuItem::new(*label, true, false, None))
+            .collect();
+        let size_menu = Submenu::new("Kích thước", true);
+        for item in &sizes {
+            size_menu.append(item)?;
+        }
         let menu = Menu::new();
         menu.append_items(&[
             &settings,
             &PredefinedMenuItem::separator(),
+            &size_menu,
             &pause,
             &mute,
             &PredefinedMenuItem::separator(),
@@ -49,6 +63,7 @@ impl Tray {
             settings,
             pause,
             mute,
+            sizes,
             quit,
         })
     }
@@ -64,12 +79,21 @@ impl Tray {
         } else if event.id == *self.mute.id() {
             Some(Action::ToggleMute)
         } else {
-            None
+            let i = self.sizes.iter().position(|s| *s.id() == event.id)?;
+            Some(Action::SetSize(SIZES[i].0))
         }
     }
 
     pub fn set_paused(&self, paused: bool) {
         self.pause.set_text(if paused { RESUME } else { PAUSE });
+    }
+
+    /// Đánh dấu cỡ gần với `size` nhất, bỏ dấu các cỡ khác.
+    pub fn set_size(&self, size: f32) {
+        let nearest = nearest_size(size);
+        for (i, item) in self.sizes.iter().enumerate() {
+            item.set_checked(i == nearest);
+        }
     }
 
     pub fn set_muted(&self, muted: bool) {
@@ -85,5 +109,27 @@ impl Tray {
         if !available {
             self.mute.set_text("Không có âm thanh");
         }
+    }
+}
+
+/// Chỉ số của cỡ trong `SIZES` gần `size` nhất.
+fn nearest_size(size: f32) -> usize {
+    SIZES
+        .iter()
+        .enumerate()
+        .min_by(|a, b| (a.1.0 - size).abs().total_cmp(&(b.1.0 - size).abs()))
+        .map_or(1, |(i, _)| i)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn picks_the_closest_size() {
+        assert_eq!(nearest_size(1.0), 1);
+        assert_eq!(nearest_size(0.6), 0);
+        assert_eq!(nearest_size(1.2), 2);
+        assert_eq!(nearest_size(9.0), 3);
     }
 }

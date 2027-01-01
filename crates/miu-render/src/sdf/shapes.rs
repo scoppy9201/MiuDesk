@@ -177,7 +177,24 @@ pub fn build(s: &Skeleton, look: &Appearance, f: &Frame) -> Shapes {
         }
     }
 
-    // Đuôi: từ gốc tới chóp nhỏ dần, chóp hơi xù.
+    layers.push(tail_layer(s, f));
+    layers.push(head_layer(s, look, f));
+    layers.push(body);
+
+    // Vẽ từ xa tới gần.
+    layers.sort_by(|a, b| b.depth.total_cmp(&a.depth));
+    Shapes {
+        layers,
+        spine,
+        body_radius: CHEST_R * chub * k,
+    }
+}
+
+/// Đuôi: từ gốc tới chóp nhỏ dần, chóp hơi xù.
+fn tail_layer(s: &Skeleton, f: &Frame) -> Layer {
+    let k = f.scale;
+    let sc = |p: Vec3| f.to_screen(p);
+    let flat = |p: Vec3| f.cam.depth(Vec3::new(p.x, p.y, 0.0));
     let mut tail = Layer {
         kind: LayerKind::Tail,
         prims: Vec::new(),
@@ -206,9 +223,14 @@ pub fn build(s: &Skeleton, look: &Appearance, f: &Frame) -> Shapes {
     let mid = s.tail[3..9].iter().fold(Vec3::ZERO, |acc, &p| acc + p) * (1.0 / 6.0);
     // Đuôi ưu tiên nằm sau thân, chỉ ra trước khi thật sự gần camera hơn.
     tail.depth = flat(mid) + 3.0;
-    layers.push(tail);
+    tail
+}
 
-    // Đầu: khối cầu, hai má, mõm và hai tai.
+/// Đầu: khối cầu, hai má, mõm và hai tai.
+fn head_layer(s: &Skeleton, look: &Appearance, f: &Frame) -> Layer {
+    let k = f.scale;
+    let sc = |p: Vec3| f.to_screen(p);
+    let flat = |p: Vec3| f.cam.depth(Vec3::new(p.x, p.y, 0.0));
     let (fwd, left, up) = s.head_basis();
     let mut head = Layer {
         kind: LayerKind::Head,
@@ -238,16 +260,7 @@ pub fn build(s: &Skeleton, look: &Appearance, f: &Frame) -> Shapes {
         head.prims
             .push(prim(base, tip, 5.6 * look.ear_size * k, 1.1 * k, Part::Ear));
     }
-    layers.push(head);
-    layers.push(body);
-
-    // Vẽ từ xa tới gần.
-    layers.sort_by(|a, b| b.depth.total_cmp(&a.depth));
-    Shapes {
-        layers,
-        spine,
-        body_radius: CHEST_R * chub * k,
-    }
+    head
 }
 
 #[cfg(test)]

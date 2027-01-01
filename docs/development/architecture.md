@@ -45,6 +45,17 @@ miudesk (bin) ──► miu-config ──► serde_json
 
 Toạ độ thế giới: `x` sang phải, `y` vào sâu màn hình, `z` lên trời. `Camera` nhìn chếch 25 độ; `project` đổi điểm 3D ra toạ độ màn hình, `depth` dùng để vẽ từ xa tới gần.
 
+## Bộ vẽ trường khoảng cách
+
+`CatRenderer::render_rig` vẽ mèo từ bộ xương (`miu-render/src/sdf/`):
+
+1. `shapes.rs` chiếu các khớp lên màn hình và bọc bằng khối nón bo tròn, chia thành lớp: thân (kèm chân phía gần), đầu (má, mõm, tai), đuôi, từng chân phía xa. Lớp được xếp từ xa tới gần theo độ sâu trên mặt đất, nên khi mèo quay lưng, đuôi tự ra trước và đầu lùi sau thân.
+2. `raster.rs` tính khoảng cách tới lớp ở từng điểm ảnh. Các khối trong lớp hoà mềm (smooth min). Mép khử răng cưa theo khoảng cách, viền đều ở mọi tỉ lệ, chân gần có đường gấp mờ trên thân. Sáng tối tính theo pháp tuyến của khối phồng, đèn chiếu từ trên chếch trái. Ô 8×8 pixel chỉ xét các khối ở gần nên mỗi khung hình tốn khoảng 1 ms ở tỉ lệ 1.
+3. Hoa văn gắn vào toạ độ của khối: vằn theo chiều dọc sống lưng, bụng và yếm theo phía dưới thân, khoanh vằn theo độ dài đuôi, mảng tam thể theo toạ độ thân và đầu.
+4. `face.rs` đặt mắt, mũi, miệng, ria, vằn trán, má hồng và phụ kiện lên mặt cầu của đầu theo `Skeleton::head_basis`. Chi tiết chỉ hiện khi hướng về người xem và co hẹp dần khi xoay ra mép.
+
+Một đơn vị bộ xương bằng `RIG_UNIT` pixel ở tỉ lệ 1.
+
 Xem chuyển động của bộ xương: `cargo run -p miu-render --example rig -- preview`.
 
 ## Vì sao không dùng winit/softbuffer

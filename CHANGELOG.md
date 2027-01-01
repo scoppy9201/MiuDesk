@@ -2,6 +2,8 @@
 
 ## Chưa phát hành
 
+- Thả nhân vật xuống thì rơi nhanh, tiếp đất bằng bốn chân và nhún một cái thay vì từ từ hạ chân.
+
 - Sửa: với hai màn hình đặt cạnh nhau, nhân vật đi qua chỗ nối sang màn hình có con trỏ thay vì đứng kẹt ở mép.
 
 - Menu khay có mục Cho ăn cà rốt.

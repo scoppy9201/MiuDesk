@@ -106,14 +106,22 @@ pub extern "C" fn miu_update(dt: f32, cursor_x: f32, cursor_y: f32, clicked: u32
 /// Vẽ khung hình, trả về con trỏ tới ảnh RGBA kích thước `miu_width` × `miu_height`.
 #[unsafe(no_mangle)]
 pub extern "C" fn miu_render() -> *const u8 {
-    with(|d| d.renderer.render(d.pet.pose()).data().as_ptr()).unwrap_or(std::ptr::null())
+    with(|d| {
+        d.renderer
+            .render_rig(d.pet.rig().skeleton(), d.pet.pose(), 0.0, 0.0)
+            .data()
+            .as_ptr()
+    })
+    .unwrap_or(std::ptr::null())
 }
 
 /// Như `miu_render` nhưng alpha thường (không nhân trước), đúng định dạng `ImageData` của canvas.
 #[unsafe(no_mangle)]
 pub extern "C" fn miu_render_rgba() -> *const u8 {
     with(|d| {
-        let pm = d.renderer.render(d.pet.pose());
+        let pm = d
+            .renderer
+            .render_rig(d.pet.rig().skeleton(), d.pet.pose(), 0.0, 0.0);
         d.straight.clear();
         d.straight.extend(pm.pixels().iter().flat_map(|p| {
             let c = p.demultiply();
@@ -219,6 +227,8 @@ fn sample_pose(kind: u32, t: f32) -> Pose {
     let wave = |speed: f32| (t * speed).sin() * 0.5 + 0.5;
     let base = Pose {
         facing: 1.0,
+        // Nghiêng 3/4 về phía người xem để thẻ minh hoạ thấy mặt.
+        heading: -0.5,
         tail_phase: t * 1.3,
         tail_swing: 0.5,
         breath: t * 1.6,
@@ -338,7 +348,7 @@ mod tests {
         }
         assert!(!miu_render().is_null());
         assert!(!miu_render_rgba().is_null());
-        assert_eq!((miu_width(), miu_height()), (240, 190));
+        assert_eq!((miu_width(), miu_height()), (240, 200));
         assert!(matches!(miu_state(), 1 | 2));
         assert!(miu_left() > 100.0 - 120.0);
         assert!(!miu_sound(0).is_null() && miu_sound_len() > 1000);

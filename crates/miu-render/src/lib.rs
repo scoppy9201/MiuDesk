@@ -4,7 +4,6 @@
 //! nên mượt ở mọi kích thước và dễ đổi màu, phụ kiện.
 
 mod appearance;
-mod cat;
 mod palette;
 mod sdf;
 
@@ -12,15 +11,14 @@ pub use appearance::{Accessory, Appearance, Patch, Pattern};
 pub use palette::{Palette, Rgb};
 pub use tiny_skia::Pixmap;
 
-use miu_core::{Pose, Skeleton};
-use tiny_skia::{Color, Transform};
+use miu_core::rig::{PIXELS_PER_UNIT, target_skeleton};
+use miu_core::{Camera, Pose, Skeleton};
+use tiny_skia::Color;
 
 /// Kích thước khung vẽ ở tỉ lệ 1, tính bằng pixel.
-pub const LOGICAL_SIZE: (f32, f32) = (240.0, 190.0);
+pub const LOGICAL_SIZE: (f32, f32) = (240.0, 200.0);
 /// Vị trí điểm chạm đất (giữa hai chân) trong khung vẽ ở tỉ lệ 1.
-pub const ORIGIN: (f32, f32) = (120.0, 172.0);
-/// Số pixel cho một đơn vị bộ xương ở tỉ lệ 1, để mèo 3D to ngang hình vẽ cũ.
-pub const RIG_UNIT: f32 = 1.35;
+pub const ORIGIN: (f32, f32) = (120.0, 160.0);
 
 pub struct CatRenderer {
     pixmap: Pixmap,
@@ -72,26 +70,15 @@ impl CatRenderer {
         (ORIGIN.0 * self.scale, ORIGIN.1 * self.scale)
     }
 
-    /// Vẽ một khung hình. Ảnh trả về ở dạng RGBA đã nhân trước alpha.
+    /// Vẽ một tư thế tĩnh (không có lò xo), dùng cho ảnh minh hoạ và xem trước.
+    /// Ảnh trả về ở dạng RGBA đã nhân trước alpha.
     pub fn render(&mut self, pose: &Pose) -> &Pixmap {
-        self.render_at(pose, 0.0, 0.0)
-    }
-
-    /// Vẽ lệch đi một phần pixel (0..1) để chuyển động mượt dù cửa sổ chỉ dời theo pixel nguyên.
-    pub fn render_at(&mut self, pose: &Pose, dx: f32, dy: f32) -> &Pixmap {
-        self.pixmap.fill(Color::TRANSPARENT);
-        let s = self.scale;
-        // Quay đầu: co ngang còn khoảng một nửa rồi lật, không bẹp thành vệt mỏng.
-        let f = pose.facing.clamp(-1.0, 1.0);
-        let fx = f.signum() * (0.55 + 0.45 * f.abs());
-        let (ox, oy) = (ORIGIN.0 * s + dx, ORIGIN.1 * s + dy);
-        let base = Transform::from_row(s * fx, 0.0, 0.0, s, ox, oy);
-        cat::draw(&mut self.pixmap, pose, &self.look, base, s);
-        &self.pixmap
+        self.render_rig(&target_skeleton(pose), pose, 0.0, 0.0)
     }
 
     /// Vẽ mèo theo bộ xương 3D bằng bộ vẽ trường khoảng cách.
     /// `pose` chỉ dùng cho mắt, miệng (chớp mắt, ngáp, hướng nhìn).
+    /// `dx`, `dy` dời hình đi một phần pixel để chuyển động mượt dù cửa sổ chỉ dời theo pixel nguyên.
     pub fn render_rig(&mut self, skel: &Skeleton, pose: &Pose, dx: f32, dy: f32) -> &Pixmap {
         self.pixmap.fill(Color::TRANSPARENT);
         let s = self.scale;
@@ -102,7 +89,7 @@ impl CatRenderer {
             pose,
             &self.look,
             origin,
-            s * RIG_UNIT,
+            s * PIXELS_PER_UNIT,
         );
         &self.pixmap
     }
@@ -114,16 +101,26 @@ fn new_pixmap(scale: f32) -> Pixmap {
     Pixmap::new(w, h).expect("kích thước khung vẽ hợp lệ")
 }
 
-/// Ảnh biểu tượng (đầu mèo) ở dạng RGBA thường, không nhân trước alpha.
+/// Ảnh biểu tượng (đầu mèo nhìn thẳng) ở dạng RGBA thường, không nhân trước alpha.
 pub fn icon_rgba(palette: &Palette, size: u32) -> Vec<u8> {
     let mut pm = Pixmap::new(size, size).expect("kích thước biểu tượng hợp lệ");
-    let k = size as f32 / 64.0;
-    let ts = Transform::from_row(k, 0.0, 0.0, k, 30.0 * k, 38.0 * k);
-    cat::draw_head(
+    let pose = Pose {
+        sit: 1.0,
+        heading: -std::f32::consts::FRAC_PI_2,
+        ..Pose::default()
+    };
+    let skel = target_skeleton(&pose);
+    // Đầu kể cả tai cao khoảng 34 đơn vị, chừa thêm lề: cho vừa khung, tâm đầu hơi thấp để chừa chỗ cho tai.
+    let k = size as f32 / 38.0;
+    let (hx, hy) = Camera::default().project(skel.head);
+    let origin = (size as f32 * 0.5 - hx * k, size as f32 * 0.6 - hy * k);
+    sdf::draw(
         &mut pm,
-        &Pose::default(),
+        &skel,
+        &pose,
         &Appearance::from_palette(*palette),
-        ts,
+        origin,
+        k,
     );
     pm.pixels()
         .iter()
@@ -222,6 +219,10 @@ mod tests {
             let (w, h) = (pm.width() as usize, pm.height() as usize);
             let px = pm.pixels();
             assert!(px[..w].iter().all(|c| c.alpha() == 0), "chạm mép trên");
+            assert!(
+                px[(h - 1) * w..].iter().all(|c| c.alpha() == 0),
+                "chạm mép dưới"
+            );
             for y in 0..h {
                 assert_eq!(px[y * w].alpha(), 0, "chạm mép trái");
                 assert_eq!(px[y * w + w - 1].alpha(), 0, "chạm mép phải");
@@ -264,8 +265,8 @@ mod tests {
     fn scale_changes_output_size() {
         let mut r = CatRenderer::new(1.0, Palette::default());
         r.set_scale(2.0);
-        assert_eq!(r.size(), (480, 380));
-        assert_eq!(r.origin_px(), (240.0, 344.0));
+        assert_eq!(r.size(), (480, 400));
+        assert_eq!(r.origin_px(), (240.0, 320.0));
     }
 
     #[test]
@@ -314,6 +315,10 @@ mod tests {
             let (w, h) = (pm.width() as usize, pm.height() as usize);
             let px = pm.pixels();
             assert!(px[..w].iter().all(|c| c.alpha() == 0), "chạm mép trên");
+            assert!(
+                px[(h - 1) * w..].iter().all(|c| c.alpha() == 0),
+                "chạm mép dưới"
+            );
             for y in 0..h {
                 assert_eq!(px[y * w].alpha(), 0, "chạm mép trái");
                 assert_eq!(px[y * w + w - 1].alpha(), 0, "chạm mép phải");

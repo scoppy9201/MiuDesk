@@ -7,7 +7,7 @@ order: 10
 
 ## MiuDesk có tốn tài nguyên không?
 
-Rất ít. Ứng dụng chỉ vẽ một vùng khoảng 240×190 điểm ảnh quanh mèo và giảm nhịp vẽ khi mèo ngủ.
+Rất ít. Ứng dụng chỉ vẽ một vùng khoảng 240×200 điểm ảnh quanh mèo và giảm nhịp vẽ khi mèo ngủ.
 
 ## Mèo có che nút bấm của ứng dụng khác không?
 

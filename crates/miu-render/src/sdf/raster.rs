@@ -345,7 +345,10 @@ pub fn draw_layer(canvas: &mut Canvas, layer: &Layer, surf: &Surface) {
                             if g.is_finite() && sm.groups[0] < -1.0 {
                                 let line =
                                     1.0 - smoothstep(0.0, outline_w, (g + outline_w * 0.5).abs());
-                                let a = 0.45 * line * smoothstep(1.0, 3.0, -sm.groups[0]);
+                                // Chỉ hiện gần mép thân (chỗ chân nhô ra), không vẽ cả vòng đùi lên lưng.
+                                let depth = -sm.groups[0];
+                                let near_edge = 1.0 - smoothstep(2.0, layer.thickness * 0.5, depth);
+                                let a = 0.35 * line * smoothstep(1.0, 2.5, depth) * near_edge;
                                 col = mix(col, outline, a);
                             }
                         }

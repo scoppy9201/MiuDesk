@@ -135,7 +135,11 @@ pub fn draw(pm: &mut Pixmap, s: &Skeleton, pose: &Pose, look: &Appearance, f: &F
     draw_eyes(pm, &h, pose, look, roll);
 
     // Mũi, miệng và ria nằm trên mõm, nhô ra trước mặt cầu.
-    let nose = h.spot(1.0, 0.0, -0.18, 4.0);
+    // Mũi ở chóp mõm, lùi vào trong một chút để không lòi ra ngoài khi nhìn nghiêng.
+    let nose = Spot {
+        pos: f.to_screen(s.snout + fwd * 2.6 + up * 0.4),
+        vis: facing,
+    };
     if facing > -0.15 {
         let a = smoothstep(-0.15, 0.2, facing);
         let w = 1.9 * k * (0.5 + 0.5 * facing.abs());
@@ -150,21 +154,19 @@ pub fn draw(pm: &mut Pixmap, s: &Skeleton, pose: &Pose, look: &Appearance, f: &F
             fill(pm, &path, pal.nose, a);
         }
         let mouth = tip - up2 * (1.6 * k);
+        // Bề ngang miệng hẹp lại khi nhìn nghiêng, để miệng nằm gọn trong mõm.
+        let across = 0.4 + 0.6 * facing.max(0.0);
         if pose.yawn > 0.05 {
             let open = pose.yawn;
-            if let Some(path) = ellipse(
-                mouth - up2 * (1.4 * open * k),
-                2.4 * k,
-                2.8 * open * k + 0.5,
-                roll,
-            ) {
+            let center = f.to_screen(s.snout + fwd * 0.6 - up * (2.2 + 1.4 * open));
+            if let Some(path) = ellipse(center, 2.4 * k * across, 2.6 * open * k + 0.5, roll) {
                 fill(pm, &path, [150, 60, 70], a);
                 stroke(pm, &path, pal.outline, a, 1.0 * k.sqrt());
             }
         } else if let Some(path) = line(&[
-            mouth - side * (2.2 * k) + up2 * (0.6 * k),
+            mouth - side * (2.2 * k * across) + up2 * (0.6 * k),
             mouth,
-            mouth + side * (2.2 * k) + up2 * (0.6 * k),
+            mouth + side * (2.2 * k * across) + up2 * (0.6 * k),
         ]) {
             stroke(pm, &path, pal.outline, a * 0.9, 0.9 * k.sqrt());
         }
@@ -217,8 +219,8 @@ fn draw_eyes(pm: &mut Pixmap, h: &Head, pose: &Pose, look: &Appearance, roll: f3
             continue;
         }
         let fade = smoothstep(0.05, 0.3, e.vis);
-        let rx = 2.5 * look.eye_size * k * (0.35 + 0.65 * e.vis);
-        let ry = 2.9 * look.eye_size * k * wide;
+        let rx = 3.0 * look.eye_size * k * (0.35 + 0.65 * e.vis);
+        let ry = 3.4 * look.eye_size * k * wide;
         if closed > 0.85 {
             // Mắt nhắm: một vòng cung cong xuống.
             let side_v = V2::new(roll.cos(), roll.sin());

@@ -139,7 +139,7 @@ export const footerColumns = [
 export const faqs = [
     {
         q: 'MiuDesk có tốn tài nguyên không?',
-        a: 'Rất ít. Ứng dụng chỉ vẽ một vùng khoảng 240×190 điểm ảnh quanh chú mèo và hạ nhịp vẽ khi mèo ngủ.',
+        a: 'Rất ít. Ứng dụng chỉ vẽ một vùng khoảng 240×200 điểm ảnh quanh chú mèo và hạ nhịp vẽ khi mèo ngủ.',
     },
     {
         q: 'Mèo có che mất nút bấm của ứng dụng khác không?',

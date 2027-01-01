@@ -125,5 +125,14 @@ fn main() {
         .save_png(file)
         .unwrap();
     }
+    // Biểu tượng khay ở hai cỡ thường gặp.
+    for size in [32u32, 64] {
+        let rgba = miu_render::icon_rgba(&Palette::default(), size);
+        let mut pm = tiny_skia::Pixmap::new(size, size).expect("kích thước biểu tượng");
+        for (dst, src) in pm.pixels_mut().iter_mut().zip(rgba.chunks(4)) {
+            *dst = tiny_skia::ColorU8::from_rgba(src[0], src[1], src[2], src[3]).premultiply();
+        }
+        pm.save_png(format!("{dir}/icon-{size}.png")).unwrap();
+    }
     println!("Đã xuất ảnh vào {dir}/");
 }

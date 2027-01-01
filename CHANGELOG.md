@@ -2,6 +2,7 @@
 
 ## Chưa phát hành
 
+- Chơi một mình: khi rảnh, nhân vật lấy đồ chơi ra vả và đuổi theo. Chọn cuộn len, chuột đồ chơi, lông vũ hoặc không chơi trong cửa sổ cài đặt (`toy` trong cấu hình) và trên trang web (`miu_set_toy`).
 - Sửa: khi liếm chân, bàn chân giờ giơ lên tới miệng và không bị cái đầu to che mất.
 - Hành vi mới: vươn vai kiểu chổng mông khi vừa thức dậy và thỉnh thoảng lúc rảnh. `miu_state` trả 15 cho trạng thái này.
 - App Windows: mèo mờ đi khi bạn đang gõ phím (chỉ dựa vào thời điểm thao tác cuối, không đọc phím) và ẩn hẳn khi có ứng dụng toàn màn hình.

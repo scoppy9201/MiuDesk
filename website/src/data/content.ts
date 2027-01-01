@@ -18,6 +18,14 @@ export const stateLabels = [
     'Đang bị xách đi',
     'Chóng mặt quá…',
     'Vươn vai một cái cho đã',
+    'Đang chơi đồ chơi',
+]
+
+export const toys = [
+    { kind: 1, label: 'Cuộn len' },
+    { kind: 2, label: 'Chuột' },
+    { kind: 3, label: 'Lông vũ' },
+    { kind: 0, label: 'Không' },
 ]
 
 export const suggestedNames = ['Miu', 'Mun', 'Bơ', 'Mochi', 'Tiêu', 'Xíu', 'Sữa', 'Đậu', 'Bông', 'Mít']

@@ -5,6 +5,7 @@ interface MiuExports {
     memory: WebAssembly.Memory
     miu_init(scale: number, x: number, y: number): void
     miu_set_palette(index: number): void
+    miu_set_toy(kind: number): void
     miu_update(dt: number, x: number, y: number, press: number, held: number, scroll: number): void
     miu_hits(x: number, y: number): number
     miu_held(): number
@@ -35,6 +36,14 @@ export const petDescription = ref('')
 export const petVisible = ref(true)
 
 export const soundOn = ref(false)
+
+/** Đồ chơi khi rảnh: 0 không chơi, 1 cuộn len, 2 chuột đồ chơi, 3 lông vũ. */
+export const petToy = ref(1)
+
+export function setToy(kind: number) {
+    petToy.value = kind
+    wasm?.miu_set_toy(kind)
+}
 
 let wasm: MiuExports | null = null
 let audio: AudioContext | null = null
@@ -125,6 +134,7 @@ export async function startPet(canvas: HTMLCanvasElement): Promise<() => void> {
     let cursor = { x: window.innerWidth * 0.62 * dpr, y: window.innerHeight * 0.55 * dpr }
     w.miu_init(dpr, cursor.x - 160 * dpr, cursor.y + 60 * dpr)
     setName(petName.value)
+    w.miu_set_toy(petToy.value)
 
     const ctx = canvas.getContext('2d')!
     // Nút vừa bấm (1 trái, 2 phải, 3 giữa), nút trái đang giữ, số nấc lăn chuột.

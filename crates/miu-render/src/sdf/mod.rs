@@ -5,6 +5,7 @@
 //! nhau và có viền đều ở mọi tỉ lệ. Mặt và phụ kiện vẽ bằng hình vector đặt theo trục đầu.
 
 mod face;
+mod fx;
 mod geom;
 mod raster;
 mod shapes;
@@ -73,6 +74,7 @@ pub fn draw(
     if let Some(t) = &pose.toy {
         toy::draw(pm, t, frame.origin, scale);
     }
+    fx::draw(pm, skel, pose, &frame);
 }
 
 /// Bóng mềm dưới thân, nhạt và nhỏ lại khi mèo nhảy lên cao.

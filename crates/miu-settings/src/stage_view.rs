@@ -35,7 +35,9 @@ impl StageView {
             loop {
                 let wait = this
                     .update_in(cx, |this, window, cx| {
-                        if window.is_window_active() {
+                        // Chưa có khung nào thì vẽ ngay, để sân khấu không trống khi cửa
+                        // sổ mở ra mà chưa được chọn.
+                        if window.is_window_active() || this.frame.is_none() {
                             this.tick(cx);
                             this.stage.frame_interval()
                         } else {
@@ -89,7 +91,8 @@ impl StageView {
 impl Render for StageView {
     fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let bounds = self.bounds.clone();
-        let floor_w = 260.0;
+        let floor_w = 300.0;
+        let core_w = 190.0;
         div()
             .id("stage")
             .relative()
@@ -103,14 +106,24 @@ impl Render for StageView {
                     .absolute()
                     .size_full(),
             )
-            // Bóng sàn hình bầu dục dưới chân nhân vật.
+            // Bệ sàn bầu dục dẹt: vòng ngoài nhạt, lõi đậm hơn cho cảm giác bóng mềm.
             .child(
                 div()
                     .absolute()
                     .left(px((stage::WIDTH - floor_w) * 0.5))
-                    .top(px(stage::GROUND - 26.0))
+                    .top(px(stage::GROUND - 30.0))
                     .w(px(floor_w))
-                    .h(px(52.))
+                    .h(px(60.))
+                    .rounded_full()
+                    .bg(hsla(self.floor).opacity(0.55)),
+            )
+            .child(
+                div()
+                    .absolute()
+                    .left(px((stage::WIDTH - core_w) * 0.5))
+                    .top(px(stage::GROUND - 19.0))
+                    .w(px(core_w))
+                    .h(px(38.))
                     .rounded_full()
                     .bg(hsla(self.floor)),
             )

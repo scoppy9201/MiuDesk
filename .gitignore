@@ -2,3 +2,6 @@
 /preview
 *.png
 !assets/**/*.png
+/website/node_modules
+/website/dist
+/website/public/miu.wasm

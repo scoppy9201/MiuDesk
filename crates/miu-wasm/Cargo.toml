@@ -1,0 +1,16 @@
+[package]
+name = "miu-wasm"
+description = "Chú mèo MiuDesk chạy trong trình duyệt (WebAssembly, không cần wasm-bindgen)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+miu-core.workspace = true
+miu-render.workspace = true

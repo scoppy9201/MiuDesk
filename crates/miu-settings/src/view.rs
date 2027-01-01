@@ -21,7 +21,7 @@ use gpui_component::switch::Switch;
 use gpui_component::{h_flex, v_flex};
 use image::{Frame, RgbaImage};
 use miu_config::{Config, SIZE_RANGE, SPEED_RANGE, TOYS};
-use miu_core::Trick;
+use miu_core::{ToyKind, Trick};
 use miu_render::Appearance;
 use smallvec::SmallVec;
 
@@ -415,17 +415,58 @@ impl SettingsView {
     }
 
     fn toys(&mut self, cx: &mut Context<Self>) -> AnyElement {
-        let mut bar = h_flex().gap_1();
-        for (id, label, _) in TOYS {
+        let mut bar = h_flex().gap_2();
+        for (id, label, kind) in TOYS {
             let picked = self.cfg.toy == id;
-            bar = bar.child(chip(id, label, picked).on_click(cx.listener(
-                move |this, _, _, cx| {
-                    this.cfg.toy = id.to_string();
-                    this.save(cx);
-                },
-            )));
+            let icon = kind.and_then(|k| self.toy_icon(k));
+            let art = match icon {
+                Some(im) => img(im).size(px(44.)).into_any_element(),
+                // "Không chơi": một vòng tròn gạch chéo vẽ bằng khối.
+                None => div()
+                    .size(px(26.))
+                    .rounded_full()
+                    .border_2()
+                    .border_color(hsla(color::MUTED))
+                    .into_any_element(),
+            };
+            bar = bar.child(
+                v_flex()
+                    .id(SharedString::from(format!("toy-{id}")))
+                    .w(px(92.))
+                    .h(px(84.))
+                    .items_center()
+                    .justify_center()
+                    .gap_1()
+                    .rounded(px(6.))
+                    .border_1()
+                    .border_color(hsla(if picked { color::ACCENT } else { color::LINE }))
+                    .bg(hsla(if picked { color::SUBTLE } else { color::CARD }))
+                    .hover(|s| s.bg(hsla(color::SUBTLE)))
+                    .cursor_pointer()
+                    .child(div().h(px(46.)).flex().items_center().child(art))
+                    .child(div().text_xs().child(label))
+                    .on_click(cx.listener(move |this, _, _, cx| {
+                        this.cfg.toy = id.to_string();
+                        this.save(cx);
+                    })),
+            );
         }
         bar.into_any_element()
+    }
+
+    fn toy_icon(&mut self, kind: ToyKind) -> Option<Arc<RenderImage>> {
+        let key = format!("toy:{kind:?}");
+        if let Some(t) = self.thumbs.get(&key) {
+            return Some(t.clone());
+        }
+        let pm = miu_render::toy_icon(kind, 88)?;
+        let t = to_image(&Portrait::from_premultiplied(
+            pm.width(),
+            pm.height(),
+            pm.data(),
+        ))?;
+        self.thumbs.insert(key, t.clone());
+        Some(t)
     }
 }
 
@@ -486,11 +527,15 @@ impl Render for SettingsView {
             ))
             .child(card(
                 "Chơi một mình",
-                row(
-                    "Đồ chơi khi rảnh",
-                    Some("Thỉnh thoảng nhân vật lấy ra chơi".into()),
-                    toys,
-                ),
+                v_flex()
+                    .gap_3()
+                    .child(
+                        div()
+                            .text_sm()
+                            .text_color(hsla(color::MUTED))
+                            .child("Để yên một lúc, nhân vật sẽ lấy đồ chơi ra chơi."),
+                    )
+                    .child(toys),
             ))
             .when(has_autostart, |this| {
                 this.child(card(

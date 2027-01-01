@@ -68,6 +68,7 @@ impl Species {
         c.snack_chance = self.snack_chance();
         c.hop_gait = self == Species::Bunny;
         c.happy_wag = self == Species::Puppy;
+        c.dive_pounce = self == Species::Fox;
     }
 
     /// Tỉ lệ tự lôi cà rốt ra gặm lúc rảnh: thỏ mê cà rốt, loài khác thỉnh thoảng.

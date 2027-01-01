@@ -2,6 +2,8 @@
 
 ## Chưa phát hành
 
+- Cáo vồ kiểu bắt chuột dưới tuyết: bật cao hơn, cong lưng, chúi đầu và chân trước xuống. Lúc rảnh cáo còn tự phục xuống rình rồi vồ.
+
 - Cún vẫy đuôi tít khi ở gần con trỏ hay được vuốt ve, chạy xong thì há miệng thè lưỡi thở hổn hển vài giây.
 
 - Thỏ vui thì nhảy cẫng: bật cao, vặn người giữa không trung, đá hai chân sau (sau khi được vuốt ve và thỉnh thoảng lúc rảnh). Có nút "Nhảy cẫng" trong danh sách động tác.

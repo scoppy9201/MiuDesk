@@ -180,6 +180,7 @@ fn main() {
     carrot(&dir, &mut r);
     hop(&dir, &mut r);
     pant(&dir, &mut r);
+    dive(&dir, &mut r);
     times.sort_by(f64::total_cmp);
     let avg = times.iter().sum::<f64>() / times.len() as f64;
     let p95 = times[times.len() * 95 / 100];
@@ -409,6 +410,49 @@ fn pant(dir: &str, r: &mut CatRenderer) {
         );
     }
     let path = format!("{dir}/rig-pant.png");
+    sheet.save_png(&path).expect("ghi ảnh");
+    println!("{path}");
+}
+
+/// Cáo vồ kiểu bắt chuột: cùng kịch bản "pounce" của mèo, chụp dày quanh cú nhảy.
+fn dive(dir: &str, r: &mut CatRenderer) {
+    let scenario = SCENARIOS
+        .iter()
+        .find(|s| s.name == "pounce")
+        .expect("có kịch bản vồ");
+    let look = Appearance::from_name("Cam Cam");
+    let mut cfg = PetConfig::default();
+    look.species.tune(&mut cfg);
+    r.set_appearance(look);
+    let (cw, ch) = r.size();
+    let mut pet = Pet::new(cfg, Vec2::ZERO);
+    let mut frames = Vec::new();
+    let mut t = 0.0;
+    // Chụp 8 khung đều nhau từ lúc bắt đầu bật lên.
+    while t < 6.0 && frames.len() < 8 {
+        pet.update(1.0 / 120.0, (scenario.input)(t));
+        t += 1.0 / 120.0;
+        let going = pet.state() == miu_core::State::Pounce || !frames.is_empty();
+        if going && ((t * 120.0).round() as i32) % 6 == 0 {
+            frames.push(
+                r.render_rig(pet.rig().skeleton(), pet.pose(), 0.0, 0.0)
+                    .clone(),
+            );
+        }
+    }
+    let mut sheet = Pixmap::new(cw * 8, ch).expect("kích thước ảnh");
+    sheet.fill(Color::from_rgba8(251, 245, 236, 255));
+    for (col, pm) in frames.iter().enumerate() {
+        sheet.draw_pixmap(
+            (cw * col as u32) as i32,
+            0,
+            pm.as_ref(),
+            &PixmapPaint::default(),
+            Transform::identity(),
+            None,
+        );
+    }
+    let path = format!("{dir}/rig-dive.png");
     sheet.save_png(&path).expect("ghi ảnh");
     println!("{path}");
 }

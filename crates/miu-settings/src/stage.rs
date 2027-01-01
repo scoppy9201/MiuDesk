@@ -39,7 +39,7 @@ fn pet_config(cfg: &Config) -> PetConfig {
     let mut c = PetConfig::default().scaled(SCALE);
     cfg.tune(&mut c);
     c.toy = cfg.toy_kind();
-    c.snack_chance = Appearance::from_name(&cfg.name).species.snack_chance();
+    Appearance::from_name(&cfg.name).species.tune(&mut c);
     c
 }
 

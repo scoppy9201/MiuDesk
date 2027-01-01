@@ -116,7 +116,7 @@ pub extern "C" fn miu_set_name(len: u32) -> u32 {
         let look = Appearance::from_name(&name);
         let text = look.describe().into_bytes();
         let mut cfg = d.pet.config().clone();
-        cfg.snack_chance = look.species.snack_chance();
+        look.species.tune(&mut cfg);
         d.pet.set_config(cfg);
         d.renderer.set_appearance(look);
         d.text = text;

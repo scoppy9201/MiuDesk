@@ -39,7 +39,7 @@ impl Look {
         let (w, h) = renderer.size();
         overlay.resize(w, h)?;
         let mut pc = self.cfg.pet_config(self.dpi);
-        pc.snack_chance = renderer.appearance().species.snack_chance();
+        renderer.appearance().species.tune(&mut pc);
         pet.set_config(pc);
         if let Some(p) = player {
             p.set_voice(voice_of(renderer.appearance().species));

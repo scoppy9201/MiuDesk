@@ -10,6 +10,7 @@ const RUN_KEY: PCWSTR = w!("Software\\Microsoft\\Windows\\CurrentVersion\\Run");
 const VALUE: PCWSTR = w!("MiuDesk");
 
 pub fn is_enabled() -> bool {
+    // AN TOÀN: chuỗi UTF-16 kết thúc bằng 0 và bộ đệm sống đến hết lời gọi registry.
     unsafe {
         RegGetValueW(
             HKEY_CURRENT_USER,
@@ -26,6 +27,7 @@ pub fn is_enabled() -> bool {
 
 /// Bật hoặc tắt tự chạy; khi bật, ghi đường dẫn của tệp đang chạy.
 pub fn set_enabled(enabled: bool) -> Result<(), String> {
+    // AN TOÀN: chuỗi UTF-16 kết thúc bằng 0 và bộ đệm sống đến hết lời gọi registry.
     unsafe {
         if enabled {
             let exe = std::env::current_exe().map_err(|e| e.to_string())?;

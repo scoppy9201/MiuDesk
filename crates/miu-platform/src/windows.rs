@@ -39,6 +39,7 @@ struct Surface {
 impl Surface {
     fn new(screen: HDC, w: u32, h: u32) -> Result<Self, Error> {
         let (w, h) = (w.max(1) as i32, h.max(1) as i32);
+        // AN TOÀN: gọi Win32 trên luồng sở hữu cửa sổ, mọi con trỏ trỏ tới dữ liệu còn sống.
         unsafe {
             let dc = CreateCompatibleDC(Some(screen));
             let info = BITMAPINFO {
@@ -77,6 +78,7 @@ impl Surface {
 
 impl Drop for Surface {
     fn drop(&mut self) {
+        // AN TOÀN: gọi Win32 trên luồng sở hữu cửa sổ, mọi con trỏ trỏ tới dữ liệu còn sống.
         unsafe {
             SelectObject(self.dc, self.old);
             let _ = DeleteObject(self.bitmap.into());
@@ -92,7 +94,9 @@ pub struct Overlay {
     visible: bool,
 }
 
+// AN TOÀN: Windows gọi hàm này với đúng chữ ký WNDPROC.
 unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRESULT {
+    // AN TOÀN: chỉ chuyển tiếp tham số hệ thống đưa vào.
     unsafe {
         if msg == WM_DESTROY {
             PostQuitMessage(0);
@@ -104,6 +108,7 @@ unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) 
 
 impl Overlay {
     pub fn new(width: u32, height: u32) -> Result<Self, Error> {
+        // AN TOÀN: hwnd do chính cửa sổ này tạo và còn hợp lệ.
         unsafe {
             let _ = SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
             let instance = GetModuleHandleW(None)?;
@@ -153,12 +158,14 @@ impl Overlay {
 
     /// Tỉ lệ DPI của màn hình đang chứa cửa sổ (1.0 = 96 DPI).
     pub fn dpi_scale(&self) -> f32 {
+        // AN TOÀN: hwnd còn hợp lệ trong suốt vòng đời Window.
         let dpi = unsafe { GetDpiForWindow(self.hwnd) };
         if dpi == 0 { 1.0 } else { dpi as f32 / 96.0 }
     }
 
     /// Xử lý thông điệp Windows đang chờ. Trả về `false` khi cần thoát.
     pub fn pump(&mut self) -> bool {
+        // AN TOÀN: hwnd còn hợp lệ trong suốt vòng đời Window.
         unsafe {
             let mut msg = MSG::default();
             while PeekMessageW(&mut msg, None, 0, 0, PM_REMOVE).as_bool() {
@@ -175,6 +182,7 @@ impl Overlay {
     /// Vị trí con trỏ trên toàn màn hình, pixel vật lý.
     pub fn cursor(&self) -> (f32, f32) {
         let mut pt = POINT::default();
+        // AN TOÀN: hwnd còn hợp lệ trong suốt vòng đời Window.
         unsafe {
             let _ = GetCursorPos(&mut pt);
         }
@@ -183,12 +191,14 @@ impl Overlay {
 
     /// Nút chuột trái đang được giữ (ở bất kỳ ứng dụng nào).
     pub fn left_down(&self) -> bool {
+        // AN TOÀN: GetAsyncKeyState không nhận con trỏ nào.
         unsafe { (GetAsyncKeyState(VK_LBUTTON.0 as i32) as u16 & 0x8000) != 0 }
     }
 
     pub fn set_visible(&mut self, visible: bool) {
         if visible != self.visible {
             self.visible = visible;
+            // AN TOÀN: hwnd còn hợp lệ trong suốt vòng đời Window.
             unsafe {
                 let _ = ShowWindow(self.hwnd, if visible { SW_SHOWNOACTIVATE } else { SW_HIDE });
             }
@@ -197,6 +207,7 @@ impl Overlay {
 
     /// Đưa cửa sổ lên trên cùng lần nữa, phòng khi cửa sổ khác cũng "luôn nằm trên".
     pub fn raise(&self) {
+        // AN TOÀN: hwnd còn hợp lệ trong suốt vòng đời Window.
         unsafe {
             let _ = SetWindowPos(
                 self.hwnd,
@@ -213,6 +224,7 @@ impl Overlay {
     /// Chờ tới lần làm tươi màn hình kế tiếp của trình tổng hợp (DWM).
     /// Trả về `false` nếu DWM không sẵn sàng, khi đó người gọi tự ngủ.
     pub fn wait_vsync(&self) -> bool {
+        // AN TOÀN: DwmFlush không nhận tham số.
         unsafe { DwmFlush().is_ok() }
     }
 
@@ -222,6 +234,7 @@ impl Overlay {
         let len = (s.w * s.h * 4) as usize;
         assert_eq!(rgba.len(), len, "ảnh không khớp kích thước vùng vẽ");
         // Windows cần BGRA.
+        // AN TOÀN: bits do CreateDIBSection cấp, dài đúng len byte và chỉ luồng này ghi.
         let dst = unsafe { std::slice::from_raw_parts_mut(s.bits, len) };
         for (d, c) in dst.chunks_exact_mut(4).zip(rgba.chunks_exact(4)) {
             d[0] = c[2];
@@ -238,6 +251,7 @@ impl Overlay {
             SourceConstantAlpha: 255,
             AlphaFormat: AC_SRC_ALPHA as u8,
         };
+        // AN TOÀN: DC và bitmap do Surface sở hữu, còn sống đến lúc giải phóng.
         unsafe {
             UpdateLayeredWindow(
                 self.hwnd,
@@ -256,6 +270,7 @@ impl Overlay {
 
 impl Drop for Overlay {
     fn drop(&mut self) {
+        // AN TOÀN: DC và bitmap do Surface sở hữu, chỉ giải phóng một lần.
         unsafe {
             ReleaseDC(None, self.screen);
             let _ = DestroyWindow(self.hwnd);

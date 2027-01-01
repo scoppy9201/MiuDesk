@@ -11,7 +11,7 @@ mod tray;
 fn main() {
     #[cfg(windows)]
     {
-        let result = if std::env::args().any(|a| a == "--cai-dat") {
+        let result = if std::env::args().any(|a| a == "--settings") {
             settings::run().map_err(Into::into)
         } else {
             app::run()

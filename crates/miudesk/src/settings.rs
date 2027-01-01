@@ -1,4 +1,4 @@
-//! Cửa sổ cài đặt (chạy bằng `miudesk --cai-dat`). Mỗi thay đổi được lưu ngay vào
+//! Cửa sổ cài đặt (chạy bằng `miudesk --settings`). Mỗi thay đổi được lưu ngay vào
 //! tệp cấu hình; app mèo đang chạy đọc lại và áp dụng tức thì.
 
 use std::f32::consts::TAU;

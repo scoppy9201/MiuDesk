@@ -229,8 +229,10 @@ mod tests {
 
         let name = "Mochi".as_bytes();
         let buf = miu_text_buffer();
+        // AN TOÀN: buf là bộ đệm tĩnh đủ chỗ cho name trong phép thử.
         unsafe { std::ptr::copy_nonoverlapping(name.as_ptr(), buf, name.len()) };
         let len = miu_set_name(name.len() as u32) as usize;
+        // AN TOÀN: len không vượt kích thước bộ đệm văn bản.
         let text = unsafe { std::slice::from_raw_parts(miu_text_buffer(), len) };
         assert_eq!(
             std::str::from_utf8(text).unwrap(),

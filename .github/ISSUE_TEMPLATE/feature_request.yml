@@ -1,0 +1,25 @@
+name: Đề xuất tính năng
+description: Hành vi mới, kiểu lông, phụ kiện, tuỳ chọn cài đặt hoặc cải tiến khác
+title: "[Đề xuất]: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: Đối chiếu [triết lý thiết kế](https://scoppy9201.github.io/MiuDesk/docs/development/design-philosophy) trước khi gửi. Mèo không bao giờ được cản việc của người dùng.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Nhu cầu hoặc ý tưởng
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: Mèo nên làm gì
+      description: Mô tả hành vi, hình ảnh hoặc tuỳ chọn mong muốn
+    validations:
+      required: true
+  - type: textarea
+    id: extra
+    attributes:
+      label: Hình minh hoạ (tuỳ chọn)

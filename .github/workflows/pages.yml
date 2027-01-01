@@ -3,7 +3,15 @@ name: Website
 on:
   push:
     branches: [main]
-    paths: ["website/**", "crates/miu-core/**", "crates/miu-render/**", "crates/miu-wasm/**", "scripts/build-wasm.sh", ".github/workflows/pages.yml"]
+    paths:
+      - 'website/**'
+      - 'docs/**'
+      - 'crates/miu-core/**'
+      - 'crates/miu-render/**'
+      - 'crates/miu-audio/**'
+      - 'crates/miu-wasm/**'
+      - 'scripts/build-wasm.sh'
+      - '.github/workflows/pages.yml'
   workflow_dispatch:
 
 permissions:
@@ -16,33 +24,34 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  build:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: wasm32-unknown-unknown
-      - uses: Swatinem/rust-cache@v2
-      - run: bash scripts/build-wasm.sh
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-          cache-dependency-path: website/package-lock.json
-      - run: npm ci
-        working-directory: website
-      - run: npm run build
-        working-directory: website
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: website/dist
   deploy:
-    needs: build
-    runs-on: ubuntu-latest
+    name: Build và đăng trang
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
     steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: ./.github/actions/setup-env
+        with:
+          cache-key: pages-wasm
+          targets: wasm32-unknown-unknown
+      - name: Build mèo WebAssembly
+        run: bash scripts/build-wasm.sh
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: website/package-lock.json
+      - name: Build website
+        working-directory: website
+        run: |
+          npm ci
+          npm run build
+      - uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5.0.0
+      - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3.0.1
+        with:
+          path: website/dist
       - id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4.0.5

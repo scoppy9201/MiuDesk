@@ -3,12 +3,11 @@
 Chạy trước khi commit:
 
 ```sh
-cargo fmt --all --check
-cargo clippy --workspace --all-targets -- -D warnings
-cargo clippy --target x86_64-pc-windows-gnu -p miudesk -- -D warnings   # khi sửa mã Windows
-cargo test --workspace
-bash scripts/build-wasm.sh && (cd website && npm run build)             # khi sửa website hoặc miu-core/miu-render
+bash scripts/check.sh          # fmt, clippy, test, review chất lượng mã
+bash scripts/check.sh --full   # thêm clippy Windows, wasm, kiểm tra docs và build website
 ```
+
+CI chạy đúng các bước này; `scripts/review.py` chặn `dbg!`, `todo!`, `unsafe` thiếu chú thích `// AN TOÀN:` và `#[allow]` không giải thích.
 
 - Thay đổi hình nhân vật: xem ảnh từ ví dụ `preview`.
 - Thay đổi cửa sổ, khay, DPI: chạy thử trên Windows thật. Nếu không chạy được, ghi rõ trong PR là chưa xác minh.

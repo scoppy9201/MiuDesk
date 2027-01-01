@@ -3,7 +3,7 @@ import { faqs } from '../data/content'
 </script>
 
 <template>
-    <section id="hoi-dap" class="mx-auto max-w-3xl px-6 py-24">
+    <section id="faq" class="mx-auto max-w-3xl px-6 py-24">
         <h2 class="text-3xl font-extrabold tracking-tight md:text-4xl">Hỏi đáp</h2>
         <div class="mt-10 divide-y divide-line border-y border-line">
             <details v-for="f in faqs" :key="f.q" class="group py-5">

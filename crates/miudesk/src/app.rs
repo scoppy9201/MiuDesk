@@ -46,7 +46,7 @@ impl Look {
 
 pub fn run() -> Result<(), Box<dyn Error>> {
     let mut cfg = Config::load();
-    // `--ten <tên>` vẫn dùng được để thử nhanh một chú mèo, không ghi vào cấu hình.
+    // `--name <tên>` vẫn dùng được để thử nhanh một chú mèo, không ghi vào cấu hình.
     if let Some(name) = name_from_args(std::env::args()) {
         cfg.name = name;
     }
@@ -173,7 +173,7 @@ pub fn run() -> Result<(), Box<dyn Error>> {
 /// Mở cửa sổ cài đặt trong một tiến trình riêng để vòng lặp vẽ mèo không bị chặn.
 fn open_settings() {
     let result = std::env::current_exe()
-        .and_then(|exe| std::process::Command::new(exe).arg("--cai-dat").spawn());
+        .and_then(|exe| std::process::Command::new(exe).arg("--settings").spawn());
     if let Err(e) = result {
         eprintln!("Không mở được cửa sổ cài đặt: {e}");
     }
@@ -182,10 +182,10 @@ fn open_settings() {
 fn name_from_args(args: impl Iterator<Item = String>) -> Option<String> {
     let mut args = args.skip(1);
     while let Some(a) = args.next() {
-        if let Some(v) = a.strip_prefix("--ten=") {
+        if let Some(v) = a.strip_prefix("--name=") {
             return Some(v.to_string());
         }
-        if a == "--ten" {
+        if a == "--name" {
             return args.next();
         }
     }

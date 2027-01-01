@@ -3,7 +3,7 @@ import { features } from '../data/content'
 </script>
 
 <template>
-    <section id="tinh-nang" class="border-y border-line bg-paper">
+    <section id="features" class="border-y border-line bg-paper">
         <div class="mx-auto max-w-6xl px-6 py-24">
             <h2 class="max-w-2xl text-3xl font-extrabold tracking-tight md:text-4xl">Nhỏ thôi, nhưng có hồn.</h2>
             <p class="mt-4 max-w-2xl text-muted">Từng cử động được tính từ chuyển động thật của con trỏ, không phải đoạn phim lặp lại.</p>

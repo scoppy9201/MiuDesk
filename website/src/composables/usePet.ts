@@ -24,7 +24,7 @@ interface MiuExports {
 export const petState = ref(0)
 export const petReady = ref(false)
 export const petFailed = ref(false)
-export const petName = ref(new URLSearchParams(location.search).get('ten') ?? 'Miu')
+export const petName = ref(new URLSearchParams(location.search).get('name') ?? 'Miu')
 export const petDescription = ref('')
 export const petVisible = ref(true)
 
@@ -87,8 +87,8 @@ function handleEvents(bits: number) {
 export function setName(name: string) {
     petName.value = name
     const url = new URL(location.href)
-    if (name.trim()) url.searchParams.set('ten', name.trim())
-    else url.searchParams.delete('ten')
+    if (name.trim()) url.searchParams.set('name', name.trim())
+    else url.searchParams.delete('name')
     history.replaceState(null, '', url)
     if (!wasm) return
     const bytes = new TextEncoder().encode(name).slice(0, 256)

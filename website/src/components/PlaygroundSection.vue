@@ -16,7 +16,7 @@ async function copyLink() {
 </script>
 
 <template>
-    <section id="san-choi" class="mx-auto max-w-6xl px-6 py-24">
+    <section id="playground" class="mx-auto max-w-6xl px-6 py-24">
         <div class="grid gap-12 md:grid-cols-2">
             <div>
                 <h2 class="text-3xl font-extrabold tracking-tight md:text-4xl">Sân chơi</h2>
@@ -30,10 +30,10 @@ async function copyLink() {
                 </ul>
             </div>
             <div class="rounded-3xl bg-paper p-6 ring-1 ring-line">
-                <label for="ten-meo" class="text-sm font-semibold">Đặt tên cho mèo</label>
+                <label for="cat-name" class="text-sm font-semibold">Đặt tên cho mèo</label>
                 <div class="mt-3 flex gap-2">
                     <input
-                        id="ten-meo"
+                        id="cat-name"
                         :value="petName"
                         maxlength="40"
                         placeholder="Ví dụ: Miu"

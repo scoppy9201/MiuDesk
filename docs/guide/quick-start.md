@@ -21,7 +21,7 @@ Mở `miudesk.exe`. Mèo xuất hiện gần con trỏ và bắt đầu đi theo
 
 Bấm chuột phải vào biểu tượng mèo, chọn **Cài đặt…** rồi gõ một cái tên. Mèo đổi màu lông, kiểu lông và phụ kiện theo tên ngay lập tức.
 
-![Cửa sổ cài đặt MiuDesk](../../website/public/screenshots/settings.png)
+Mọi thay đổi trong cửa sổ cài đặt được lưu và áp dụng ngay, không có nút Lưu.
 
 ## Tiếp theo
 

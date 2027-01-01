@@ -5,7 +5,6 @@ import BehaviorSection from '../components/BehaviorSection.vue'
 import SettingsPreview from '../components/SettingsPreview.vue'
 import QuickStartSection from '../components/QuickStartSection.vue'
 import CraftSection from '../components/CraftSection.vue'
-import OpenSourceSection from '../components/OpenSourceSection.vue'
 import DownloadSection from '../components/DownloadSection.vue'
 import FaqSection from '../components/FaqSection.vue'
 </script>
@@ -18,7 +17,6 @@ import FaqSection from '../components/FaqSection.vue'
         <SettingsPreview />
         <QuickStartSection />
         <CraftSection />
-        <OpenSourceSection />
         <DownloadSection />
         <FaqSection />
     </main>

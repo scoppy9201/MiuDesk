@@ -6,13 +6,13 @@ const base = import.meta.env.BASE_URL
 </script>
 
 <template>
-    <footer class="relative mt-32 border-t border-line bg-paper/60">
+    <footer class="relative mt-32 border-t border-line bg-paper">
         <div class="pointer-events-none absolute right-[8%] -top-[5.2rem] hidden md:block" aria-hidden="true">
             <CatPortrait :name="petName.trim() || 'Miu'" :kind="8" :size="0.7" />
         </div>
         <div class="mx-auto grid max-w-7xl gap-10 px-6 py-16 md:grid-cols-[1.4fr_repeat(4,1fr)]">
             <div>
-                <a :href="base" class="flex items-center gap-2.5 font-extrabold">
+                <a :href="base" class="flex items-center gap-2 font-semibold">
                     <img :src="`${base}favicon.svg`" alt="" class="size-8" />
                     MiuDesk
                 </a>
@@ -21,7 +21,7 @@ const base = import.meta.env.BASE_URL
                 </p>
             </div>
             <div v-for="col in footerColumns" :key="col.title">
-                <p class="text-sm font-bold">{{ col.title }}</p>
+                <p class="text-sm font-semibold">{{ col.title }}</p>
                 <ul class="mt-4 space-y-2.5 text-sm text-muted">
                     <li v-for="l in col.links" :key="l.label">
                         <a :href="l.href" class="hover:text-ink">{{ l.label }}</a>

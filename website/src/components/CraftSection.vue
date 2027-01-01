@@ -1,16 +1,23 @@
 <script setup lang="ts">
-import { craft, DOCS } from '../data/content'
+import SectionHead from './SectionHead.vue'
+import { craft, DOCS, principles } from '../data/content'
 </script>
 
 <template>
-    <section class="mx-auto max-w-7xl px-4 py-28 sm:px-6">
-        <h2 class="max-w-2xl text-4xl leading-tight font-extrabold md:text-6xl">Nhỏ, nhưng làm kỹ</h2>
-        <div class="mt-14 grid gap-12 md:grid-cols-3">
-            <article v-for="c in craft" :key="c.title" class="border-t-4 border-ink pt-6">
-                <h3 class="text-2xl font-bold">{{ c.title }}</h3>
-                <p class="mt-3 leading-relaxed text-muted">{{ c.body }}</p>
-                <a :href="`${DOCS}/${c.link}`" class="mt-5 inline-block text-sm font-semibold text-ginger-deep underline decoration-2 underline-offset-4">{{ c.cta }}</a>
+    <section class="mx-auto max-w-7xl px-4 py-24 sm:px-6">
+        <SectionHead title="Nhỏ, nhưng làm kỹ" />
+        <div class="mt-10 grid gap-2 md:grid-cols-3">
+            <article v-for="c in craft" :key="c.title" class="flex flex-col rounded-xl border border-line bg-paper p-6">
+                <h3 class="text-lg">{{ c.title }}</h3>
+                <p class="mt-2 flex-1 text-sm leading-relaxed text-muted">{{ c.body }}</p>
+                <a :href="`${DOCS}/${c.link}`" class="-ml-3 mt-4 self-start rounded-md px-3 py-1.5 text-sm text-ginger-deep hover:bg-ink/5">{{ c.cta }}</a>
             </article>
         </div>
+        <dl class="mt-2 grid gap-2 md:grid-cols-3">
+            <div v-for="p in principles" :key="p.title" class="rounded-xl border border-line bg-paper p-6">
+                <dt class="text-base font-semibold">{{ p.title }}</dt>
+                <dd class="mt-1.5 text-sm leading-relaxed text-muted">{{ p.body }}</dd>
+            </div>
+        </dl>
     </section>
 </template>

@@ -29,6 +29,8 @@ pub struct Config {
     pub theme: String,
     /// Con trỏ đứng yên trên nhân vật thì nhân vật bước sang bên nhường chỗ.
     pub polite: bool,
+    /// Không đụng tới chuột, phím bấy nhiêu giây thì ẩn nhân vật; 0 là không tự ẩn.
+    pub hide_after: u32,
 }
 
 impl Default for Config {
@@ -43,6 +45,7 @@ impl Default for Config {
             toy: "yarn".into(),
             theme: "ginger".into(),
             polite: true,
+            hide_after: 0,
         }
     }
 }
@@ -62,6 +65,14 @@ pub const TOYS: [(&str, &str, Option<ToyKind>); 6] = [
     ("fish", "Cá bông", Some(ToyKind::Fish)),
     (SURPRISE_TOY, "Bất ngờ", Some(ToyKind::Yarn)),
     ("none", "Không chơi", None),
+];
+
+/// Các lựa chọn tự ẩn: số giây, tên hiển thị.
+pub const HIDE_AFTER: [(u32, &str); 4] = [
+    (0, "Không"),
+    (60, "1 phút"),
+    (300, "5 phút"),
+    (900, "15 phút"),
 ];
 
 /// Các giao diện của cửa sổ cài đặt: mã lưu trong tệp, tên hiển thị.
@@ -84,6 +95,7 @@ impl Config {
         if !TOYS.iter().any(|(id, _, _)| *id == self.toy) {
             self.toy = Config::default().toy;
         }
+        self.hide_after = self.hide_after.min(24 * 3600);
         if !THEMES.iter().any(|(id, _)| *id == self.theme) {
             self.theme = Config::default().theme;
         }

@@ -19,7 +19,7 @@ use gpui_component::slider::{Slider, SliderEvent, SliderState};
 use gpui_component::switch::Switch;
 use gpui_component::{h_flex, v_flex};
 use image::{Frame, RgbaImage};
-use miu_config::{Config, SIZE_RANGE, SPEED_RANGE, THEMES, TOYS};
+use miu_config::{Config, HIDE_AFTER, SIZE_RANGE, SPEED_RANGE, THEMES, TOYS};
 use miu_core::{ToyKind, Trick};
 use miu_render::Appearance;
 use smallvec::SmallVec;
@@ -475,6 +475,7 @@ impl SettingsView {
                             this.save(cx);
                         })),
                 )
+                .child(self.hide_after_row(cx))
                 .child(div().text_xs().text_color(hsla(p.muted)).child(
                     "Để con trỏ yên trên nhân vật một lúc, nó sẽ bước sang bên \
                      cho bạn thấy chỗ đang trỏ.",
@@ -511,6 +512,27 @@ impl SettingsView {
                 }))
                 .into_any_element(),
         }
+    }
+
+    /// Chọn tự ẩn sau bao lâu không đụng tới máy.
+    fn hide_after_row(&mut self, cx: &mut Context<Self>) -> AnyElement {
+        let p = self.pal();
+        let mut row = h_flex().gap_1().flex_wrap();
+        for (secs, label) in HIDE_AFTER {
+            row = row.child(
+                chip(
+                    p,
+                    &format!("hide-{secs}"),
+                    label,
+                    self.cfg.hide_after == secs,
+                )
+                .on_click(cx.listener(move |this, _, _, cx| {
+                    this.cfg.hide_after = secs;
+                    this.save(cx);
+                })),
+            );
+        }
+        field(p, "Tự ẩn khi để yên", None, row).into_any_element()
     }
 
     fn toys(&mut self, cx: &mut Context<Self>) -> AnyElement {

@@ -153,7 +153,12 @@ pub fn run() -> Result<(), Box<dyn Error>> {
         let (ox, oy) = renderer.origin_px();
         let at = pet.position();
         let (wx, wy) = ((at.x - ox).floor(), (at.y - oy).floor());
-        let frame = renderer.render_at(pet.pose(), at.x - ox - wx, at.y - oy - wy);
+        let frame = renderer.render_rig(
+            pet.rig().skeleton(),
+            pet.pose(),
+            at.x - ox - wx,
+            at.y - oy - wy,
+        );
         overlay.present(wx as i32, wy as i32, frame.data())?;
 
         if now - last_raise > RAISE_EVERY {

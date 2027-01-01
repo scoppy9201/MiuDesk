@@ -137,6 +137,7 @@ impl SettingsApp {
             tail_phase: t * 1.8,
             blink,
             look: Vec2::new(0.4, -0.3),
+            heading: -0.82,
             ..Pose::default()
         };
         let pm = self.renderer.render(&pose);
@@ -200,7 +201,7 @@ impl eframe::App for SettingsApp {
             .frame(egui::Frame::new().fill(CREAM).inner_margin(18.0))
             .show(ctx, |ui| {
                 ui.vertical_centered(|ui| {
-                    ui.add(egui::Image::new((tex.id(), egui::vec2(240.0, 190.0) * 0.9)));
+                    ui.add(egui::Image::new((tex.id(), egui::vec2(240.0, 200.0) * 0.9)));
                     let title = if self.cfg.name.trim().is_empty() {
                         "Mèo chưa có tên"
                     } else {

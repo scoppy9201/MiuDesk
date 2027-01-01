@@ -203,9 +203,9 @@ impl Pet {
         &self.rig
     }
 
-    /// Tỉ lệ từ đơn vị thiết kế của bộ xương ra pixel màn hình.
+    /// Số pixel màn hình cho một đơn vị bộ xương.
     pub fn scale(&self) -> f32 {
-        self.cfg.body_height / DESIGN_BODY_HEIGHT
+        self.cfg.body_height / DESIGN_BODY_HEIGHT * crate::rig::PIXELS_PER_UNIT
     }
 
     pub fn position(&self) -> Vec2 {
@@ -866,5 +866,13 @@ mod tests {
             assert!(p.look.length() <= 1.0);
             assert!(pet.position().x.is_finite());
         }
+    }
+
+    #[test]
+    fn rig_scale_matches_the_pixels_per_unit() {
+        let pet = Pet::new(PetConfig::default(), Vec2::ZERO);
+        assert!((pet.scale() - crate::rig::PIXELS_PER_UNIT).abs() < 1e-6);
+        let big = Pet::new(PetConfig::default().scaled(2.0), Vec2::ZERO);
+        assert!((big.scale() - 2.0 * crate::rig::PIXELS_PER_UNIT).abs() < 1e-5);
     }
 }

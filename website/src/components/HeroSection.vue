@@ -106,7 +106,7 @@ onBeforeUnmount(() => clearInterval(timer))
                     </ul>
                     <p class="flex items-center gap-2 border-t border-line px-5 py-2.5 text-[13px]" aria-live="polite">
                         <span class="size-2 rounded-full bg-leaf" />
-                        <span class="text-muted">Mèo đang</span> <span class="font-semibold">{{ status.toLowerCase() }}</span>
+                        <span class="text-muted">Trạng thái:</span> <span class="font-semibold">{{ status }}</span>
                     </p>
                 </div>
             </div>

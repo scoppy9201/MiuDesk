@@ -3,7 +3,8 @@
 ## Chưa phát hành
 
 - Bộ xương 3D cho mèo (`miu-core::rig`): khớp có lò xo riêng nên đầu, tai, đuôi trễ nhịp rồi nảy về; dáng bước đi và phi; co giãn khi đổi động tác; thở, giật tai ngẫu nhiên, đuôi vẫy thành sóng. Mèo quay mặt như bị dắt dây, quay qua phía trước khi đổi chiều và nhìn người xem khi đứng yên. 
-- Bộ vẽ mới cho bộ xương 3D (`CatRenderer::render_rig`): khối hoà mềm, viền đều, đổ sáng theo hình khối, bóng mềm; hoa văn vẽ thẳng lên thân; mặt và phụ kiện xoay theo đầu. Khoảng 1 ms mỗi khung hình. App và web sẽ chuyển sang bộ vẽ này ở bước tiếp theo.
+- Bộ vẽ mới cho bộ xương 3D (`CatRenderer::render_rig`): khối hoà mềm, viền đều, đổ sáng theo hình khối, bóng mềm; hoa văn vẽ thẳng lên thân; mặt và phụ kiện xoay theo đầu. Khoảng 1 ms mỗi khung hình.
+- App, web, cửa sổ cài đặt và biểu tượng khay chuyển sang mèo 3D; bỏ hình vẽ 2D cũ. Khung vẽ cao thêm 10 pixel để mèo nằm quay ra không bị cắt.
 
 - Cửa sổ cài đặt tiếng Việt (egui, mở từ khay hoặc `miudesk --settings`): tên mèo có xem trước, kích thước, tốc độ, âm lượng, tắt tiếng, chạy cùng Windows, đặt lại mặc định.
 - Cấu hình lưu ở `%APPDATA%\MiuDesk\config.json` (`miu-config`); app mèo áp dụng ngay khi tệp đổi, không cần khởi động lại.

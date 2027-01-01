@@ -16,6 +16,8 @@ use crate::pose::Pose;
 use crate::spring::{Spring, Spring3, SpringParams};
 
 /// Số đốt đuôi (không tính gốc đuôi).
+/// Số pixel cho một đơn vị bộ xương khi mèo ở cỡ mặc định (tỉ lệ 1).
+pub const PIXELS_PER_UNIT: f32 = 1.35;
 pub const TAIL_SEGMENTS: usize = 10;
 const TAIL_SEGMENT_LEN: f32 = 4.6;
 

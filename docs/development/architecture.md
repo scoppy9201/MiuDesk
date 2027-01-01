@@ -54,7 +54,7 @@ Toạ độ thế giới: `x` sang phải, `y` vào sâu màn hình, `z` lên tr
 3. Hoa văn gắn vào toạ độ của khối: vằn theo chiều dọc sống lưng, bụng và yếm theo phía dưới thân, khoanh vằn theo độ dài đuôi, mảng tam thể theo toạ độ thân và đầu.
 4. `face.rs` đặt mắt, mũi, miệng, ria, vằn trán, má hồng và phụ kiện lên mặt cầu của đầu theo `Skeleton::head_basis`. Chi tiết chỉ hiện khi hướng về người xem và co hẹp dần khi xoay ra mép.
 
-Một đơn vị bộ xương bằng `RIG_UNIT` pixel ở tỉ lệ 1.
+Một đơn vị bộ xương bằng `rig::PIXELS_PER_UNIT` pixel ở tỉ lệ 1; `Pet::scale` dùng cùng hệ số nên quán tính của lò xo khớp với quãng mèo đi trên màn hình.
 
 Xem chuyển động của bộ xương: `cargo run -p miu-render --example rig -- preview`.
 

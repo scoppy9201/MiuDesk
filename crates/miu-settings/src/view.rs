@@ -17,9 +17,9 @@ use gpui::{
 use gpui_component::input::{Input, InputEvent, InputState};
 use gpui_component::slider::{Slider, SliderEvent, SliderState};
 use gpui_component::switch::Switch;
-use gpui_component::{h_flex, v_flex};
+use gpui_component::{Disableable, h_flex, v_flex};
 use image::{Frame, RgbaImage};
-use miu_config::{Config, HIDE_AFTER, SIZE_RANGE, SPEED_RANGE, THEMES, TOYS};
+use miu_config::{Config, HIDE_AFTER, SIZE_RANGE, SOUND_GROUPS, SPEED_RANGE, THEMES, TOYS};
 use miu_core::{ToyKind, Trick};
 use miu_render::Appearance;
 use smallvec::SmallVec;
@@ -500,6 +500,7 @@ impl SettingsView {
                                 this.save(cx);
                             })),
                     )
+                    .child(self.sound_groups(muted, cx))
                     .into_any_element()
             }
             Tab::Toys => self.toys(cx),
@@ -512,6 +513,25 @@ impl SettingsView {
                 }))
                 .into_any_element(),
         }
+    }
+
+    /// Bật tắt riêng từng nhóm tiếng, như chỉ giữ tiếng gừ gừ.
+    fn sound_groups(&mut self, muted: bool, cx: &mut Context<Self>) -> AnyElement {
+        let p = self.pal();
+        let mut list = v_flex().gap_2();
+        for (id, label) in SOUND_GROUPS {
+            list = list.child(
+                Switch::new(SharedString::from(format!("sound-{id}")))
+                    .checked(self.cfg.sound_on(id))
+                    .disabled(muted)
+                    .label(label)
+                    .on_click(cx.listener(move |this, on: &bool, _, cx| {
+                        this.cfg.set_sound(id, *on);
+                        this.save(cx);
+                    })),
+            );
+        }
+        field(p, "Từng loại tiếng", None, list).into_any_element()
     }
 
     /// Chọn tự ẩn sau bao lâu không đụng tới máy.

@@ -2,6 +2,8 @@
 
 ## Chưa phát hành
 
+- Menu khay có mục Cho ăn cà rốt.
+
 - Menu khay có mục Kích thước để đổi nhanh cỡ nhân vật.
 
 - Bật tắt riêng từng nhóm tiếng trong thẻ Âm thanh (`quiet` trong cấu hình).

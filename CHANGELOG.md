@@ -2,6 +2,17 @@
 
 ## Chưa phát hành
 
+- Loài mới: chuột hamster, nhân vật "Su Su" (vàng cam, bụng trắng, má phúng phính). Hamster có răng cửa, mũi nhúc nhích, kêu "chít" và thích gặm đồ ăn lúc rảnh. Tổng cộng 18 nhân vật.
+
+- Gấu và gấu trúc thỉnh thoảng đứng thẳng trên hai chân sau, ngó sang hai bên rồi hạ xuống. Có nút "Đứng hai chân" trong danh sách động tác.
+
+- Cáo vồ kiểu bắt chuột dưới tuyết: bật cao hơn, cong lưng, chúi đầu và chân trước xuống. Lúc rảnh cáo còn tự phục xuống rình rồi vồ.
+
+- Cún vẫy đuôi tít khi ở gần con trỏ hay được vuốt ve, chạy xong thì há miệng thè lưỡi thở hổn hển vài giây.
+
+- Thỏ vui thì nhảy cẫng: bật cao, vặn người giữa không trung, đá hai chân sau (sau khi được vuốt ve và thỉnh thoảng lúc rảnh). Có nút "Nhảy cẫng" trong danh sách động tác.
+- Thỏ giật mình thì dậm chân sau "thịch" rồi mới kêu "chít".
+
 - Tiếng gặm cà rốt rộp rộp theo từng miếng cắn, trong app và trên trang web.
 
 - Thỏ đi bằng cách nhảy cóc: hai chân sau cùng đạp, cả người bật lên thành vòng cung mỗi nhịp.

@@ -179,6 +179,10 @@ fn main() {
     toy_icons(&dir);
     carrot(&dir, &mut r);
     hop(&dir, &mut r);
+    pant(&dir, &mut r);
+    dive(&dir, &mut r);
+    let rear = [0.0, 0.3, 0.8, 1.4, 2.0, 2.6, 3.0, 3.4];
+    trick_sheet(&dir, &mut r, "rig-rear.png", "Gấu Mật", Trick::Rear, &rear);
     times.sort_by(f64::total_cmp);
     let avg = times.iter().sum::<f64>() / times.len() as f64;
     let p95 = times[times.len() * 95 / 100];
@@ -320,11 +324,11 @@ fn toy_icons(dir: &str) {
 }
 
 /// Thỏ và mèo gặm cà rốt: hàng trên nhìn nghiêng, hàng dưới quay mặt ra.
-/// Thỏ đi và chạy bằng cách nhảy cóc: hàng trên đi chậm, hàng dưới chạy.
+/// Thỏ nhảy cóc: hàng trên đi chậm, hàng giữa chạy, hàng dưới nhảy cẫng.
 fn hop(dir: &str, r: &mut CatRenderer) {
     let shots: Vec<f32> = (0..8).map(|i| 1.2 + i as f32 * 0.05).collect();
     let (cw, ch) = r.size();
-    let speeds = [120.0, 700.0];
+    let speeds = [120.0, 700.0, 0.0];
     let mut sheet =
         Pixmap::new(cw * shots.len() as u32, ch * speeds.len() as u32).expect("kích thước ảnh");
     sheet.fill(Color::from_rgba8(251, 245, 236, 255));
@@ -334,6 +338,28 @@ fn hop(dir: &str, r: &mut CatRenderer) {
     r.set_appearance(look);
     for (row, speed) in speeds.into_iter().enumerate() {
         let mut pet = Pet::new(cfg.clone(), Vec2::ZERO);
+        if speed == 0.0 {
+            // Đứng yên rồi nhảy cẫng: các khung rải đều qua cú nhảy.
+            for _ in 0..144 {
+                pet.update(1.0 / 120.0, Input::at(Vec2::new(60.0, 0.0)));
+            }
+            pet.perform(Trick::Binky);
+            for (col, _) in shots.iter().enumerate() {
+                let pm = r.render_rig(pet.rig().skeleton(), pet.pose(), 0.0, 0.0);
+                sheet.draw_pixmap(
+                    (cw * col as u32) as i32,
+                    (ch * row as u32) as i32,
+                    pm.as_ref(),
+                    &PixmapPaint::default(),
+                    Transform::identity(),
+                    None,
+                );
+                for _ in 0..12 {
+                    pet.update(1.0 / 120.0, Input::at(Vec2::new(60.0, 0.0)));
+                }
+            }
+            continue;
+        }
         let mut t = 0.0;
         for (col, &at) in shots.iter().enumerate() {
             while t < at {
@@ -352,6 +378,127 @@ fn hop(dir: &str, r: &mut CatRenderer) {
         }
     }
     let path = format!("{dir}/rig-hop.png");
+    sheet.save_png(&path).expect("ghi ảnh");
+    println!("{path}");
+}
+
+/// Cún chạy rồi dừng cạnh con trỏ: vẫy đuôi, thở hổn hển thè lưỡi.
+fn pant(dir: &str, r: &mut CatRenderer) {
+    let shots = [1.0, 2.2, 2.35, 2.5, 2.65, 2.8, 6.5, 7.0];
+    let (cw, ch) = r.size();
+    let mut sheet = Pixmap::new(cw * shots.len() as u32, ch).expect("kích thước ảnh");
+    sheet.fill(Color::from_rgba8(251, 245, 236, 255));
+    let look = Appearance::from_name("Bánh Mì");
+    let mut cfg = PetConfig::default();
+    look.species.tune(&mut cfg);
+    r.set_appearance(look);
+    let mut pet = Pet::new(cfg, Vec2::ZERO);
+    // Con trỏ vọt xa rồi dừng: cún chạy theo, tới nơi thì đứng thở.
+    let cursor = |t: f32| Vec2::new(if t < 0.6 { 0.0 } else { 700.0 }, -30.0);
+    let mut t = 0.0;
+    for (col, &at) in shots.iter().enumerate() {
+        while t < at {
+            pet.update(1.0 / 120.0, Input::at(cursor(t)));
+            t += 1.0 / 120.0;
+        }
+        let pm = r.render_rig(pet.rig().skeleton(), pet.pose(), 0.0, 0.0);
+        sheet.draw_pixmap(
+            (cw * col as u32) as i32,
+            0,
+            pm.as_ref(),
+            &PixmapPaint::default(),
+            Transform::identity(),
+            None,
+        );
+    }
+    let path = format!("{dir}/rig-pant.png");
+    sheet.save_png(&path).expect("ghi ảnh");
+    println!("{path}");
+}
+
+/// Cáo vồ kiểu bắt chuột: cùng kịch bản "pounce" của mèo, chụp dày quanh cú nhảy.
+fn dive(dir: &str, r: &mut CatRenderer) {
+    let scenario = SCENARIOS
+        .iter()
+        .find(|s| s.name == "pounce")
+        .expect("có kịch bản vồ");
+    let look = Appearance::from_name("Cam Cam");
+    let mut cfg = PetConfig::default();
+    look.species.tune(&mut cfg);
+    r.set_appearance(look);
+    let (cw, ch) = r.size();
+    let mut pet = Pet::new(cfg, Vec2::ZERO);
+    let mut frames = Vec::new();
+    let mut t = 0.0;
+    // Chụp 8 khung đều nhau từ lúc bắt đầu bật lên.
+    while t < 6.0 && frames.len() < 8 {
+        pet.update(1.0 / 120.0, (scenario.input)(t));
+        t += 1.0 / 120.0;
+        let going = pet.state() == miu_core::State::Pounce || !frames.is_empty();
+        if going && ((t * 120.0).round() as i32) % 6 == 0 {
+            frames.push(
+                r.render_rig(pet.rig().skeleton(), pet.pose(), 0.0, 0.0)
+                    .clone(),
+            );
+        }
+    }
+    let mut sheet = Pixmap::new(cw * 8, ch).expect("kích thước ảnh");
+    sheet.fill(Color::from_rgba8(251, 245, 236, 255));
+    for (col, pm) in frames.iter().enumerate() {
+        sheet.draw_pixmap(
+            (cw * col as u32) as i32,
+            0,
+            pm.as_ref(),
+            &PixmapPaint::default(),
+            Transform::identity(),
+            None,
+        );
+    }
+    let path = format!("{dir}/rig-dive.png");
+    sheet.save_png(&path).expect("ghi ảnh");
+    println!("{path}");
+}
+
+/// Bảo một nhân vật làm động tác `trick` rồi chụp các khung tại `shots` giây.
+fn trick_sheet(
+    dir: &str,
+    r: &mut CatRenderer,
+    file: &str,
+    name: &str,
+    trick: Trick,
+    shots: &[f32],
+) {
+    let look = Appearance::from_name(name);
+    let mut cfg = PetConfig::default();
+    look.species.tune(&mut cfg);
+    r.set_appearance(look);
+    let (cw, ch) = r.size();
+    let mut sheet = Pixmap::new(cw * shots.len() as u32, ch).expect("kích thước ảnh");
+    sheet.fill(Color::from_rgba8(251, 245, 236, 255));
+    // Con trỏ đứng ngoài tầm nhường chỗ, để động tác chạy trọn.
+    let cursor = Vec2::new(110.0, -20.0);
+    let mut pet = Pet::new(cfg, Vec2::ZERO);
+    for _ in 0..144 {
+        pet.update(1.0 / 120.0, Input::at(cursor));
+    }
+    pet.perform(trick);
+    let mut t = 0.0;
+    for (col, &at) in shots.iter().enumerate() {
+        while t < at {
+            pet.update(1.0 / 120.0, Input::at(cursor));
+            t += 1.0 / 120.0;
+        }
+        let pm = r.render_rig(pet.rig().skeleton(), pet.pose(), 0.0, 0.0);
+        sheet.draw_pixmap(
+            (cw * col as u32) as i32,
+            0,
+            pm.as_ref(),
+            &PixmapPaint::default(),
+            Transform::identity(),
+            None,
+        );
+    }
+    let path = format!("{dir}/{file}");
     sheet.save_png(&path).expect("ghi ảnh");
     println!("{path}");
 }

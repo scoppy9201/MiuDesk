@@ -321,7 +321,11 @@ fn draw_mouth(pm: &mut Pixmap, h: &Head, pose: &Pose, look: &Appearance) {
     let pal = &look.palette;
     // Mũi nằm ở chóp mõm: mõm cáo dài, mõm gấu và cún to.
     let nose = nose_spot(h, look);
-    let big = !matches!(look.species, Species::Cat | Species::Bunny | Species::Tiger);
+    let big = !matches!(
+        look.species,
+        Species::Cat | Species::Bunny | Species::Tiger | Species::Hamster
+    );
+    let rodent = matches!(look.species, Species::Bunny | Species::Hamster);
     let nose_color = if big { pal.pupil } else { pal.nose };
     if nose.vis <= -0.1 {
         return;
@@ -331,7 +335,7 @@ fn draw_mouth(pm: &mut Pixmap, h: &Head, pose: &Pose, look: &Appearance) {
     let across = 0.35 + 0.65 * nose.vis.max(0.0);
     // Mũi tam giác bo tròn.
     let mut w = if big { 2.5 } else { 1.7 } * k * across.max(0.5);
-    if look.species == Species::Bunny {
+    if rodent {
         // Thỏ khẽ nhúc nhích mũi từng đợt ngắn.
         let burst = smoothstep(0.55, 0.8, (pose.time * 1.1).sin());
         w *= 1.0 + 0.22 * burst * (pose.time * 24.0).sin().abs();
@@ -356,7 +360,24 @@ fn draw_mouth(pm: &mut Pixmap, h: &Head, pose: &Pose, look: &Appearance) {
         }
         return;
     }
-    if look.species == Species::Bunny && nose.vis > 0.3 {
+    if pose.pant > 0.05 {
+        // Thở hổn hển: há miệng, lưỡi hồng thè ra, nhấp nhô theo nhịp thở.
+        let open = pose.pant;
+        let roll = up2.x.atan2(-up2.y);
+        let center = mouth - up2 * (1.2 * open * k);
+        if let Some(path) = ellipse(center, 2.2 * k * across, 1.9 * open * k + 0.4, roll) {
+            fill(pm, &path, [120, 50, 60], a);
+            stroke(pm, &path, ink, a, 0.9 * k.sqrt());
+        }
+        let bob = pose.breath.sin() * 0.5 * k;
+        let tip = center - up2 * ((3.4 + bob) * open * k);
+        if let Some(path) = ellipse(tip, 2.2 * k * across.max(0.6), 3.0 * open * k + 0.3, roll) {
+            fill(pm, &path, [240, 120, 140], a);
+            stroke(pm, &path, darken([240, 120, 140], 0.7), a, 0.6 * k.sqrt());
+        }
+        return;
+    }
+    if rodent && nose.vis > 0.3 {
         // Hai răng cửa bé xíu lấp ló dưới miệng.
         let tooth = 0.75 * k * across;
         for s in [1.0, -1.0] {

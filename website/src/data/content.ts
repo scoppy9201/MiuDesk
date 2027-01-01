@@ -21,6 +21,8 @@ export const stateLabels = [
     'Đang chơi đồ chơi',
     'Gặm cà rốt rộp rộp',
     'Chạy vòng vòng quanh bạn',
+    'Nhảy cẫng vì vui quá!',
+    'Đứng hai chân ngó nghiêng',
 ]
 
 export const toys = [
@@ -62,6 +64,7 @@ export const characters = [
     { name: 'Hạt Dẻ', species: 'Thỏ' },
     { name: 'Âm Dương', species: 'Mèo' },
     { name: 'Bánh Mì', species: 'Cún' },
+    { name: 'Su Su', species: 'Chuột hamster' },
 ]
 
 /** Vài tên tự do, mỗi tên sinh một chú mèo riêng. */

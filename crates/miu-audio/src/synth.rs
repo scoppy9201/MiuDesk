@@ -217,6 +217,25 @@ fn fox(sound: Sound) -> Vec<f32> {
     }
 }
 
+/// Tiếng chân dậm xuống sàn: tiếng đục trầm, tắt nhanh.
+fn thump() -> Vec<f32> {
+    let sr = SAMPLE_RATE as f32;
+    let n = (0.12 * sr) as usize;
+    let mut noise = Noise(0x0bad_5eed);
+    let mut r = Resonator::default();
+    let mut out: Vec<f32> = (0..n)
+        .map(|k| {
+            let t = k as f32 / n as f32;
+            let time = k as f32 / sr;
+            let body = (TAU * (95.0 - 40.0 * t) * time).sin();
+            let hit = r.step(noise.next(), 180.0, 120.0);
+            (body * 0.8 + hit * 2.0) * (1.0 - t).powi(4)
+        })
+        .collect();
+    normalize(&mut out, 1.0);
+    out
+}
+
 /// Thỏ: "chít" khẽ, vui thì khịt mũi.
 fn bunny(sound: Sound) -> Vec<f32> {
     let mut buf = match sound {
@@ -224,7 +243,11 @@ fn bunny(sound: Sound) -> Vec<f32> {
             let peep = Tone::short(0.08, &[(0.0, 1700.0), (1.0, 2000.0)], 1500.0, 3000.0, 0.45);
             join(&[peep.clone(), peep], 0.06)
         }
-        Sound::Mew => Tone::short(0.12, &[(0.0, 2000.0), (1.0, 2400.0)], 1600.0, 3200.0, 0.4),
+        // Giật mình: dậm chân sau "thịch" rồi kêu "chít".
+        Sound::Mew => {
+            let peep = Tone::short(0.12, &[(0.0, 2000.0), (1.0, 2400.0)], 1600.0, 3200.0, 0.4);
+            join(&[thump(), peep], 0.05)
+        }
         Sound::Chirp => Tone::short(0.1, &[(0.0, 1500.0), (1.0, 1900.0)], 1400.0, 2900.0, 0.5),
         Sound::Yawn => cat(Sound::Yawn, 1.6),
         // Thỏ vui chỉ khịt mũi khe khẽ.

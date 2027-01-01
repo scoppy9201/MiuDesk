@@ -357,6 +357,39 @@ fn crouching(time: f32) -> Skeleton {
 }
 
 /// Vươn vai: chân trước duỗi dài ra trước, ngực sát đất, mông chổng cao, đuôi dựng.
+/// Đứng thẳng trên hai chân sau, hai chân trước buông trước ngực, đầu ngó sang hai bên.
+fn rearing(time: f32) -> Skeleton {
+    let mut s = standing();
+    let look = (time * 1.4).sin() * 6.0;
+    s.hips = v(-10.0, 0.0, 22.0);
+    s.spine = v(-6.0, 0.0, 38.0);
+    s.chest = v(-2.0, 0.0, 53.0);
+    s.neck = v(0.0, 0.0, 63.0);
+    s.head = v(2.0, look * 0.4, 73.0);
+    s.snout = v(13.0, look, 71.0);
+    s.ear_left = v(0.0, 7.5 + look * 0.3, 86.0);
+    s.ear_right = v(0.0, -7.5 + look * 0.3, 86.0);
+    for (i, leg) in s.legs.iter_mut().enumerate() {
+        let side = if i % 2 == 0 { 1.0 } else { -1.0 };
+        if i < 2 {
+            leg.root = v(1.0, 6.0 * side, 52.0);
+            leg.paw = v(9.0, 5.0 * side, 41.0);
+        } else {
+            leg.root = v(-10.0, 7.5 * side, 20.0);
+            leg.paw = v(-6.0, 7.5 * side, 0.0);
+        }
+        leg.knee = Vec3::ZERO;
+    }
+    // Đuôi chống xuống đất phía sau cho vững.
+    let base = v(-17.0, 0.0, 17.0);
+    for (i, p) in s.tail.iter_mut().enumerate() {
+        let len = TAIL_SEGMENT_LEN * i as f32;
+        *p = base + v(-len * 0.7, 0.0, -len * 0.55);
+        p.z = p.z.max(1.5);
+    }
+    s
+}
+
 fn stretching() -> Skeleton {
     let mut s = standing();
     s.hips = v(-17.0, 0.0, 27.0);
@@ -601,13 +634,81 @@ fn apply_gestures(s: &mut Skeleton, p: &Pose) {
         }
         s.chest += wobble * 0.3;
     }
-    // Nhảy vồ: cả thân bay lên, chân trước vươn ra, chân sau duỗi về sau.
+    binky(s, p);
+    // Thỏ giật mình thì dậm mạnh chân sau xuống đất, "thịch" hai cái.
+    if p.bound > 0.5 && p.startle > 0.05 {
+        let stomp = (p.time * 14.0).sin().max(0.0) * 7.0 * p.startle;
+        for leg in &mut s.legs[2..] {
+            leg.paw.z += stomp;
+        }
+    }
+    pounce(s, p);
+}
+
+/// Nhảy cẫng: bật cao, giữa không trung vặn đầu một phía, hông một phía, đá hai chân sau.
+fn binky(s: &mut Skeleton, p: &Pose) {
+    if p.binky > 0.0 {
+        let arc = (PI * p.binky).sin();
+        let twist = (TAU * p.binky).sin() * 9.0;
+        let kick = (PI * ((p.binky - 0.25) / 0.5).clamp(0.0, 1.0)).sin();
+        let mut up = s.map(|q| q + v(0.0, 0.0, arc * 30.0));
+        for j in [
+            &mut up.chest,
+            &mut up.neck,
+            &mut up.head,
+            &mut up.snout,
+            &mut up.ear_left,
+            &mut up.ear_right,
+        ] {
+            j.y += twist;
+        }
+        up.legs[0].root.y += twist;
+        up.legs[1].root.y += twist;
+        up.legs[0].paw.y += twist;
+        up.legs[1].paw.y += twist;
+        up.hips.y -= twist * 0.8;
+        for leg in &mut up.legs[2..] {
+            leg.root.y -= twist * 0.8;
+            leg.paw += v(-10.0 * kick, -twist * 1.2, 12.0 * kick);
+        }
+        for t in &mut up.tail {
+            t.y -= twist;
+        }
+        *s = up;
+    }
+}
+
+/// Nhảy vồ: cả thân bay lên, chân trước vươn ra, chân sau duỗi về sau. Cáo còn cong lưng chúi đầu.
+fn pounce(s: &mut Skeleton, p: &Pose) {
     if p.hop > 0.0 {
-        let lift = p.hop * 26.0;
+        let lift = p.hop * (26.0 + 20.0 * p.dive);
         let mut up = s.map(|q| q + v(0.0, 0.0, lift));
         for (i, leg) in up.legs.iter_mut().enumerate() {
             let reach = if i < 2 { 9.0 } else { -9.0 };
             leg.paw += v(reach * p.hop, 0.0, 6.0 * p.hop);
+        }
+        // Cáo cong lưng như cầu vồng: đầu và chân trước chúi xuống, hông vểnh lên.
+        let arch = p.dive * p.hop;
+        if arch > 0.0 {
+            for j in [
+                &mut up.head,
+                &mut up.snout,
+                &mut up.ear_left,
+                &mut up.ear_right,
+                &mut up.neck,
+            ] {
+                j.z -= 12.0 * arch;
+                j.x += 4.0 * arch;
+            }
+            up.chest.z -= 6.0 * arch;
+            up.hips.z += 8.0 * arch;
+            for leg in &mut up.legs[..2] {
+                leg.paw += v(6.0 * arch, 0.0, -14.0 * arch);
+            }
+            for leg in &mut up.legs[2..] {
+                leg.root.z += 8.0 * arch;
+                leg.paw += v(-6.0 * arch, 0.0, 10.0 * arch);
+            }
         }
         *s = up;
     }
@@ -627,6 +728,9 @@ pub fn target_skeleton(p: &Pose) -> Skeleton {
     }
     if p.sit > 0.0 {
         s = blend(&s, &sitting(), p.sit);
+    }
+    if p.rear > 0.0 {
+        s = blend(&s, &rearing(p.time), p.rear);
     }
     if p.sleep > 0.0 {
         s = blend(&s, &sleeping(), p.sleep);
@@ -667,7 +771,7 @@ pub fn target_skeleton(p: &Pose) -> Skeleton {
     s.head += v(0.0, look_side * 0.4, look_up * 0.4);
 
     // Vẫy đuôi: sóng chạy dọc thân đuôi, biên độ lớn dần về phía chóp.
-    let wag = (1.0 + 1.8 * p.gait + 2.5 * p.crouch + 1.5 * p.pet)
+    let wag = (1.0 + 1.8 * p.gait + 2.5 * p.crouch + 1.5 * p.pet + 2.2 * p.wag)
         * (1.0 - 0.85 * p.sleep)
         * (1.0 - p.startle)
         * (1.0 - 0.7 * p.dangle);
@@ -979,6 +1083,32 @@ mod tests {
         assert!(s.head.z > s.chest.z && s.snout.x > s.head.x);
         assert!(s.tail[0].x < s.hips.x, "đuôi mọc ở phía sau");
         assert!(s.ear_left.y > 0.0 && s.ear_right.y < 0.0);
+    }
+
+    #[test]
+    fn rearing_lifts_the_head_high_and_front_paws_off_the_ground() {
+        let up = target_skeleton(&Pose {
+            rear: 1.0,
+            ..still_pose()
+        });
+        let stand = target_skeleton(&still_pose());
+        assert!(up.head.z > stand.head.z + 15.0);
+        assert!(up.legs[0].paw.z > 30.0 && up.legs[1].paw.z > 30.0);
+        assert!(up.legs[2].paw.z < 3.0 && up.legs[3].paw.z < 3.0);
+    }
+
+    #[test]
+    fn fox_dive_jumps_higher_and_goes_nose_down() {
+        let at = |dive: f32| {
+            target_skeleton(&Pose {
+                hop: 1.0,
+                dive,
+                ..still_pose()
+            })
+        };
+        let (cat, fox) = (at(0.0), at(1.0));
+        assert!(fox.hips.z > cat.hips.z + 15.0);
+        assert!(fox.snout.z - fox.hips.z < cat.snout.z - cat.hips.z - 15.0);
     }
 
     #[test]

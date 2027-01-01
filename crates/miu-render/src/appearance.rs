@@ -37,10 +37,12 @@ pub enum Species {
     Panda,
     /// Hổ con: dáng mèo, tai tròn, vằn đậm.
     Tiger,
+    /// Chuột hamster: tròn mập, tai tròn nhỏ, má phúng phính, đuôi cục xíu.
+    Hamster,
 }
 
 impl Species {
-    pub const ALL: [Species; 7] = [
+    pub const ALL: [Species; 8] = [
         Species::Cat,
         Species::Fox,
         Species::Bunny,
@@ -48,6 +50,7 @@ impl Species {
         Species::Puppy,
         Species::Panda,
         Species::Tiger,
+        Species::Hamster,
     ];
 
     /// Tên tiếng Việt.
@@ -60,6 +63,7 @@ impl Species {
             Species::Puppy => "Cún",
             Species::Panda => "Gấu trúc",
             Species::Tiger => "Hổ con",
+            Species::Hamster => "Chuột hamster",
         }
     }
 
@@ -67,12 +71,16 @@ impl Species {
     pub fn tune(self, c: &mut miu_core::PetConfig) {
         c.snack_chance = self.snack_chance();
         c.hop_gait = self == Species::Bunny;
+        c.happy_wag = self == Species::Puppy;
+        c.dive_pounce = self == Species::Fox;
+        c.rears_up = matches!(self, Species::Bear | Species::Panda);
     }
 
     /// Tỉ lệ tự lôi cà rốt ra gặm lúc rảnh: thỏ mê cà rốt, loài khác thỉnh thoảng.
     pub fn snack_chance(self) -> f32 {
         match self {
             Species::Bunny => 0.4,
+            Species::Hamster => 0.35,
             _ => 0.0,
         }
     }
@@ -502,7 +510,7 @@ mod tests {
     #[test]
     fn roster_has_every_species_and_unique_names() {
         let all = Appearance::characters();
-        assert!(all.len() >= 17, "{}", all.len());
+        assert!(all.len() >= 18, "{}", all.len());
         let species: HashSet<_> = all.iter().map(|c| c.1.species).collect();
         assert_eq!(species.len(), Species::ALL.len());
         let names: HashSet<_> = all.iter().map(|c| c.0).collect();

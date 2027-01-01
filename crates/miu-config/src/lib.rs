@@ -64,7 +64,10 @@ pub const SOUND_GROUPS: [(&str, &str); 4] = [
     ("calls", "Tiếng kêu khi thức dậy, giật mình"),
     ("play", "Tiếng khi vồ, vả, lăn ngửa"),
     ("yawn", "Tiếng ngáp"),
-    ("purr", "Gừ gừ và tiếng vui khi được vuốt ve, được ăn"),
+    (
+        "purr",
+        "Gừ gừ, tiếng vui khi được vuốt ve và tiếng gặm cà rốt",
+    ),
 ];
 
 pub const SIZE_RANGE: (f32, f32) = (0.6, 1.6);

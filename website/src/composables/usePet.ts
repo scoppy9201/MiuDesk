@@ -59,7 +59,7 @@ let purr: { source: AudioBufferSourceNode; gain: GainNode } | null = null
 /** Đọc mẫu âm thanh do miu-audio tổng hợp (trong WebAssembly) thành AudioBuffer. */
 function loadSounds(ctx: AudioContext, w: MiuExports): AudioBuffer[] {
     const rate = w.miu_sample_rate()
-    return [0, 1, 2, 3, 4, 5].map((kind) => {
+    return [0, 1, 2, 3, 4, 5, 6].map((kind) => {
         const ptr = w.miu_sound(kind)
         const samples = new Float32Array(w.memory.buffer, ptr, w.miu_sound_len())
         const buf = ctx.createBuffer(1, samples.length, rate)
@@ -89,6 +89,16 @@ export async function toggleSound() {
     else purr?.gain.gain.setTargetAtTime(0, audio.currentTime, 0.05)
 }
 
+function play(buffer: AudioBuffer) {
+    if (!audio) return
+    const src = audio.createBufferSource()
+    src.buffer = buffer
+    const gain = audio.createGain()
+    gain.gain.value = 0.6
+    src.connect(gain).connect(audio.destination)
+    src.start()
+}
+
 function handleEvents(bits: number) {
     if (!audio || !soundOn.value) return
     // 1 thức dậy → meo, 2 giật mình → mew, 4 vồ → mrrp, 8 ngáp, 32 được vuốt ve → tiếng vui.
@@ -97,14 +107,9 @@ function handleEvents(bits: number) {
     if (bits & (256 | 1024)) bits |= 2
     let kind = [1, 2, 4, 8].findIndex((b) => bits & b)
     if (kind < 0 && bits & 32) kind = 5
-    if (kind >= 0) {
-        const src = audio.createBufferSource()
-        src.buffer = buffers[kind]
-        const gain = audio.createGain()
-        gain.gain.value = 0.6
-        src.connect(gain).connect(audio.destination)
-        src.start()
-    }
+    if (kind >= 0) play(buffers[kind])
+    // 2048: cắn một miếng cà rốt, tiếng rộp phát chồng lên tiếng khác.
+    if (bits & 2048) play(buffers[6])
     purr?.gain.gain.setTargetAtTime(bits & 16 ? 0.35 : 0, audio.currentTime, 0.3)
 }
 

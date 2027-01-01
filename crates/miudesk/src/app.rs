@@ -357,6 +357,7 @@ fn play_sounds(pet: &mut Pet, player: &Option<Player>, cfg: &Config) {
             Event::Yawned => ("yawn", Sound::Yawn),
             // Vuốt ve thì gừ gừ (qua `is_purring`), thả xuống thì im lặng.
             Event::Petted | Event::Ate => ("purr", Sound::Happy),
+            Event::Munched => ("purr", Sound::Munch),
             Event::Dropped => continue,
         };
         if cfg.sound_on(group) {

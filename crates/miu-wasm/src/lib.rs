@@ -221,6 +221,7 @@ fn event_bit(e: Event) -> u32 {
         Event::Picked => 8,
         Event::Dropped => 9,
         Event::Dizzy => 10,
+        Event::Munched => 11,
     }
 }
 
@@ -257,6 +258,7 @@ pub extern "C" fn miu_sound(kind: u32) -> *const f32 {
             2 => miu_audio::synth_voice(voice, Sound::Chirp),
             3 => miu_audio::synth_voice(voice, Sound::Yawn),
             5 => miu_audio::synth_voice(voice, Sound::Happy),
+            6 => miu_audio::synth_voice(voice, Sound::Munch),
             _ => miu_audio::purr_voice(voice),
         };
         d.sound.as_ptr()

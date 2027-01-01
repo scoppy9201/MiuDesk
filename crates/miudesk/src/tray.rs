@@ -13,6 +13,7 @@ pub const SIZES: [(f32, &str); 4] = [(0.75, "Nhỏ"), (1.0, "Vừa"), (1.3, "To"
 pub enum Action {
     OpenSettings,
     SetSize(f32),
+    Feed,
     TogglePause,
     ToggleMute,
     Quit,
@@ -25,6 +26,7 @@ pub struct Tray {
     pause: MenuItem,
     mute: MenuItem,
     sizes: Vec<CheckMenuItem>,
+    feed: MenuItem,
     quit: MenuItem,
 }
 
@@ -33,6 +35,7 @@ impl Tray {
         let settings = MenuItem::new("Cài đặt…", true, None);
         let pause = MenuItem::new(PAUSE, true, None);
         let mute = MenuItem::new("Tắt tiếng", true, None);
+        let feed = MenuItem::new("Cho ăn cà rốt", true, None);
         let quit = MenuItem::new("Thoát MiuDesk", true, None);
         let sizes: Vec<_> = SIZES
             .iter()
@@ -46,6 +49,7 @@ impl Tray {
         menu.append_items(&[
             &settings,
             &PredefinedMenuItem::separator(),
+            &feed,
             &size_menu,
             &pause,
             &mute,
@@ -64,6 +68,7 @@ impl Tray {
             pause,
             mute,
             sizes,
+            feed,
             quit,
         })
     }
@@ -78,6 +83,8 @@ impl Tray {
             Some(Action::TogglePause)
         } else if event.id == *self.mute.id() {
             Some(Action::ToggleMute)
+        } else if event.id == *self.feed.id() {
+            Some(Action::Feed)
         } else {
             let i = self.sizes.iter().position(|s| *s.id() == event.id)?;
             Some(Action::SetSize(SIZES[i].0))

@@ -4,7 +4,7 @@ use std::time::{Duration, Instant};
 
 use miu_audio::{Player, Sound, Voice};
 use miu_config::{Config, Watcher};
-use miu_core::{Button, Event, Input, Pet, State, Vec2};
+use miu_core::{Button, Event, Input, Pet, State, Trick, Vec2};
 use miu_platform::{MouseButton, Overlay};
 use miu_render::{Appearance, CatRenderer, Palette, Species};
 
@@ -141,6 +141,7 @@ pub fn run() -> Result<(), Box<dyn Error>> {
                 look.cfg.muted = !look.cfg.muted;
                 look.commit(&mut overlay, &mut renderer, &mut pet, &mut player, &tray)?;
             }
+            Some(Action::Feed) => pet.perform(Trick::Eat),
             Some(Action::SetSize(size)) => {
                 look.cfg.size = size;
                 look.commit(&mut overlay, &mut renderer, &mut pet, &mut player, &tray)?;

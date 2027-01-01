@@ -5,17 +5,17 @@
     --font-sans: 'Be Vietnam Pro', ui-sans-serif, system-ui, sans-serif;
     --font-display: 'Baloo 2', 'Be Vietnam Pro', ui-rounded, sans-serif;
 
-    /* Bảng màu lấy từ màn hình máy tính: trời của hình nền, chữ xanh than, len đỏ, cốm xanh. */
-    --color-cream: #edf3fb;
-    --color-paper: #ffffff;
-    --color-sky: #cfe0f4;
-    --color-sky-deep: #9dbde3;
-    --color-ink: #1d2a44;
-    --color-muted: #586781;
-    --color-line: #d6e0ee;
-    --color-ginger: #e5484d;
-    --color-ginger-deep: #b92f36;
-    --color-leaf: #7bb04a;
+    /* Bảng màu kem và cam, như bộ lông mèo mướp. */
+    --color-cream: #fbf5ec;
+    --color-paper: #fffaf3;
+    --color-sky: #f6e6d2;
+    --color-sky-deep: #e3c6a3;
+    --color-ink: #2b1e16;
+    --color-muted: #7a665a;
+    --color-line: #eadfcf;
+    --color-ginger: #ef8f3c;
+    --color-ginger-deep: #c9651f;
+    --color-leaf: #6aa85a;
     --color-wood: #c99a6b;
 }
 
@@ -35,7 +35,7 @@ h3 {
 }
 
 ::selection {
-    background: #ffd2d4;
+    background: #f6c99a;
 }
 
 :focus-visible {
@@ -120,7 +120,7 @@ h3 {
 }
 .doc-body pre {
     background: var(--color-ink);
-    color: #e8eef8;
+    color: #fbf5ec;
     border-radius: 14px;
 }
 .doc-body :where(table) {

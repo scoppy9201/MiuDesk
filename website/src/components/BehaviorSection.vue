@@ -34,19 +34,19 @@ const current = computed(() => behaviors[active.value])
                     </li>
                 </ul>
 
-                <div class="relative overflow-hidden rounded-[28px] bg-[linear-gradient(180deg,#2b3c5e,#22324f)] ring-1 ring-white/10" role="tabpanel">
+                <div class="relative overflow-hidden rounded-[28px] bg-[linear-gradient(180deg,#3a2a20,#2f2219)] ring-1 ring-white/10" role="tabpanel">
                     <div class="flex h-80 items-end justify-center md:h-[26rem]">
                         <div class="-mb-6">
                             <CatPortrait :name="petName.trim() || 'Miu'" :kind="current.kind" :size="1.7" />
                         </div>
                     </div>
-                    <div class="absolute inset-x-0 bottom-0 h-16 bg-[linear-gradient(0deg,#1b2740,transparent)]" aria-hidden="true" />
-                    <div class="relative flex flex-wrap items-end justify-between gap-4 border-t border-white/10 bg-[#1b2740] px-6 py-5">
+                    <div class="absolute inset-x-0 bottom-0 h-16 bg-[linear-gradient(0deg,#261b14,transparent)]" aria-hidden="true" />
+                    <div class="relative flex flex-wrap items-end justify-between gap-4 border-t border-white/10 bg-[#261b14] px-6 py-5">
                         <div>
                             <p class="font-display text-2xl font-bold">{{ current.title }}</p>
                             <p class="mt-1 max-w-lg text-white/70">{{ current.body }}</p>
                         </div>
-                        <a :href="`${DOCS}/guide/behaviors`" class="text-sm font-semibold text-[#ff9ea1] underline decoration-2 underline-offset-4">
+                        <a :href="`${DOCS}/guide/behaviors`" class="text-sm font-semibold text-[#f6b27a] underline decoration-2 underline-offset-4">
                             Khi nào mèo làm vậy
                         </a>
                     </div>

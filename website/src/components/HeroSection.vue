@@ -46,7 +46,7 @@ onBeforeUnmount(() => clearInterval(timer))
                 bấm xuyên qua, công việc không bị cản.
             </p>
             <div class="mt-8 flex flex-wrap justify-center gap-3">
-                <a :href="RELEASES" class="rounded-full bg-ginger px-7 py-3.5 font-semibold text-white shadow-[0_5px_0_var(--color-ginger-deep)] transition hover:translate-y-0.5 hover:shadow-[0_3px_0_var(--color-ginger-deep)]">
+                <a :href="RELEASES" class="rounded-full bg-ginger px-7 py-3.5 font-semibold text-ink shadow-[0_5px_0_var(--color-ginger-deep)] transition hover:translate-y-0.5 hover:shadow-[0_3px_0_var(--color-ginger-deep)]">
                     Tải cho Windows
                 </a>
                 <a :href="`${DOCS}/guide/introduction`" class="rounded-full bg-paper px-7 py-3.5 font-semibold ring-1 ring-line hover:ring-ink/30">
@@ -56,7 +56,7 @@ onBeforeUnmount(() => clearInterval(timer))
         </div>
 
         <!-- Màn hình thu nhỏ: hình nền, hai cửa sổ, thanh tác vụ và mèo đi dạo. -->
-        <div class="relative mt-14 overflow-hidden rounded-[28px] bg-[linear-gradient(180deg,#bcd5f1_0%,#dbe8f7_55%,#eaf1fa_100%)] ring-1 ring-sky-deep/60 shadow-[0_50px_100px_-50px_#1d2a4488]">
+        <div class="relative mt-14 overflow-hidden rounded-[28px] bg-[linear-gradient(180deg,#f8dcbc_0%,#fbe9d4_55%,#fdf4e8_100%)] ring-1 ring-sky-deep/60 shadow-[0_50px_100px_-50px_#2b1e1688]">
             <svg class="absolute inset-x-0 bottom-12 h-40 w-full" viewBox="0 0 1200 160" preserveAspectRatio="none" aria-hidden="true">
                 <path d="M0 110 C 180 40 330 60 480 100 S 820 150 1000 80 S 1150 60 1200 90 V160 H0 Z" fill="#c4dbb0" />
                 <path d="M0 130 C 220 90 420 150 640 120 S 980 100 1200 130 V160 H0 Z" fill="#a9ca8e" />
@@ -68,7 +68,7 @@ onBeforeUnmount(() => clearInterval(timer))
                     <div class="absolute -top-[9.6rem] right-4 z-10">
                         <CatPortrait :name="shown" :kind="3" :size="1.05" />
                     </div>
-                    <div class="overflow-hidden rounded-xl bg-paper shadow-[0_20px_40px_-20px_#1d2a4466] ring-1 ring-ink/10">
+                    <div class="overflow-hidden rounded-xl bg-paper shadow-[0_20px_40px_-20px_#2b1e1666] ring-1 ring-ink/10">
                         <div class="flex items-center gap-2 border-b border-line bg-cream px-4 py-2.5">
                             <span class="size-2.5 rounded-full bg-[#f28b82]" />
                             <span class="size-2.5 rounded-full bg-[#fbd06b]" />
@@ -105,7 +105,7 @@ onBeforeUnmount(() => clearInterval(timer))
                 </div>
 
                 <!-- Cửa sổ trạng thái -->
-                <div class="hidden self-end overflow-hidden rounded-xl bg-paper/95 shadow-[0_20px_40px_-20px_#1d2a4466] ring-1 ring-ink/10 md:block">
+                <div class="hidden self-end overflow-hidden rounded-xl bg-paper/95 shadow-[0_20px_40px_-20px_#2b1e1666] ring-1 ring-ink/10 md:block">
                     <div class="flex items-center gap-2 border-b border-line bg-cream px-4 py-2.5">
                         <span class="size-2.5 rounded-full bg-[#f28b82]" />
                         <span class="size-2.5 rounded-full bg-[#fbd06b]" />

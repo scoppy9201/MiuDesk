@@ -38,7 +38,7 @@ const topics = [
                 </ul>
             </div>
 
-            <div class="overflow-hidden rounded-2xl bg-ink text-white shadow-[0_40px_80px_-40px_#1d2a44]">
+            <div class="overflow-hidden rounded-2xl bg-ink text-white shadow-[0_40px_80px_-40px_#2b1e16]">
                 <div class="flex items-center gap-1 border-b border-white/10 px-2 pt-2" role="tablist" aria-label="Cách bắt đầu">
                     <button
                         v-for="q in quickstart"
@@ -56,7 +56,7 @@ const topics = [
                         {{ copied ? 'Đã chép' : 'Chép' }}
                     </button>
                 </div>
-                <pre class="min-h-60 overflow-x-auto p-6 font-mono text-[13.5px] leading-relaxed text-[#e8eef8]"><code>{{ tab.code }}</code></pre>
+                <pre class="min-h-60 overflow-x-auto p-6 font-mono text-[13.5px] leading-relaxed text-[#fbf5ec]"><code>{{ tab.code }}</code></pre>
             </div>
         </div>
     </section>

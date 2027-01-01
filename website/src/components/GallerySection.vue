@@ -37,7 +37,7 @@ const shelves = [0, 1, 2].map((i) => galleryNames.slice(i * 6, i * 6 + 6))
                             </span>
                             <span
                                 class="relative z-10 mt-5 rounded-full px-3 py-0.5 font-display text-sm font-bold transition"
-                                :class="petName === n ? 'bg-ginger text-white' : 'bg-paper text-ink ring-1 ring-line group-hover:ring-ink/30'"
+                                :class="petName === n ? 'bg-ink text-cream' : 'bg-paper text-ink ring-1 ring-line group-hover:ring-ink/30'"
                             >
                                 {{ n }}
                             </span>

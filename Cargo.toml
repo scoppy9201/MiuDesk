@@ -12,6 +12,7 @@ rust-version = "1.85"
 [workspace.dependencies]
 miu-audio = { path = "crates/miu-audio" }
 miu-config = { path = "crates/miu-config" }
+miu-settings = { path = "crates/miu-settings" }
 miu-core = { path = "crates/miu-core" }
 miu-render = { path = "crates/miu-render" }
 miu-platform = { path = "crates/miu-platform" }

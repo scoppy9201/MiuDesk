@@ -2,6 +2,7 @@
 
 ## Chưa phát hành
 
+- Sửa: vòng cổ, chuông và khăn quàng quấn quanh cổ trong không gian 3D và vẽ dưới lớp đầu; trước đây chúng đè lên má và miệng.
 - Chơi một mình: khi rảnh, nhân vật lấy đồ chơi ra vả và đuổi theo. Chọn cuộn len, chuột đồ chơi, lông vũ hoặc không chơi trong cửa sổ cài đặt (`toy` trong cấu hình) và trên trang web (`miu_set_toy`).
 - Sửa: khi liếm chân, bàn chân giờ giơ lên tới miệng và không bị cái đầu to che mất.
 - Hành vi mới: vươn vai kiểu chổng mông khi vừa thức dậy và thỉnh thoảng lúc rảnh. `miu_state` trả 15 cho trạng thái này.

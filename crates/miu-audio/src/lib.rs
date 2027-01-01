@@ -1,0 +1,30 @@
+//! Âm thanh của MiuDesk, tổng hợp hoàn toàn bằng code: không có tệp âm thanh nào
+//! nên không vướng bản quyền, và đổi giọng mèo chỉ bằng vài tham số.
+//!
+//! Phần tổng hợp thuần Rust (dùng được cả trên web); trình phát chỉ có trên Windows.
+
+mod synth;
+
+#[cfg(windows)]
+mod player;
+
+#[cfg(windows)]
+pub use player::Player;
+pub use synth::{SAMPLE_RATE, purr_loop, synth};
+
+/// Các tiếng mèo có sẵn.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum Sound {
+    /// "Meo" dài khi vừa thức dậy.
+    Meow,
+    /// "Mew!" ngắn, cao khi giật mình.
+    Mew,
+    /// "Mrrp" rung rung khi vồ.
+    Chirp,
+    /// Tiếng ngáp, thở ra.
+    Yawn,
+}
+
+impl Sound {
+    pub const ALL: [Sound; 4] = [Sound::Meow, Sound::Mew, Sound::Chirp, Sound::Yawn];
+}

@@ -3,9 +3,11 @@
 //! Nhân vật được vẽ từ các bộ phận có tham số, không dùng ảnh khung hình,
 //! nên mượt ở mọi kích thước và dễ đổi màu, phụ kiện.
 
+mod appearance;
 mod cat;
 mod palette;
 
+pub use appearance::{Accessory, Appearance, Patch, Pattern};
 pub use palette::{Palette, Rgb};
 pub use tiny_skia::Pixmap;
 
@@ -20,7 +22,7 @@ pub const ORIGIN: (f32, f32) = (120.0, 172.0);
 pub struct CatRenderer {
     pixmap: Pixmap,
     scale: f32,
-    palette: Palette,
+    look: Appearance,
 }
 
 impl CatRenderer {
@@ -29,7 +31,7 @@ impl CatRenderer {
         Self {
             pixmap: new_pixmap(scale),
             scale,
-            palette,
+            look: Appearance::from_palette(palette),
         }
     }
 
@@ -46,7 +48,15 @@ impl CatRenderer {
     }
 
     pub fn set_palette(&mut self, palette: Palette) {
-        self.palette = palette;
+        self.look = Appearance::from_palette(palette);
+    }
+
+    pub fn set_appearance(&mut self, look: Appearance) {
+        self.look = look;
+    }
+
+    pub fn appearance(&self) -> &Appearance {
+        &self.look
     }
 
     /// Kích thước ảnh đầu ra, pixel.
@@ -73,7 +83,7 @@ impl CatRenderer {
         let fx = f.signum() * (0.55 + 0.45 * f.abs());
         let (ox, oy) = (ORIGIN.0 * s + dx, ORIGIN.1 * s + dy);
         let base = Transform::from_row(s * fx, 0.0, 0.0, s, ox, oy);
-        cat::draw(&mut self.pixmap, pose, &self.palette, base, s);
+        cat::draw(&mut self.pixmap, pose, &self.look, base, s);
         &self.pixmap
     }
 }
@@ -89,7 +99,12 @@ pub fn icon_rgba(palette: &Palette, size: u32) -> Vec<u8> {
     let mut pm = Pixmap::new(size, size).expect("kích thước biểu tượng hợp lệ");
     let k = size as f32 / 64.0;
     let ts = Transform::from_row(k, 0.0, 0.0, k, 30.0 * k, 38.0 * k);
-    cat::draw_head(&mut pm, &Pose::default(), palette, ts);
+    cat::draw_head(
+        &mut pm,
+        &Pose::default(),
+        &Appearance::from_palette(*palette),
+        ts,
+    );
     pm.pixels()
         .iter()
         .flat_map(|p| {
@@ -137,6 +152,25 @@ mod tests {
                 facing: -1.0,
                 ..Pose::default()
             },
+            Pose {
+                sit: 1.0,
+                yawn: 1.0,
+                blink: 1.0,
+                ..Pose::default()
+            },
+            Pose {
+                sit: 1.0,
+                groom: 1.0,
+                ..Pose::default()
+            },
+            Pose {
+                crouch: 1.0,
+                ..Pose::default()
+            },
+            Pose {
+                hop: 1.0,
+                ..Pose::default()
+            },
         ];
         for pose in poses {
             let n = opaque_pixels(r.render(&pose));
@@ -173,6 +207,37 @@ mod tests {
                 assert_eq!(px[y * w + w - 1].alpha(), 0, "chạm mép phải");
             }
         }
+    }
+
+    #[test]
+    fn every_pattern_and_accessory_fits_the_canvas() {
+        let mut r = CatRenderer::new(1.0, Palette::default());
+        let mut seen = std::collections::HashSet::new();
+        for i in 0..200 {
+            let look = Appearance::from_name(&format!("thử {i}"));
+            if !seen.insert((look.pattern, look.accessory)) {
+                continue;
+            }
+            r.set_appearance(look);
+            for pose in [
+                Pose::default(),
+                Pose {
+                    sit: 1.0,
+                    ..Pose::default()
+                },
+                Pose {
+                    startle: 1.0,
+                    ..Pose::default()
+                },
+            ] {
+                let pm = r.render(&pose);
+                let w = pm.width() as usize;
+                let px = pm.pixels();
+                assert!(px[..w].iter().all(|c| c.alpha() == 0), "chạm mép trên");
+                assert!(pm.pixels().iter().filter(|p| p.alpha() > 200).count() > 2500);
+            }
+        }
+        assert!(seen.len() >= 15, "chưa thử đủ tổ hợp: {}", seen.len());
     }
 
     #[test]

@@ -1,0 +1,11 @@
+[package]
+name = "miu-audio"
+description = "Tiếng mèo tổng hợp bằng code (meo, mrrp, ngáp, gừ gừ) và trình phát cho MiuDesk"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+rodio = { version = "0.21", default-features = false, features = ["playback"] }

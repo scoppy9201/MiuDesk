@@ -5,14 +5,18 @@
 
 use std::cell::RefCell;
 
-use miu_core::{Input, Pet, PetConfig, Vec2};
-use miu_render::{CatRenderer, Palette};
+use miu_audio::Sound;
+use miu_core::{Event, Input, Pet, PetConfig, Vec2};
+use miu_render::{Appearance, CatRenderer, Palette};
 
 struct Demo {
     pet: Pet,
     renderer: CatRenderer,
     scale: f32,
     straight: Vec<u8>,
+    events: u32,
+    sound: Vec<f32>,
+    text: Vec<u8>,
 }
 
 thread_local! {
@@ -39,6 +43,9 @@ pub extern "C" fn miu_init(scale: f32, x: f32, y: f32) {
         renderer: CatRenderer::new(scale, Palette::default()),
         scale,
         straight: Vec::new(),
+        events: 0,
+        sound: Vec::new(),
+        text: vec![0; 256],
     };
     DEMO.with(|d| *d.borrow_mut() = Some(demo));
 }
@@ -46,6 +53,32 @@ pub extern "C" fn miu_init(scale: f32, x: f32, y: f32) {
 #[unsafe(no_mangle)]
 pub extern "C" fn miu_set_palette(index: u32) {
     with(|d| d.renderer.set_palette(palette(index)));
+}
+
+/// Vùng nhớ để JavaScript ghi tên (UTF-8, tối đa 256 byte) trước khi gọi `miu_set_name`.
+#[unsafe(no_mangle)]
+pub extern "C" fn miu_text_buffer() -> *mut u8 {
+    with(|d| {
+        d.text.resize(256, 0);
+        d.text.as_mut_ptr()
+    })
+    .unwrap_or(std::ptr::null_mut())
+}
+
+/// Đổi mèo theo tên vừa ghi vào `miu_text_buffer` (dài `len` byte). Sau khi gọi,
+/// bộ đệm chứa mô tả tiếng Việt của mèo, độ dài là giá trị trả về.
+#[unsafe(no_mangle)]
+pub extern "C" fn miu_set_name(len: u32) -> u32 {
+    with(|d| {
+        let len = (len as usize).min(d.text.len());
+        let name = String::from_utf8_lossy(&d.text[..len]).into_owned();
+        let look = Appearance::from_name(&name);
+        let text = look.describe().into_bytes();
+        d.renderer.set_appearance(look);
+        d.text = text;
+        d.text.len() as u32
+    })
+    .unwrap_or(0)
 }
 
 /// Tiến một bước; toạ độ con trỏ cùng đơn vị với vị trí đã khởi tạo.
@@ -57,6 +90,12 @@ pub extern "C" fn miu_update(dt: f32, cursor_x: f32, cursor_y: f32, clicked: u32
             clicked: clicked != 0,
         };
         d.pet.update(dt, input);
+        for e in d.pet.drain_events() {
+            d.events |= 1 << event_bit(e);
+        }
+        if d.pet.is_purring() {
+            d.events |= 1 << 4;
+        }
     });
 }
 
@@ -102,7 +141,51 @@ pub extern "C" fn miu_top() -> f32 {
     with(|d| d.pet.position().y - d.renderer.origin_px().1).unwrap_or(0.0)
 }
 
-/// Trạng thái hiện tại: 0 đứng, 1 đi, 2 chạy, 3 ngồi, 4 ngủ, 5 giật mình.
+fn event_bit(e: Event) -> u32 {
+    match e {
+        Event::Woke => 0,
+        Event::Startled => 1,
+        Event::Pounced => 2,
+        Event::Yawned => 3,
+    }
+}
+
+/// Lấy và xoá các sự kiện từ lần gọi trước, dạng bit:
+/// 1 thức dậy, 2 giật mình, 4 vồ, 8 ngáp, 16 đang gừ gừ.
+#[unsafe(no_mangle)]
+pub extern "C" fn miu_take_events() -> u32 {
+    with(|d| std::mem::take(&mut d.events)).unwrap_or(0)
+}
+
+/// Tổng hợp âm thanh: 0 meo, 1 mew, 2 mrrp, 3 ngáp, 4 một chu kỳ gừ gừ.
+/// Trả về con trỏ tới mẫu f32 mono ở `miu_sample_rate`; độ dài lấy bằng `miu_sound_len`.
+#[unsafe(no_mangle)]
+pub extern "C" fn miu_sound(kind: u32) -> *const f32 {
+    with(|d| {
+        d.sound = match kind {
+            0 => miu_audio::synth(Sound::Meow),
+            1 => miu_audio::synth(Sound::Mew),
+            2 => miu_audio::synth(Sound::Chirp),
+            3 => miu_audio::synth(Sound::Yawn),
+            _ => miu_audio::purr_loop(),
+        };
+        d.sound.as_ptr()
+    })
+    .unwrap_or(std::ptr::null())
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn miu_sound_len() -> u32 {
+    with(|d| d.sound.len() as u32).unwrap_or(0)
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn miu_sample_rate() -> u32 {
+    miu_audio::SAMPLE_RATE
+}
+
+/// Trạng thái hiện tại: 0 đứng, 1 đi, 2 chạy, 3 ngồi, 4 ngủ, 5 giật mình,
+/// 6 ngáp, 7 liếm chân, 8 phục rình, 9 vồ.
 #[unsafe(no_mangle)]
 pub extern "C" fn miu_state() -> u32 {
     use miu_core::State::*;
@@ -113,6 +196,10 @@ pub extern "C" fn miu_state() -> u32 {
         Sit => 3,
         Sleep => 4,
         Startled => 5,
+        Yawn => 6,
+        Groom => 7,
+        Crouch => 8,
+        Pounce => 9,
     })
     .unwrap_or(0)
 }
@@ -137,5 +224,17 @@ mod tests {
         assert_eq!((miu_width(), miu_height()), (240, 190));
         assert!(matches!(miu_state(), 1 | 2));
         assert!(miu_left() > 100.0 - 120.0);
+        assert!(!miu_sound(0).is_null() && miu_sound_len() > 1000);
+        assert_eq!(miu_take_events(), 0);
+
+        let name = "Mochi".as_bytes();
+        let buf = miu_text_buffer();
+        unsafe { std::ptr::copy_nonoverlapping(name.as_ptr(), buf, name.len()) };
+        let len = miu_set_name(name.len() as u32) as usize;
+        let text = unsafe { std::slice::from_raw_parts(miu_text_buffer(), len) };
+        assert_eq!(
+            std::str::from_utf8(text).unwrap(),
+            Appearance::from_name("Mochi").describe()
+        );
     }
 }

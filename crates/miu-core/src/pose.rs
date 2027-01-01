@@ -26,6 +26,14 @@ pub struct Pose {
     /// Góc nghiêng thân theo gia tốc, độ.
     pub lean: f32,
     pub breath: f32,
+    /// Mức ngáp, 0..1 (miệng há to).
+    pub yawn: f32,
+    /// Mức liếm chân, 0..1.
+    pub groom: f32,
+    /// Mức phục người chuẩn bị vồ, 0..1.
+    pub crouch: f32,
+    /// Độ cao cú nhảy, 0..1 (1 là đỉnh).
+    pub hop: f32,
     /// Hướng nhìn theo toạ độ màn hình, độ dài tối đa 1.
     pub look: Vec2,
     /// Tổng thời gian đã chạy, giây.
@@ -47,6 +55,10 @@ impl Default for Pose {
             tail_swing: 0.0,
             lean: 0.0,
             breath: 0.0,
+            yawn: 0.0,
+            groom: 0.0,
+            crouch: 0.0,
+            hop: 0.0,
             look: Vec2::ZERO,
             time: 0.0,
         }

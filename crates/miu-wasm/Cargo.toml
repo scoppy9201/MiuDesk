@@ -12,5 +12,6 @@ publish = false
 crate-type = ["cdylib", "rlib"]
 
 [dependencies]
+miu-audio.workspace = true
 miu-core.workspace = true
 miu-render.workspace = true

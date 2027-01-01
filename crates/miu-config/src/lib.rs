@@ -33,6 +33,8 @@ pub struct Config {
     pub polite: bool,
     /// Không đụng tới chuột, phím bấy nhiêu giây thì ẩn nhân vật; 0 là không tự ẩn.
     pub hide_after: u32,
+    /// Độ rõ của nhân vật khi đang gõ phím, 0.1..1 (1 là không mờ).
+    pub typing_opacity: f32,
     /// Nhóm tiếng đang tắt riêng, theo mã trong `SOUND_GROUPS`. Tắt tiếng hẳn thì dùng `muted`.
     pub quiet: Vec<String>,
 }
@@ -51,6 +53,7 @@ impl Default for Config {
             theme: "ginger".into(),
             polite: true,
             hide_after: 0,
+            typing_opacity: 0.3,
             quiet: Vec::new(),
         }
     }
@@ -67,6 +70,7 @@ pub const SOUND_GROUPS: [(&str, &str); 4] = [
 pub const SIZE_RANGE: (f32, f32) = (0.6, 1.6);
 pub const SPEED_RANGE: (f32, f32) = (0.5, 1.8);
 pub const DISTANCE_RANGE: (f32, f32) = (0.5, 2.5);
+pub const TYPING_OPACITY_RANGE: (f32, f32) = (0.1, 1.0);
 
 /// Mã của lựa chọn "bất ngờ": mỗi lần chơi bốc ngẫu nhiên một món.
 pub const SURPRISE_TOY: &str = "surprise";
@@ -106,6 +110,7 @@ impl Config {
         self.size = fix(self.size, SIZE_RANGE, 1.0);
         self.speed = fix(self.speed, SPEED_RANGE, 1.0);
         self.distance = fix(self.distance, DISTANCE_RANGE, 1.0);
+        self.typing_opacity = fix(self.typing_opacity, TYPING_OPACITY_RANGE, 0.3);
         self.volume = fix(self.volume, (0.0, 1.0), 0.7);
         self.name = self.name.chars().take(40).collect();
         if !TOYS.iter().any(|(id, _, _)| *id == self.toy) {
@@ -311,6 +316,18 @@ mod tests {
         assert!(fast.max_speed > base.max_speed);
         assert_eq!(fast.follow_distance, base.follow_distance);
         assert!((big.follow_distance - base.follow_distance * 3.0).abs() < 1e-3);
+    }
+
+    #[test]
+    fn typing_opacity_never_makes_the_pet_invisible() {
+        let faint = Config {
+            typing_opacity: 0.0,
+            ..Config::default()
+        }
+        .clamped();
+        assert_eq!(faint.typing_opacity, TYPING_OPACITY_RANGE.0);
+        let old: Config = serde_json::from_str(r#"{"name":"Miu"}"#).unwrap();
+        assert_eq!(old.typing_opacity, 0.3);
     }
 
     #[test]

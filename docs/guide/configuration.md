@@ -23,6 +23,7 @@ Tệp chưa tồn tại thì MiuDesk dùng giá trị mặc định và tạo t�
 | `name` | chuỗi | `"Miu"` | tối đa 40 ký tự | Tên mèo, quyết định ngoại hình |
 | `size` | số | `1.0` | `0.6` – `1.6` | Kích thước so với mặc định |
 | `speed` | số | `1.0` | `0.5` – `1.8` | Tốc độ đi, chạy và gia tốc |
+| `typing_opacity` | số | `0.3` | `0.1` – `1.0` | Độ rõ khi đang gõ phím; `1.0` là không mờ |
 | `distance` | số | `1.0` | `0.5` – `2.5` | Khoảng cách nhân vật đứng chờ cạnh con trỏ |
 | `volume` | số | `0.7` | `0.0` – `1.0` | Âm lượng tiếng mèo |
 | `muted` | đúng/sai | `false` | | Tắt hẳn tiếng mèo |

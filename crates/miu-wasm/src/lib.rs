@@ -5,9 +5,9 @@
 
 use std::cell::RefCell;
 
-use miu_audio::Sound;
+use miu_audio::{Sound, Voice};
 use miu_core::{Button, Event, Input, Pet, PetConfig, Pose, Vec2};
-use miu_render::{Appearance, CatRenderer, Palette};
+use miu_render::{Appearance, CatRenderer, Palette, Species};
 
 struct Demo {
     pet: Pet,
@@ -34,6 +34,18 @@ fn palette(index: u32) -> Palette {
         1 => Palette::grey(),
         2 => Palette::black(),
         _ => Palette::default(),
+    }
+}
+
+/// Giọng kêu theo loài của nhân vật đang chọn.
+fn voice_of(species: Species) -> Voice {
+    match species {
+        Species::Cat => Voice::Cat,
+        Species::Tiger => Voice::Tiger,
+        Species::Fox => Voice::Fox,
+        Species::Bunny => Voice::Bunny,
+        Species::Bear | Species::Panda => Voice::Bear,
+        Species::Puppy => Voice::Dog,
     }
 }
 
@@ -204,16 +216,18 @@ pub extern "C" fn miu_take_events() -> u32 {
     with(|d| std::mem::take(&mut d.events)).unwrap_or(0)
 }
 
-/// Tổng hợp âm thanh: 0 meo, 1 mew, 2 mrrp, 3 ngáp, 4 một chu kỳ gừ gừ.
+/// Tổng hợp âm thanh theo giọng của nhân vật đang chọn: 0 tiếng chính (meo, gâu gâu…),
+/// 1 giật mình, 2 vồ, 3 ngáp, 4 một chu kỳ gừ gừ.
 /// Trả về con trỏ tới mẫu f32 mono ở `miu_sample_rate`; độ dài lấy bằng `miu_sound_len`.
 #[unsafe(no_mangle)]
 pub extern "C" fn miu_sound(kind: u32) -> *const f32 {
     with(|d| {
+        let voice = voice_of(d.renderer.appearance().species);
         d.sound = match kind {
-            0 => miu_audio::synth(Sound::Meow),
-            1 => miu_audio::synth(Sound::Mew),
-            2 => miu_audio::synth(Sound::Chirp),
-            3 => miu_audio::synth(Sound::Yawn),
+            0 => miu_audio::synth_voice(voice, Sound::Meow),
+            1 => miu_audio::synth_voice(voice, Sound::Mew),
+            2 => miu_audio::synth_voice(voice, Sound::Chirp),
+            3 => miu_audio::synth_voice(voice, Sound::Yawn),
             _ => miu_audio::purr_loop(),
         };
         d.sound.as_ptr()

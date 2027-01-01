@@ -41,4 +41,14 @@ Chỉ khi con trỏ nằm đúng trên hình mèo thì cú bấm mới tới mè
 | Vả, nằm ngửa | mrrp |
 | Bị nhấc lên, chóng mặt | mew! |
 
+Bảng trên là giọng mèo. Các loài khác dùng cùng chỗ kêu nhưng đổi giọng:
+
+| Loài | Tiếng chính | Giật mình |
+|---|---|---|
+| Hổ con | meo trầm, khàn | mew khàn |
+| Cáo | "ét ét" cao, ngắn | ré ngắn |
+| Thỏ | "chít chít" rất khẽ | chít cao |
+| Gấu, gấu trúc | gầm "grào" | "hừ" |
+| Cún | "gâu gâu" | ẳng |
+
 Mọi tiếng đều được tổng hợp bằng code từ nguồn răng cưa qua các bộ cộng hưởng formant, không dùng tệp âm thanh.

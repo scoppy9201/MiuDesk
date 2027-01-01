@@ -17,6 +17,7 @@ export const stateLabels = [
     'Nằm ngửa giơ bốn chân',
     'Đang bị xách đi',
     'Chóng mặt quá…',
+    'Vươn vai một cái cho đã',
 ]
 
 export const suggestedNames = ['Miu', 'Mun', 'Bơ', 'Mochi', 'Tiêu', 'Xíu', 'Sữa', 'Đậu', 'Bông', 'Mít']

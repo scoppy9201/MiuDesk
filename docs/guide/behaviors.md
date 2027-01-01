@@ -10,7 +10,8 @@ order: 7
 | Đi, chạy | Con trỏ ở xa hơn khoảng 70 điểm ảnh. Chuyển sang phi nước đại khi tốc độ cao. |
 | Đứng | Vừa dừng lại cạnh con trỏ |
 | Ngồi | Đứng yên khoảng 2,5 giây |
-| Ngáp, liếm chân | Thỉnh thoảng khi đang nghỉ, mỗi 4–9 giây |
+| Ngáp, liếm chân, vươn vai | Thỉnh thoảng khi đang nghỉ, mỗi 4–9 giây |
+| Vươn vai chổng mông | Ngay khi vừa thức dậy, vươn gần xong mới đi theo con trỏ |
 | Phục rình, vồ | Con trỏ lắc lư sát mèo khoảng 0,7 giây |
 | Ngủ | Không có gì xảy ra trong 25 giây |
 | Thức dậy | Con trỏ di chuyển đủ xa, hoặc lảng vảng sát bên mèo chừng 1 giây |

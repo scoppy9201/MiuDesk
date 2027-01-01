@@ -2,7 +2,7 @@
 
 Cảm ơn bạn muốn góp sức cho chú mèo nhỏ! Mọi báo lỗi, góp ý và Pull Request đều được hoan nghênh.
 
-1. Đọc [ROADMAP.md](ROADMAP.md) và [docs/DESIGN_PHILOSOPHY.md](docs/DESIGN_PHILOSOPHY.md). Tính năng lớn hãy mở Issue bàn trước.
+1. Đọc [triết lý thiết kế](docs/development/design-philosophy.md) và [kiến trúc](docs/development/architecture.md). Tính năng lớn hãy mở Issue bàn trước.
 2. Mỗi PR một mục tiêu, tách nhánh từ `main`.
 3. Chạy cổng kiểm tra trong [.agents/rules/verification.md](.agents/rules/verification.md).
 4. Đổi hình nhân vật hoặc website: đính ảnh trước/sau.

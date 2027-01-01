@@ -1,59 +1,95 @@
-# MiuDesk 🐱
+<div align="center">
 
-**Người bạn nhỏ trên màn hình máy tính.** Một chú mèo vector chạy theo con trỏ chuột, ngồi chờ khi bạn dừng tay, cuộn tròn ngủ khi bạn đi vắng và giật mình khi bạn bấm vào nó. Viết hoàn toàn bằng Rust, giao diện tiếng Việt.
+<img src="website/public/favicon.svg" alt="" width="96" />
 
-## Tính năng hiện có (v0.1)
+# MiuDesk
 
-- Cửa sổ trong suốt, luôn nằm trên, chuột bấm xuyên qua: không cản trở công việc.
-- Chuyển động có gia tốc, quán tính, thân nghiêng và đuôi đung đưa theo lò xo; bám nhịp màn hình; tự đổi giữa đứng, đi, chạy, ngồi, ngủ, giật mình.
-- Mỗi tên một chú mèo: gõ tên là ra màu lông, kiểu lông (mướp, tam thể, Xiêm, tuxedo...), màu mắt và phụ kiện riêng. Chạy `miudesk --ten Mochi` để đón mèo của bạn.
-- Nhân vật vẽ bằng vector nên sắc nét ở mọi DPI.
-- Biết chơi: ngáp, liếm chân, rình rồi vồ con trỏ khi bạn rê chuột lắc lư sát bên.
-- Có tiếng meo, "mrrp", gừ gừ, tổng hợp bằng code (không dùng tệp âm thanh).
-- Biểu tượng ở khay hệ thống: tạm ẩn, tắt tiếng, thoát.
-- Nhẹ: chỉ vẽ một khung nhỏ quanh chú mèo, giảm nhịp khung hình khi mèo ngủ.
+**Người bạn nhỏ trên màn hình máy tính.**
 
-## Chạy thử
+Một chú mèo vector chạy theo con trỏ chuột, ngồi chờ khi bạn dừng tay, ngáp, rình vồ con trỏ và cuộn tròn ngủ khi bạn đi vắng. Viết bằng Rust, giao diện tiếng Việt, mã nguồn mở.
 
-Cần [Rust](https://rustup.rs) bản stable và Windows 10/11.
+[![CI](https://github.com/scoppy9201/MiuDesk/actions/workflows/ci.yml/badge.svg)](https://github.com/scoppy9201/MiuDesk/actions/workflows/ci.yml)
+[![Giấy phép](https://img.shields.io/badge/license-MIT%20%2F%20Apache--2.0-ef8f3c)](#giấy-phép)
+![Rust](https://img.shields.io/badge/Rust-2024-2b1e16)
+![Nền tảng](https://img.shields.io/badge/platform-Windows%2010%2F11-6aa85a)
+
+[Trang giới thiệu](https://scoppy9201.github.io/MiuDesk/) · [Tài liệu](https://scoppy9201.github.io/MiuDesk/docs/guide/introduction) · [Tải về](https://github.com/scoppy9201/MiuDesk/releases) · [Báo lỗi](https://github.com/scoppy9201/MiuDesk/issues)
+
+</div>
+
+## Tính năng
+
+- **Không cản việc:** cửa sổ trong suốt, luôn nằm trên, chuột bấm xuyên qua.
+- **Chuyển động mềm:** có gia tốc và quán tính; thân nghiêng theo hướng chạy, đuôi đung đưa như lò xo; bám nhịp làm tươi của màn hình.
+- **Biết chơi:** đi, chạy, ngồi, ngáp, liếm chân, rình rồi vồ con trỏ, giật mình khi bị bấm, ngủ khi bạn vắng mặt.
+- **Mỗi tên một chú mèo:** tên quyết định màu lông, kiểu lông (mướp, tam thể, Xiêm, tuxedo…), màu mắt và phụ kiện.
+- **Có tiếng kêu:** tiếng meo, "mrrp" và gừ gừ được tổng hợp bằng code, không dùng tệp âm thanh.
+- **Cửa sổ cài đặt tiếng Việt:** tên, kích thước, tốc độ, âm lượng, chạy cùng Windows. Thay đổi áp dụng ngay.
+- **Nhẹ:** chỉ vẽ một khung nhỏ quanh mèo và giảm nhịp khung hình khi mèo ngủ. Vẽ bằng vector nên sắc nét ở mọi DPI.
+
+## Cài đặt
+
+Tải `miudesk.exe` ở trang [Releases](https://github.com/scoppy9201/MiuDesk/releases) rồi chạy. Cần Windows 10 hoặc 11; bản macOS đang được làm.
+
+Build từ mã nguồn cần [Rust](https://rustup.rs) bản stable:
 
 ```sh
 cargo run --release -p miudesk
 ```
 
-Xem nhanh các tư thế dưới dạng ảnh PNG (chạy được trên mọi hệ điều hành):
+## Sử dụng
 
-```sh
-cargo run -p miu-render --example preview -- preview
+| Việc | Cách làm |
+|---|---|
+| Mở cài đặt | Bấm chuột phải biểu tượng mèo ở khay hệ thống → **Cài đặt…** |
+| Tạm ẩn, tắt tiếng, thoát | Menu ở khay hệ thống |
+| Thử nhanh một chú mèo | `miudesk --name Mochi` |
+| Chỉ mở cửa sổ cài đặt | `miudesk --settings` |
+
+Cấu hình nằm ở `%APPDATA%\MiuDesk\config.json`. Chi tiết xem [hướng dẫn sử dụng](docs/guide/usage.md).
+
+## Cấu trúc thư mục
+
+```text
+crates/
+  miu-core/       chuyển động, máy trạng thái hành vi, tư thế (không phụ thuộc hệ điều hành)
+  miu-render/     vẽ nhân vật vector bằng tiny-skia, ngoại hình theo tên
+  miu-audio/      tổng hợp tiếng mèo và trình phát
+  miu-config/     đọc, ghi và theo dõi tệp cấu hình
+  miu-platform/   cửa sổ trong suốt, chuột toàn cục, DPI, chạy cùng Windows
+  miu-wasm/       chú mèo chạy trong trình duyệt
+  miudesk/        chương trình chính, khay hệ thống, cửa sổ cài đặt
+docs/
+  guide/          hướng dẫn cho người dùng
+  development/    tài liệu cho người phát triển
+website/          trang giới thiệu và tài liệu (Vite + Vue + Tailwind)
+scripts/          check.sh, review.py, build-wasm.sh
+.github/          CI, tự động merge, phát hành, mẫu Issue và PR
+.agents/          quy tắc cho người đóng góp và công cụ AI
 ```
 
-## Cấu trúc
+Xem thêm [kiến trúc](docs/development/architecture.md).
 
-| Thư mục | Vai trò |
-|---|---|
-| `crates/miu-core` | Chuyển động, máy trạng thái hành vi, tư thế hoạt ảnh. Không phụ thuộc hệ điều hành. |
-| `crates/miu-audio` | Tiếng mèo tổng hợp bằng code và trình phát. |
-| `crates/miu-render` | Vẽ nhân vật vector bằng `tiny-skia`. |
-| `crates/miu-platform` | Cửa sổ trong suốt, chuột toàn cục, DPI (Windows). |
-| `crates/miudesk` | Chương trình chính và khay hệ thống. |
-| `crates/miu-wasm` | Chú mèo chạy trong trình duyệt cho trang giới thiệu. |
-| `website/` | Trang giới thiệu (Vite + Vue + Tailwind). |
-| `docs/` | [Kiến trúc](docs/ARCHITECTURE.md), [triết lý thiết kế](docs/DESIGN_PHILOSOPHY.md). |
-| `.agents/` | Quy tắc và quy trình cho người đóng góp và công cụ AI. |
-| `packaging/`, `scripts/` | Đóng gói và script build. |
-
-## Trang giới thiệu
+## Phát triển
 
 ```sh
-bash scripts/build-wasm.sh
+bash scripts/check.sh          # fmt, clippy, test, review chất lượng mã
+bash scripts/check.sh --full   # thêm clippy Windows, wasm và build website
+
+bash scripts/build-wasm.sh     # chạy website ở máy
 cd website && npm install && npm run dev
 ```
 
-## Lộ trình
+Pull request vào `dev` được CI kiểm tra và tự merge khi đạt. Quy trình xem [CONTRIBUTING.md](CONTRIBUTING.md) và [.github/CI.md](.github/CI.md).
 
-Xem [ROADMAP.md](ROADMAP.md). Đóng góp: [CONTRIBUTING.md](CONTRIBUTING.md).
+## Sắp tới
+
+- Bản macOS.
+- Thêm trò chơi: đuổi bóng len, nằm trên thanh tác vụ.
+- Bộ cài đặt có ký số.
 
 ## Giấy phép
 
-Mã nguồn phát hành theo hai giấy phép, bạn được chọn một: [MIT](LICENSE-MIT) hoặc [Apache 2.0](LICENSE-APACHE).
+Mã nguồn dùng hai giấy phép, bạn chọn một: [MIT](LICENSE-MIT) hoặc [Apache 2.0](LICENSE-APACHE).
+
 Nhân vật và hình vẽ là sáng tác riêng của dự án, không lấy từ sản phẩm khác.

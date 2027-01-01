@@ -2,12 +2,12 @@
 
 ## Chưa phát hành
 
-- Cửa sổ cài đặt tiếng Việt (egui, mở từ khay hoặc `miudesk --cai-dat`): tên mèo có xem trước, kích thước, tốc độ, âm lượng, tắt tiếng, chạy cùng Windows, đặt lại mặc định.
+- Cửa sổ cài đặt tiếng Việt (egui, mở từ khay hoặc `miudesk --settings`): tên mèo có xem trước, kích thước, tốc độ, âm lượng, tắt tiếng, chạy cùng Windows, đặt lại mặc định.
 - Cấu hình lưu ở `%APPDATA%\MiuDesk\config.json` (`miu-config`); app mèo áp dụng ngay khi tệp đổi, không cần khởi động lại.
 
 - Mỗi tên một chú mèo (`Appearance::from_name`): 7 màu lông, 5 kiểu lông (mướp, trơn, tuxedo, tam thể, Xiêm), 5 màu mắt, dáng người, cỡ tai, mắt, đuôi và phụ kiện (chuông, nơ, hoa, khăn). Cùng tên luôn ra cùng một con.
 - App desktop: chọn mèo bằng `miudesk --ten <tên>` (tạm thời, trước khi có cửa sổ cài đặt).
-- Website: ô đặt tên cho mèo, nút ngẫu nhiên, mô tả tiếng Việt và liên kết chia sẻ `?ten=...`.
+- Website: ô đặt tên cho mèo, nút ngẫu nhiên, mô tả tiếng Việt và liên kết chia sẻ `?name=...`.
 
 - Hành vi mới: ngáp, liếm chân rửa mặt khi rảnh; rê chuột lắc lư sát mèo thì mèo phục xuống, ngoáy mông rồi vồ.
 - Âm thanh tổng hợp bằng code (`miu-audio`): meo khi thức dậy, "mew" khi giật mình, "mrrp" khi vồ, ngáp, gừ gừ khi ngủ. Khay hệ thống có mục tắt/bật tiếng.

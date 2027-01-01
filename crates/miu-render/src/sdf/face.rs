@@ -24,7 +24,7 @@ fn paint(c: Rgb, alpha: f32) -> Paint<'static> {
     p
 }
 
-fn fill(pm: &mut Pixmap, path: &Path, c: Rgb, alpha: f32) {
+pub(super) fn fill(pm: &mut Pixmap, path: &Path, c: Rgb, alpha: f32) {
     pm.fill_path(
         path,
         &paint(c, alpha),
@@ -34,7 +34,7 @@ fn fill(pm: &mut Pixmap, path: &Path, c: Rgb, alpha: f32) {
     );
 }
 
-fn stroke(pm: &mut Pixmap, path: &Path, c: Rgb, alpha: f32, width: f32) {
+pub(super) fn stroke(pm: &mut Pixmap, path: &Path, c: Rgb, alpha: f32, width: f32) {
     let st = Stroke {
         width,
         line_cap: LineCap::Round,
@@ -45,13 +45,13 @@ fn stroke(pm: &mut Pixmap, path: &Path, c: Rgb, alpha: f32, width: f32) {
 }
 
 /// Hình elip xoay một góc, tâm `c`, hai bán trục `rx`, `ry`.
-fn ellipse(c: V2, rx: f32, ry: f32, angle: f32) -> Option<Path> {
+pub(super) fn ellipse(c: V2, rx: f32, ry: f32, angle: f32) -> Option<Path> {
     let rect = Rect::from_xywh(-rx, -ry, rx * 2.0, ry * 2.0)?;
     let path = PathBuilder::from_oval(rect)?;
     path.transform(Transform::from_rotate(angle.to_degrees()).post_translate(c.x, c.y))
 }
 
-fn line(points: &[V2]) -> Option<Path> {
+pub(super) fn line(points: &[V2]) -> Option<Path> {
     let mut pb = PathBuilder::new();
     pb.move_to(points[0].x, points[0].y);
     for p in &points[1..] {
@@ -260,7 +260,7 @@ fn draw_eyes(pm: &mut Pixmap, h: &Head, pose: &Pose, look: &Appearance, roll: f3
             continue;
         }
         let fade = smoothstep(0.05, 0.3, e.vis);
-        let r = HEAD_R * 0.26 * look.eye_size * k;
+        let r = HEAD_R * 0.3 * look.eye_size * k;
         let rx = r * (0.4 + 0.6 * e.vis) * wide;
         let ry = r * 1.1 * wide;
         if closed > 0.8 {

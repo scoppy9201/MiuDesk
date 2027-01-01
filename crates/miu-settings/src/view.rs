@@ -19,7 +19,9 @@ use gpui_component::slider::{Slider, SliderEvent, SliderState};
 use gpui_component::switch::Switch;
 use gpui_component::{Disableable, h_flex, v_flex};
 use image::{Frame, RgbaImage};
-use miu_config::{Config, HIDE_AFTER, SIZE_RANGE, SOUND_GROUPS, SPEED_RANGE, THEMES, TOYS};
+use miu_config::{
+    Config, DISTANCE_RANGE, HIDE_AFTER, SIZE_RANGE, SOUND_GROUPS, SPEED_RANGE, THEMES, TOYS,
+};
 use miu_core::{ToyKind, Trick};
 use miu_render::Appearance;
 use smallvec::SmallVec;
@@ -67,6 +69,7 @@ impl Tab {
 enum Field {
     Size,
     Speed,
+    Distance,
     Volume,
 }
 
@@ -78,6 +81,7 @@ pub struct SettingsView {
     name: Entity<InputState>,
     size: Entity<SliderState>,
     speed: Entity<SliderState>,
+    distance: Entity<SliderState>,
     volume: Entity<SliderState>,
     /// Ảnh nhân vật và đồ chơi, vẽ một lần rồi giữ lại.
     thumbs: HashMap<String, Arc<RenderImage>>,
@@ -106,6 +110,7 @@ impl SettingsView {
         };
         let size = cx.new(|_| slider(SIZE_RANGE.0, SIZE_RANGE.1, cfg.size, 0.05));
         let speed = cx.new(|_| slider(SPEED_RANGE.0, SPEED_RANGE.1, cfg.speed, 0.05));
+        let distance = cx.new(|_| slider(DISTANCE_RANGE.0, DISTANCE_RANGE.1, cfg.distance, 0.1));
         let volume = cx.new(|_| slider(0.0, 1.0, cfg.volume, 0.05));
 
         let mut subs =
@@ -120,6 +125,7 @@ impl SettingsView {
         for (state, field) in [
             (&size, Field::Size),
             (&speed, Field::Speed),
+            (&distance, Field::Distance),
             (&volume, Field::Volume),
         ] {
             subs.push(cx.subscribe(state, move |this, _, ev: &SliderEvent, cx| {
@@ -130,6 +136,7 @@ impl SettingsView {
                 match field {
                     Field::Size => this.cfg.size = value,
                     Field::Speed => this.cfg.speed = value,
+                    Field::Distance => this.cfg.distance = value,
                     Field::Volume => this.cfg.volume = value,
                 }
                 if release {
@@ -149,6 +156,7 @@ impl SettingsView {
             name,
             size,
             speed,
+            distance,
             volume,
             thumbs: HashMap::new(),
             stage,
@@ -225,6 +233,7 @@ impl SettingsView {
         for (state, v) in [
             (&self.size, d.size),
             (&self.speed, d.speed),
+            (&self.distance, d.distance),
             (&self.volume, d.volume),
         ] {
             state.update(cx, |s, cx| s.set_value(v, window, cx));
@@ -465,6 +474,12 @@ impl SettingsView {
                     "Tốc độ chạy",
                     Some(percent(self.cfg.speed)),
                     Slider::new(&self.speed),
+                ))
+                .child(field(
+                    p,
+                    "Khoảng cách tới con trỏ",
+                    Some(percent(self.cfg.distance)),
+                    Slider::new(&self.distance),
                 ))
                 .child(
                     Switch::new("polite")

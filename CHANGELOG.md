@@ -2,6 +2,8 @@
 
 ## Chưa phát hành
 
+- Thanh "Khoảng cách tới con trỏ" trong thẻ Hiển thị (khoá `distance`, 50–250%): nhân vật đứng chờ xa hoặc gần con trỏ tuỳ ý.
+
 - Im lặng 20 giây, tắt tiếng hoặc ẩn nhân vật thì app đóng thiết bị âm thanh (bộ trộn của hệ điều hành thôi chạy), có tiếng mới thì mở lại.
 
 - File chạy nhỏ hơn khoảng 30%: thư viện tối ưu theo kích thước, phần vẽ nhân vật vẫn tối ưu theo tốc độ (thời gian vẽ không đổi, khoảng 0,95 ms mỗi khung).

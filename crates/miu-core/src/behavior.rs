@@ -333,6 +333,8 @@ pub struct Pet {
     shake: f32,
     shake_dir: f32,
     roll_timer: f32,
+    /// Đếm ngược lúc vừa được thả: rơi xuống rồi nhún bốn chân.
+    land_timer: f32,
     near_time: f32,
     toy: Option<Toy>,
     /// Số động tác rảnh rỗi từ lần chơi đồ chơi gần nhất.
@@ -394,6 +396,7 @@ impl Pet {
             shake: 0.0,
             shake_dir: 0.0,
             roll_timer: 0.0,
+            land_timer: 0.0,
             near_time: 0.0,
             toy: None,
             since_play: 0,
@@ -531,6 +534,17 @@ impl Pet {
         self.events.push(Event::Ate);
         self.still_time = self.still_time.max(self.cfg.sit_after + 0.1);
         self.restart(State::Eat);
+    }
+
+    /// Tiếp đất sau khi được thả: hai phần ba cuối là cú nhún bốn chân cho đỡ lực rơi.
+    fn landing(timer: &mut f32, dt: f32) -> f32 {
+        *timer = (*timer - dt).max(0.0);
+        let squash = LAND_TIME * 0.66;
+        if *timer > 0.0 && *timer < squash {
+            (PI * (1.0 - *timer / squash)).sin() * 0.7
+        } else {
+            0.0
+        }
     }
 
     /// Vào trạng thái, làm lại từ đầu nếu đang ở sẵn trong đó.
@@ -825,6 +839,7 @@ impl Pet {
                 self.enter(State::Dizzy);
             } else {
                 self.events.push(Event::Dropped);
+                self.land_timer = LAND_TIME;
                 self.enter(State::Idle);
             }
         }
@@ -1133,6 +1148,8 @@ impl Pet {
         let forward_accel = (self.accel_smooth.x * self.facing / c.accel).clamp(-1.0, 1.0);
 
         let swat = self.swat_progress();
+        let land = Self::landing(&mut self.land_timer, dt);
+        let landing = self.land_timer > 0.0;
         let p = &mut self.pose;
         p.time += dt;
         p.facing = approach(p.facing, self.facing, 16.0, dt);
@@ -1164,7 +1181,12 @@ impl Pet {
         };
         p.stretch = approach(p.stretch, stretch_target, 6.0, dt);
         chew(p, (state == State::Eat).then_some(t / c.eat_time), dt);
-        p.crouch = approach(p.crouch, f32::from(state == State::Crouch), 10.0, dt);
+        p.crouch = approach(
+            p.crouch,
+            f32::from(state == State::Crouch).max(land),
+            14.0,
+            dt,
+        );
         p.hop = hop;
         p.pet = approach(p.pet, f32::from(state == State::Petted), 8.0, dt);
         p.swat = swat;
@@ -1173,7 +1195,9 @@ impl Pet {
             ..toy
         });
         p.roll = approach(p.roll, f32::from(state == State::Rolling), 6.0, dt);
-        p.dangle = approach(p.dangle, f32::from(state == State::Dragged), 10.0, dt);
+        // Vừa thả thì rơi nhanh xuống thay vì từ từ hạ chân.
+        let drop_rate = if landing { 22.0 } else { 10.0 };
+        p.dangle = approach(p.dangle, f32::from(state == State::Dragged), drop_rate, dt);
         p.dizzy = approach(p.dizzy, f32::from(state == State::Dizzy), 5.0, dt);
         p.tail_phase += dt
             * (1.8 + 4.0 * p.gait + 4.0 * p.startle + 6.0 * p.crouch + 2.0 * p.pet)
@@ -1192,7 +1216,18 @@ impl Pet {
         p.look.x = approach(p.look.x, look_target.x, 8.0, dt);
         p.look.y = approach(p.look.y, look_target.y, 8.0, dt);
 
-        // Chớp mắt ngẫu nhiên mỗi 2–6 giây.
+        self.update_blink(dt);
+
+        self.update_heading(dt, to, speed);
+        let scale = self.scale().max(1e-3);
+        let moved = self.pos - self.rig_pos;
+        self.rig_pos = self.pos;
+        let ground = Vec3::new(moved.x / scale, -moved.y / (scale * GROUND_DEPTH), 0.0);
+        self.rig.update(dt, &self.pose, self.state, ground);
+    }
+
+    /// Chớp mắt ngẫu nhiên mỗi 2–6 giây; nhắm hẳn khi ngủ, nheo khi ngáp, liếm, được vuốt.
+    fn update_blink(&mut self, dt: f32) {
         let mut blink = 0.0;
         match self.blink_t {
             Some(t) if t < BLINK_DURATION => {
@@ -1211,13 +1246,6 @@ impl Pet {
         let p = &mut self.pose;
         let squint = (p.yawn * 1.3).min(1.0).max(p.groom * 0.9).max(p.pet * 0.95);
         p.blink = blink.max(p.sleep).max(squint);
-
-        self.update_heading(dt, to, speed);
-        let scale = self.scale().max(1e-3);
-        let moved = self.pos - self.rig_pos;
-        self.rig_pos = self.pos;
-        let ground = Vec3::new(moved.x / scale, -moved.y / (scale * GROUND_DEPTH), 0.0);
-        self.rig.update(dt, &self.pose, self.state, ground);
     }
 
     /// Hướng mặt 3D: quay theo hướng chạy như bị dắt dây, quay về phía người xem khi
@@ -1282,6 +1310,9 @@ fn smoothstep_fast(x: f32) -> f32 {
     let x = x.clamp(0.0, 1.0);
     x * x * (3.0 - 2.0 * x)
 }
+
+/// Thời gian từ lúc thả tới khi đứng vững, giây.
+const LAND_TIME: f32 = 0.5;
 
 #[cfg(test)]
 mod tests {
@@ -1897,6 +1928,27 @@ mod tests {
         run(&mut pet, cursor, 1.0);
         assert!((pet.position() - here).length() < 30.0);
         assert!(pet.pose().dangle < 0.05);
+    }
+
+    #[test]
+    fn lands_on_four_paws_with_a_little_squash() {
+        let mut pet = settled(ON_BODY);
+        let path: Vec<Vec2> = (1..=30)
+            .map(|i| ON_BODY + Vec2::new(i as f32 * 4.0, -(i as f32) * 3.0))
+            .collect();
+        drag_along(&mut pet, ON_BODY, &path);
+        let cursor = pet.position() + Vec2::new(0.0, -45.0);
+        let mut deepest: f32 = 0.0;
+        let mut t = 0.0;
+        while t < LAND_TIME {
+            pet.update(DT, Input::at(cursor));
+            deepest = deepest.max(pet.pose().crouch);
+            t += DT;
+        }
+        assert!(deepest > 0.3, "không nhún khi chạm đất: {deepest}");
+        assert!(pet.pose().dangle < 0.05, "chân vẫn còn buông");
+        run(&mut pet, cursor, 0.6);
+        assert!(pet.pose().crouch < 0.05, "nhún mãi không đứng dậy");
     }
 
     #[test]

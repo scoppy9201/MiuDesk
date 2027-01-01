@@ -31,6 +31,7 @@ order: 7
 | Bấm bất kỳ nút nào khi mèo đang ngủ | Giật mình thức dậy |
 | Bấm "Ăn cà rốt" trong cửa sổ cài đặt hoặc "Cho ăn cà rốt" trên trang web | Ngồi xuống ôm củ cà rốt gặm từng miếng, củ ngắn dần tới hết. Thỏ còn tự lôi cà rốt ra gặm lúc rảnh. |
 | Vuốt ve thỏ, hoặc để thỏ rảnh một lúc | Nhảy cẫng lên, vặn người giữa không trung rồi đáp bằng bốn chân. |
+| Để gấu hoặc gấu trúc rảnh một lúc | Đứng thẳng trên hai chân sau, ngó sang hai bên rồi hạ xuống. |
 | Để chuột yên vài giây | Thỉnh thoảng hứng lên chạy vòng vòng quanh con trỏ chừng ba giây; động chuột là thôi ngay. Nút "Chạy vòng" trong cửa sổ cài đặt cho chạy luôn. |
 
 Chỉ khi con trỏ nằm đúng trên hình mèo thì cú bấm mới tới mèo. Bấm ở chỗ khác vẫn đi xuyên qua như bình thường.

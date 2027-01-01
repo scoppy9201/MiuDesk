@@ -181,6 +181,8 @@ fn main() {
     hop(&dir, &mut r);
     pant(&dir, &mut r);
     dive(&dir, &mut r);
+    let rear = [0.0, 0.3, 0.8, 1.4, 2.0, 2.6, 3.0, 3.4];
+    trick_sheet(&dir, &mut r, "rig-rear.png", "Gấu Mật", Trick::Rear, &rear);
     times.sort_by(f64::total_cmp);
     let avg = times.iter().sum::<f64>() / times.len() as f64;
     let p95 = times[times.len() * 95 / 100];
@@ -453,6 +455,50 @@ fn dive(dir: &str, r: &mut CatRenderer) {
         );
     }
     let path = format!("{dir}/rig-dive.png");
+    sheet.save_png(&path).expect("ghi ảnh");
+    println!("{path}");
+}
+
+/// Bảo một nhân vật làm động tác `trick` rồi chụp các khung tại `shots` giây.
+fn trick_sheet(
+    dir: &str,
+    r: &mut CatRenderer,
+    file: &str,
+    name: &str,
+    trick: Trick,
+    shots: &[f32],
+) {
+    let look = Appearance::from_name(name);
+    let mut cfg = PetConfig::default();
+    look.species.tune(&mut cfg);
+    r.set_appearance(look);
+    let (cw, ch) = r.size();
+    let mut sheet = Pixmap::new(cw * shots.len() as u32, ch).expect("kích thước ảnh");
+    sheet.fill(Color::from_rgba8(251, 245, 236, 255));
+    // Con trỏ đứng ngoài tầm nhường chỗ, để động tác chạy trọn.
+    let cursor = Vec2::new(110.0, -20.0);
+    let mut pet = Pet::new(cfg, Vec2::ZERO);
+    for _ in 0..144 {
+        pet.update(1.0 / 120.0, Input::at(cursor));
+    }
+    pet.perform(trick);
+    let mut t = 0.0;
+    for (col, &at) in shots.iter().enumerate() {
+        while t < at {
+            pet.update(1.0 / 120.0, Input::at(cursor));
+            t += 1.0 / 120.0;
+        }
+        let pm = r.render_rig(pet.rig().skeleton(), pet.pose(), 0.0, 0.0);
+        sheet.draw_pixmap(
+            (cw * col as u32) as i32,
+            0,
+            pm.as_ref(),
+            &PixmapPaint::default(),
+            Transform::identity(),
+            None,
+        );
+    }
+    let path = format!("{dir}/{file}");
     sheet.save_png(&path).expect("ghi ảnh");
     println!("{path}");
 }

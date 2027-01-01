@@ -2,6 +2,8 @@
 
 ## Chưa phát hành
 
+- Gấu và gấu trúc thỉnh thoảng đứng thẳng trên hai chân sau, ngó sang hai bên rồi hạ xuống. Có nút "Đứng hai chân" trong danh sách động tác.
+
 - Cáo vồ kiểu bắt chuột dưới tuyết: bật cao hơn, cong lưng, chúi đầu và chân trước xuống. Lúc rảnh cáo còn tự phục xuống rình rồi vồ.
 
 - Cún vẫy đuôi tít khi ở gần con trỏ hay được vuốt ve, chạy xong thì há miệng thè lưỡi thở hổn hển vài giây.

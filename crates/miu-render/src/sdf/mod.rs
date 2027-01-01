@@ -8,6 +8,7 @@ mod face;
 mod geom;
 mod raster;
 mod shapes;
+mod toy;
 
 use crate::Appearance;
 use geom::V2;
@@ -47,6 +48,9 @@ pub fn draw(
             height: h,
         };
         ground_shadow(&mut canvas, skel, &frame, shapes.body_radius);
+        if let Some(t) = &pose.toy {
+            toy::shadow(&mut canvas, t, frame.origin, scale);
+        }
     }
     for layer in &shapes.layers {
         {
@@ -60,6 +64,10 @@ pub fn draw(
         if layer.kind == LayerKind::Head {
             face::draw(pm, skel, pose, look, &frame);
         }
+    }
+    // Đồ chơi luôn nằm trước nhân vật: nó bị vả về phía người xem.
+    if let Some(t) = &pose.toy {
+        toy::draw(pm, t, frame.origin, scale);
     }
 }
 

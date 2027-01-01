@@ -4,7 +4,7 @@
 //! Ngoài các dải chuyển động còn xuất `rig-coats.png` (nhiều bộ lông) và in thời gian vẽ
 //! mỗi khung hình ở tỉ lệ 1.
 
-use miu_core::{Button, Input, Pet, PetConfig, Pose, Vec2};
+use miu_core::{Button, Input, Pet, PetConfig, Pose, ToyKind, Vec2};
 use miu_render::{Appearance, CatRenderer, Palette};
 use std::time::Instant;
 use tiny_skia::{Color, Pixmap, PixmapPaint, Transform};
@@ -175,6 +175,7 @@ fn main() {
     }
     coats(&dir, &mut r);
     characters(&dir, &mut r);
+    toys(&dir, &mut r);
     times.sort_by(f64::total_cmp);
     let avg = times.iter().sum::<f64>() / times.len() as f64;
     let p95 = times[times.len() * 95 / 100];
@@ -243,6 +244,52 @@ fn characters(dir: &str, r: &mut CatRenderer) {
         println!("{name}: {}", r.appearance().describe());
     }
     let path = format!("{dir}/rig-characters.png");
+    sheet.save_png(&path).expect("ghi ảnh");
+    println!("{path}");
+}
+
+/// Mỗi loại đồ chơi một hàng: để mèo rảnh tới lúc chơi, chụp 6 khung cách nhau 0,3 giây.
+fn toys(dir: &str, r: &mut CatRenderer) {
+    r.set_appearance(Appearance::default());
+    let kinds = ToyKind::ALL;
+    let (cw, ch) = r.size();
+    let mut sheet = Pixmap::new(cw * 6, ch * kinds.len() as u32).expect("kích thước ảnh");
+    sheet.fill(Color::from_rgba8(251, 245, 236, 255));
+    let dt = 1.0 / 120.0;
+    for (row, kind) in kinds.into_iter().enumerate() {
+        let cfg = PetConfig {
+            toy: Some(kind),
+            sleep_after: 1_000.0,
+            ..PetConfig::default()
+        };
+        let mut pet = Pet::new(cfg, Vec2::ZERO);
+        let (mut shots, mut since) = (0, f32::MAX);
+        for _ in 0..(120.0 / dt) as usize {
+            pet.update(dt, Input::at(Vec2::new(30.0, -40.0)));
+            if pet.state() != miu_core::State::Play {
+                continue;
+            }
+            since += dt;
+            if since >= 0.3 {
+                since = 0.0;
+                let pm = r.render_rig(pet.rig().skeleton(), pet.pose(), 0.0, 0.0);
+                sheet.draw_pixmap(
+                    (cw * shots) as i32,
+                    (ch * row as u32) as i32,
+                    pm.as_ref(),
+                    &PixmapPaint::default(),
+                    Transform::identity(),
+                    None,
+                );
+                shots += 1;
+                if shots == 6 {
+                    break;
+                }
+            }
+        }
+        println!("{kind:?}: {shots} khung");
+    }
+    let path = format!("{dir}/rig-toys.png");
     sheet.save_png(&path).expect("ghi ảnh");
     println!("{path}");
 }

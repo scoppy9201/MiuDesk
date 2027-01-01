@@ -96,7 +96,7 @@ impl Toy {
         }
         self.spin += match self.kind {
             // Lăn không trượt: góc quay theo quãng đi được trên bán kính cuộn len.
-            ToyKind::Yarn => self.vx * dt / (size * 0.16),
+            ToyKind::Yarn => self.vx * dt / (size * 0.21),
             ToyKind::Mouse => 0.0,
             ToyKind::Feather => dt * 3.0,
         };

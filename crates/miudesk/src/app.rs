@@ -93,6 +93,7 @@ pub fn run() -> Result<(), Box<dyn Error>> {
     let mut paused = false;
     let mut frame = FrameState::new(overlay.cursor());
     let mut guard = Guard::new(last);
+    let mut trimmer = crate::trim::Trimmer::new(last);
 
     while overlay.pump() {
         match tray.poll() {
@@ -120,6 +121,10 @@ pub fn run() -> Result<(), Box<dyn Error>> {
         let now = Instant::now();
         let dt = (now - last).as_secs_f32();
         last = now;
+        let hidden = paused || guard.fullscreen;
+        if trimmer.due(now, hidden || pet.state() == State::Sleep) {
+            miu_platform::trim_memory();
+        }
 
         // Cửa sổ cài đặt vừa lưu, hoặc đổi sang màn hình có DPI khác.
         if now - last_poll > CONFIG_POLL {

@@ -11,6 +11,8 @@ mod presence;
 mod settings;
 #[cfg(windows)]
 mod tray;
+#[cfg(any(windows, test))]
+mod trim;
 
 fn main() {
     #[cfg(windows)]

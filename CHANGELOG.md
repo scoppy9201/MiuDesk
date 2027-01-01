@@ -2,6 +2,7 @@
 
 ## Chưa phát hành
 
+- App Windows: mèo mờ đi khi bạn đang gõ phím (chỉ dựa vào thời điểm thao tác cuối, không đọc phím) và ẩn hẳn khi có ứng dụng toàn màn hình.
 - Mỗi loài một giọng (`miu_audio::Voice`, `synth_voice`): cún sủa gâu gâu, cáo kêu ét ét, thỏ chít khẽ, gấu gầm, hổ con meo khàn. App và web tự đổi giọng khi đổi nhân vật.
 - Dáng chibi mới: đầu to tròn, thân và chân ngắn mập, mắt tròn to có hai đốm sáng, mắt nhắm cong như cười, viền theo màu lông; nhìn nghiêng thấy đủ hai tai; vòng cổ nằm dưới cằm, không đè lên mặt.
 - 15 nhân vật dựng sẵn (`Appearance::characters`), gồm 6 mèo và các loài mới: cáo, thỏ, gấu, gấu trúc, cún, hổ con. Gõ tên nhân vật (ví dụ `Trúc`) để chọn.

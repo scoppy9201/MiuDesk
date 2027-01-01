@@ -29,6 +29,11 @@ order: 7
 
 Chỉ khi con trỏ nằm đúng trên hình mèo thì cú bấm mới tới mèo. Bấm ở chỗ khác vẫn đi xuyên qua như bình thường.
 
+## Không cản việc của bạn
+
+- **Đang gõ phím:** chuột đứng yên mà bạn vẫn thao tác thì mèo mờ dần còn khoảng một phần ba. Thôi gõ hoặc rê chuột tới là mèo rõ lại.
+- **Xem phim, chơi game, trình chiếu:** khi cửa sổ đang chọn phủ kín màn hình, mèo ẩn hẳn và im tiếng. Thoát toàn màn hình thì mèo quay lại.
+
 ## Âm thanh
 
 | Sự kiện | Tiếng |

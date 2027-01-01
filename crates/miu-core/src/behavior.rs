@@ -163,6 +163,9 @@ pub struct PetConfig {
     pub toy: Option<ToyKind>,
     /// Mỗi lần chơi kéo dài chừng này giây.
     pub play_time: f32,
+    /// Con trỏ đứng yên trên nhân vật chừng này giây thì nhân vật bước sang bên,
+    /// để không che thứ người dùng đang trỏ vào. `f32::INFINITY` là tắt.
+    pub polite_after: f32,
 }
 
 impl Default for PetConfig {
@@ -198,6 +201,7 @@ impl Default for PetConfig {
             shake_speed: 900.0,
             shakes_to_dizzy: 5.0,
             wake_near_time: 0.8,
+            polite_after: 1.5,
             toy: Some(ToyKind::Yarn),
             play_time: 10.0,
         }
@@ -319,6 +323,12 @@ pub struct Pet {
     since_play: u8,
     /// Thời gian từ lúc bắt đầu vả đồ chơi, nếu đang vả.
     toy_swat: Option<f32>,
+    /// Con trỏ đã đứng yên trên nhân vật bao lâu.
+    cover_time: f32,
+    /// Đang bước sang bên nhường chỗ cho con trỏ: toạ độ x cần tới.
+    aside: Option<f32>,
+    /// Chỗ con trỏ lúc nhường. Con trỏ còn ở đó thì không đi theo lại.
+    made_room_for: Option<Vec2>,
 }
 
 const BLINK_DURATION: f32 = 0.16;
@@ -372,6 +382,9 @@ impl Pet {
             toy: None,
             since_play: 0,
             toy_swat: None,
+            cover_time: 0.0,
+            aside: None,
+            made_room_for: None,
         }
     }
 
@@ -535,25 +548,14 @@ impl Pet {
             self.update_pose(dt, to, dist);
             return;
         }
+        self.make_room(dt, moved, input.cursor);
+        if self.step_aside(dt, to) {
+            self.pos += self.vel * dt;
+            self.update_pose(dt, to, dist);
+            return;
+        }
         match self.state {
-            State::Sleep => {
-                self.vel = Vec2::ZERO;
-                self.wake_accum += moved;
-                // Con trỏ lảng vảng sát bên cũng làm mèo thức.
-                if dist < self.cfg.follow_distance * 1.3 && moved > 0.5 {
-                    self.near_time += dt;
-                } else {
-                    self.near_time = (self.near_time - dt).max(0.0);
-                }
-                if self.wake_accum > self.cfg.wake_distance
-                    || self.near_time > self.cfg.wake_near_time
-                {
-                    self.still_time = 0.0;
-                    self.events.push(Event::Woke);
-                    // Thức dậy là vươn vai một cái cho đã.
-                    self.enter(State::Stretch);
-                }
-            }
+            State::Sleep => self.sleep(dt, moved, dist),
             State::Startled => {
                 self.vel = self.vel * (-8.0 * dt).exp();
                 if self.state_time >= self.cfg.startle_time {
@@ -617,6 +619,11 @@ impl Pet {
                 }
             }
             _ => {
+                // Vừa nhường chỗ mà con trỏ vẫn ở đó: đứng yên, không quay lại che.
+                let dist = match self.made_room_for {
+                    Some(_) => dist.min(self.cfg.follow_distance),
+                    None => dist,
+                };
                 self.chase(dt, to, dist);
                 if self.state.is_resting() {
                     self.watch_for_play(dt, moved, dist);
@@ -836,6 +843,83 @@ impl Pet {
             }
         }
         self.toy = Some(toy);
+    }
+
+    /// Đang ngủ: con trỏ đi đủ xa, hoặc lảng vảng sát bên đủ lâu thì thức dậy.
+    fn sleep(&mut self, dt: f32, moved: f32, dist: f32) {
+        self.vel = Vec2::ZERO;
+        self.wake_accum += moved;
+        // Con trỏ lảng vảng sát bên cũng làm mèo thức.
+        if dist < self.cfg.follow_distance * 1.3 && moved > 0.5 {
+            self.near_time += dt;
+        } else {
+            self.near_time = (self.near_time - dt).max(0.0);
+        }
+        if self.wake_accum > self.cfg.wake_distance || self.near_time > self.cfg.wake_near_time {
+            self.still_time = 0.0;
+            self.events.push(Event::Woke);
+            // Thức dậy là vươn vai một cái cho đã.
+            self.enter(State::Stretch);
+        }
+    }
+
+    /// Con trỏ đứng yên trên nhân vật đang nghỉ một lúc: chọn chỗ bên cạnh để bước tới,
+    /// vẫn trong tầm theo (không bị kéo về lại) nhưng không còn che con trỏ.
+    fn make_room(&mut self, dt: f32, moved: f32, cursor: Vec2) {
+        if let Some(at) = self.made_room_for
+            && (cursor - at).length() > 4.0
+        {
+            self.made_room_for = None;
+            self.aside = None;
+        }
+        let resting = self.state.is_resting() && self.grab.is_none();
+        if moved > 0.5 || !resting {
+            self.cover_time = 0.0;
+            return;
+        }
+        // Chỉ tính khi con trỏ nằm trên thân, không phải dưới chân.
+        let on_body = cursor.y < self.pos.y - self.cfg.body_height * 0.3;
+        if self.aside.is_some() || !on_body || !self.hits(cursor) {
+            self.cover_time = 0.0;
+            return;
+        }
+        self.cover_time += dt;
+        if self.cover_time < self.cfg.polite_after {
+            return;
+        }
+        self.cover_time = 0.0;
+        // Ra hẳn ngoài vùng bấm trúng (hình bầu dục rộng 1,7 lần chiều cao thân).
+        let dx = self.cfg.body_height * 1.7 * 1.15;
+        // Lùi về phía đang đứng so với con trỏ; đứng ngay giữa thì lùi ra sau lưng.
+        let side = match (self.pos.x - cursor.x).abs() > 1.0 {
+            true => (self.pos.x - cursor.x).signum(),
+            false => -self.facing,
+        };
+        self.aside = Some(cursor.x + side * dx);
+        self.made_room_for = Some(cursor);
+    }
+
+    /// Đi tới chỗ nhường; trả `true` khi khung này đã lo xong việc di chuyển.
+    fn step_aside(&mut self, dt: f32, to: Vec2) -> bool {
+        let Some(target) = self.aside else {
+            return false;
+        };
+        let dx = target - self.pos.x;
+        if dx.abs() < 2.0 {
+            self.aside = None;
+            self.vel = Vec2::ZERO;
+            // Tới nơi thì quay lại nhìn con trỏ.
+            self.face(to.x);
+            self.enter(State::Idle);
+            return false;
+        }
+        let speed = (dx.abs() * 4.0).clamp(self.cfg.still_speed * 2.0, self.cfg.still_speed * 5.0);
+        let desired = Vec2::new(dx.signum() * speed, 0.0);
+        self.vel += (desired - self.vel).clamp_length(self.cfg.accel * dt);
+        self.face(dx);
+        self.still_time = 0.0;
+        self.enter(State::Walk);
+        true
     }
 
     /// Tiến độ động tác vả 0..1: vả con trỏ hoặc vả đồ chơi.
@@ -1176,7 +1260,7 @@ mod tests {
 
     #[test]
     fn sits_then_sleeps_when_left_alone() {
-        let cfg = PetConfig::default();
+        let cfg = still_config();
         let (sit, sleep) = (cfg.sit_after, cfg.sleep_after);
         let mut pet = Pet::new(cfg, Vec2::ZERO);
         let cursor = Vec2::new(30.0, -40.0);
@@ -1202,7 +1286,7 @@ mod tests {
         let cfg = PetConfig {
             sleep_after: 1_000.0,
             toy: None,
-            ..PetConfig::default()
+            ..still_config()
         };
         let mut pet = Pet::new(cfg, Vec2::ZERO);
         let seen = states_seen(&mut pet, |_| Vec2::new(30.0, -40.0), 60.0);
@@ -1365,7 +1449,7 @@ mod tests {
 
     #[test]
     fn resting_cat_turns_to_face_the_viewer() {
-        let mut pet = Pet::new(PetConfig::default(), Vec2::ZERO);
+        let mut pet = Pet::new(still_config(), Vec2::ZERO);
         let h = heading_after(&mut pet, Vec2::new(40.0, -30.0), 2.0);
         assert!(h.sin() < -0.6, "đứng yên phải quay mặt ra: {h}");
         assert!(h.cos() > 0.0, "nghiêng về phía con trỏ bên phải: {h}");
@@ -1485,6 +1569,14 @@ mod tests {
         pet.update(DT, Input::at(end));
     }
 
+    /// Con trỏ được để yên ngay trên nhân vật: tắt nhường chỗ để thử ngồi, ngủ, quay mặt.
+    fn still_config() -> PetConfig {
+        PetConfig {
+            polite_after: f32::INFINITY,
+            ..PetConfig::default()
+        }
+    }
+
     fn settled(cursor: Vec2) -> Pet {
         let mut pet = Pet::new(PetConfig::default(), Vec2::ZERO);
         run(&mut pet, cursor, 0.5);
@@ -1533,6 +1625,50 @@ mod tests {
         );
         pet.perform(Trick::Play);
         assert_eq!(pet.toy().map(|t| t.kind), Some(ToyKind::Yarn));
+    }
+
+    #[test]
+    fn steps_aside_when_the_cursor_rests_on_it() {
+        let cursor = Vec2::new(0.0, 0.0);
+        let mut pet = settled(cursor);
+        run(&mut pet, cursor, 3.0);
+        // Đưa con trỏ lên thân rồi để yên.
+        let on = pet.position() + Vec2::new(0.0, -20.0);
+        assert!(pet.hits(on));
+        run(&mut pet, on, 0.5);
+        assert!(pet.hits(on), "không được nhường ngay lập tức");
+        run(&mut pet, on, 4.0);
+        assert!(!pet.hits(on), "vẫn che con trỏ");
+        // Nhường xong thì đứng yên, không bị kéo về lại.
+        let x = pet.position().x;
+        run(&mut pet, on, 3.0);
+        assert!((pet.position().x - x).abs() < 3.0);
+    }
+
+    #[test]
+    fn moving_over_it_or_turning_it_off_does_not_push_it() {
+        let cursor = Vec2::new(0.0, 0.0);
+        let mut pet = settled(cursor);
+        run(&mut pet, cursor, 3.0);
+        let start = pet.position();
+        let on = start + Vec2::new(0.0, -20.0);
+        for i in 0..240 {
+            let wiggle = Vec2::new((i as f32 * 0.5).sin() * 6.0, 0.0);
+            pet.update(DT, Input::at(on + wiggle));
+        }
+        assert!((pet.position() - start).length() < 20.0);
+
+        let mut off = Pet::new(
+            PetConfig {
+                polite_after: f32::INFINITY,
+                ..PetConfig::default()
+            },
+            Vec2::ZERO,
+        );
+        run(&mut off, cursor, 3.0);
+        let on = off.position() + Vec2::new(0.0, -20.0);
+        run(&mut off, on, 5.0);
+        assert!(off.hits(on));
     }
 
     const ON_BODY: Vec2 = Vec2::new(0.0, -45.0);
@@ -1734,7 +1870,7 @@ mod tests {
     #[test]
     fn any_click_on_a_sleeping_cat_startles_it() {
         for button in [Button::Left, Button::Right, Button::Middle] {
-            let mut pet = Pet::new(PetConfig::default(), Vec2::ZERO);
+            let mut pet = Pet::new(still_config(), Vec2::ZERO);
             run(&mut pet, Vec2::new(0.0, -45.0), 30.0);
             assert_eq!(pet.state(), State::Sleep);
             pet.update(DT, Input::tap(ON_BODY, button));

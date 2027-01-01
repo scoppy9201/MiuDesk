@@ -10,6 +10,7 @@ repository = "https://github.com/scoppy9201/MiuDesk"
 rust-version = "1.85"
 
 [workspace.dependencies]
+miu-audio = { path = "crates/miu-audio" }
 miu-core = { path = "crates/miu-core" }
 miu-render = { path = "crates/miu-render" }
 miu-platform = { path = "crates/miu-platform" }

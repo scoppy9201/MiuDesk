@@ -1,0 +1,53 @@
+---
+title: Tệp cấu hình
+order: 5
+---
+
+# Tệp cấu hình
+
+Mọi cài đặt nằm trong một tệp JSON. Cửa sổ cài đặt ghi vào tệp này; bạn cũng có thể sửa tay bằng bất kỳ trình soạn thảo nào.
+
+## Vị trí
+
+| Hệ điều hành | Đường dẫn |
+|---|---|
+| Windows | `%APPDATA%\MiuDesk\config.json` |
+| macOS, Linux (khi có bản) | `~/.config/MiuDesk/config.json` |
+
+Tệp chưa tồn tại thì MiuDesk dùng giá trị mặc định và tạo tệp ở lần lưu đầu tiên.
+
+## Các trường
+
+| Trường | Kiểu | Mặc định | Giới hạn | Ý nghĩa |
+|---|---|---|---|---|
+| `name` | chuỗi | `"Miu"` | tối đa 40 ký tự | Tên mèo, quyết định ngoại hình |
+| `size` | số | `1.0` | `0.6` – `1.6` | Kích thước so với mặc định |
+| `speed` | số | `1.0` | `0.5` – `1.8` | Tốc độ đi, chạy và gia tốc |
+| `volume` | số | `0.7` | `0.0` – `1.0` | Âm lượng tiếng mèo |
+| `muted` | đúng/sai | `false` | | Tắt hẳn tiếng mèo |
+| `autostart` | đúng/sai | `false` | | Chạy MiuDesk khi đăng nhập Windows |
+
+Giá trị nằm ngoài giới hạn được kéo về mép gần nhất. Giá trị hỏng (ví dụ không phải số) được thay bằng mặc định. Trường thiếu cũng dùng mặc định, nên tệp chỉ cần chứa những gì bạn muốn đổi.
+
+## Ví dụ
+
+```json
+{
+  "name": "Mochi",
+  "size": 1.2,
+  "speed": 0.8,
+  "volume": 0.5,
+  "muted": false,
+  "autostart": true
+}
+```
+
+## Áp dụng thay đổi
+
+MiuDesk kiểm tra tệp mỗi nửa giây. Lưu tệp xong là mèo đổi ngay, không cần mở lại ứng dụng.
+
+> **Mẹo:** tệp được ghi qua một tệp tạm rồi đổi tên, nên không bao giờ bị ghi dở nếu máy tắt đột ngột.
+
+## Chạy cùng Windows
+
+Khi `autostart` là `true`, MiuDesk thêm một mục tên `MiuDesk` vào khoá `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`. Tắt tuỳ chọn là mục đó bị xoá. Chỉ tài khoản của bạn bị ảnh hưởng, không cần quyền quản trị.

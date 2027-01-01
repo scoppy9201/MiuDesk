@@ -50,6 +50,16 @@ watch(current, (p) => {
     document.title = p ? `${p.title} – Tài liệu MiuDesk` : 'Không tìm thấy – MiuDesk'
     requestAnimationFrame(watchHeadings)
 }, { immediate: true })
+// Nút "Chép" trong khung mã.
+async function onBodyClick(e: MouseEvent) {
+    const btn = (e.target as HTMLElement).closest('[data-copy]') as HTMLButtonElement | null
+    if (!btn) return
+    const code = btn.closest('.code-block')?.querySelector('code')?.textContent ?? ''
+    await navigator.clipboard.writeText(code)
+    btn.textContent = 'Đã chép'
+    setTimeout(() => (btn.textContent = 'Chép'), 1500)
+}
+
 onMounted(watchHeadings)
 onBeforeUnmount(() => observer?.disconnect())
 </script>
@@ -97,8 +107,14 @@ onBeforeUnmount(() => observer?.disconnect())
             </button>
 
             <template v-if="current && rendered">
-                <p class="text-sm font-semibold text-ginger-deep">{{ groupLabel }}</p>
-                <article class="doc-body prose prose-stone mt-2 max-w-none" v-html="rendered.html" />
+                <nav class="flex items-center gap-2 text-sm text-muted" aria-label="Vị trí">
+                    <a :href="pageHref(pages[0])" class="hover:text-ink">Tài liệu</a>
+                    <span aria-hidden="true">/</span>
+                    <span>{{ groupLabel }}</span>
+                    <span aria-hidden="true">/</span>
+                    <span class="text-ink">{{ current.title }}</span>
+                </nav>
+                <article class="doc-body prose prose-stone mt-4 max-w-[46rem]" @click="onBodyClick" v-html="rendered.html" />
 
                 <div class="mt-12 flex flex-wrap items-center justify-between gap-4 border-t border-line pt-6 text-sm">
                     <a
@@ -108,6 +124,14 @@ onBeforeUnmount(() => observer?.disconnect())
                         class="text-muted hover:text-ink"
                     >
                         Sửa trang này trên GitHub
+                    </a>
+                    <a
+                        :href="`${REPO}/issues/new?title=${encodeURIComponent('Tài liệu: ' + current.title)}`"
+                        target="_blank"
+                        rel="noopener"
+                        class="text-muted hover:text-ink"
+                    >
+                        Báo lỗi trang này
                     </a>
                 </div>
                 <div class="mt-6 grid gap-4 sm:grid-cols-2">

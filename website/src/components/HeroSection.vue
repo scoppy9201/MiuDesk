@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import CatPortrait from './CatPortrait.vue'
 import DesktopProps from './DesktopProps.vue'
+import WinTitleBar from './WinTitleBar.vue'
 import { DOCS, RELEASES, stateLabels, suggestedNames } from '../data/content'
 import { petDescription, petFailed, petName, petReady, petState, setName, soundOn, toggleSound } from '../composables/usePet'
 
@@ -26,7 +27,9 @@ function roll() {
 
 const clock = ref('')
 let timer = 0
+const today = ref('')
 function tickClock() {
+    today.value = new Date().toLocaleDateString('vi-VN')
     clock.value = new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })
 }
 onMounted(() => {
@@ -57,12 +60,8 @@ onBeforeUnmount(() => clearInterval(timer))
         </div>
 
         <!-- Màn hình thu nhỏ: hình nền, hai cửa sổ, thanh tác vụ và mèo đi dạo. -->
-        <div class="relative mt-14 overflow-hidden rounded-[28px] bg-[linear-gradient(180deg,#f8dcbc_0%,#fbe9d4_55%,#fdf4e8_100%)] ring-1 ring-sky-deep/60 shadow-[0_50px_100px_-50px_#2b1e1688]">
+        <div class="relative mt-14 overflow-hidden rounded-[28px] bg-[#f9e7d2] ring-1 ring-sky-deep/60 shadow-[0_50px_100px_-50px_#2b1e1688]">
             <DesktopProps />
-            <svg class="absolute inset-x-0 bottom-12 h-40 w-full" viewBox="0 0 1200 160" preserveAspectRatio="none" aria-hidden="true">
-                <path d="M0 110 C 180 40 330 60 480 100 S 820 150 1000 80 S 1150 60 1200 90 V160 H0 Z" fill="#c4dbb0" />
-                <path d="M0 130 C 220 90 420 150 640 120 S 980 100 1200 130 V160 H0 Z" fill="#a9ca8e" />
-            </svg>
 
             <div class="relative grid min-h-[34rem] gap-6 p-5 pt-36 pb-28 sm:p-8 sm:pt-36 sm:pb-28 md:grid-cols-[1.15fr_1fr] lg:pl-28">
                 <!-- Cửa sổ đặt tên -->
@@ -70,13 +69,8 @@ onBeforeUnmount(() => clearInterval(timer))
                     <div class="absolute -top-[9.6rem] right-4 z-10">
                         <CatPortrait :name="shown" :kind="3" :size="1.05" />
                     </div>
-                    <div class="overflow-hidden rounded-xl bg-paper shadow-[0_20px_40px_-20px_#2b1e1666] ring-1 ring-ink/10">
-                        <div class="flex items-center gap-2 border-b border-line bg-cream px-4 py-2.5">
-                            <span class="size-2.5 rounded-full bg-[#f28b82]" />
-                            <span class="size-2.5 rounded-full bg-[#fbd06b]" />
-                            <span class="size-2.5 rounded-full bg-[#8fd19e]" />
-                            <span class="ml-2 text-xs font-semibold text-muted">Tên mèo của bạn</span>
-                        </div>
+                    <div class="overflow-hidden rounded-lg bg-paper shadow-[0_20px_40px_-20px_#2b1e1666] ring-1 ring-ink/10">
+                        <WinTitleBar title="Tên mèo của bạn" />
                         <form class="p-5" @submit.prevent>
                             <label for="hero-name" class="text-sm text-muted">Gõ một cái tên, mèo đổi ngay theo tên đó</label>
                             <div class="mt-2 flex gap-2">
@@ -107,13 +101,8 @@ onBeforeUnmount(() => clearInterval(timer))
                 </div>
 
                 <!-- Cửa sổ trạng thái -->
-                <div class="hidden self-end overflow-hidden rounded-xl bg-paper/95 shadow-[0_20px_40px_-20px_#2b1e1666] ring-1 ring-ink/10 md:block">
-                    <div class="flex items-center gap-2 border-b border-line bg-cream px-4 py-2.5">
-                        <span class="size-2.5 rounded-full bg-[#f28b82]" />
-                        <span class="size-2.5 rounded-full bg-[#fbd06b]" />
-                        <span class="size-2.5 rounded-full bg-[#8fd19e]" />
-                        <span class="ml-2 text-xs font-semibold text-muted">Thử ngay trên trang này</span>
-                    </div>
+                <div class="hidden self-end overflow-hidden rounded-lg bg-paper/95 shadow-[0_20px_40px_-20px_#2b1e1666] ring-1 ring-ink/10 md:block">
+                    <WinTitleBar title="Thử ngay trên trang này" />
                     <ul class="space-y-2.5 p-5 text-sm">
                         <li><strong>Rê chuột</strong> khắp trang, mèo chạy theo.</li>
                         <li><strong>Lắc lư chuột</strong> sát mèo để nó rình rồi vồ.</li>
@@ -134,19 +123,30 @@ onBeforeUnmount(() => clearInterval(timer))
                 </div>
             </div>
 
-            <!-- Thanh tác vụ -->
-            <div class="absolute inset-x-0 bottom-0 flex h-12 items-center gap-3 bg-ink/85 px-4 text-white backdrop-blur">
-                <span class="size-6 rounded-md bg-white/15" />
-                <span class="size-6 rounded-md bg-white/10" />
-                <span class="size-6 rounded-md bg-white/10" />
-                <span class="ml-auto flex items-center gap-3 text-xs">
-                    <span class="relative">
-                        <span class="absolute right-0 bottom-9 hidden rounded-lg bg-paper px-3 py-1.5 text-xs whitespace-nowrap text-ink shadow-lg ring-1 ring-line sm:block">{{ shown }}: {{ status.toLowerCase() }}</span>
-                        <img :src="`${base}favicon.svg`" alt="MiuDesk ở khay hệ thống" class="size-5" />
+            <!-- Thanh tác vụ kiểu Windows 11 -->
+            <div class="absolute inset-x-0 bottom-0 flex h-12 items-center border-t border-white/40 bg-[#fbf3ea]/80 px-3 text-ink backdrop-blur-xl">
+                <div class="mx-auto flex items-center gap-1.5">
+                    <span class="grid size-9 place-items-center rounded-md hover:bg-black/5">
+                        <svg viewBox="0 0 20 20" class="size-5"><circle cx="10" cy="10" r="7.5" fill="none" stroke="#c9651f" stroke-width="2" /><circle cx="10" cy="10" r="3" fill="#ef8f3c" /></svg>
                     </span>
-                    <span>VI</span>
-                    <span class="tabular-nums">{{ clock }}</span>
-                </span>
+                    <span class="hidden h-8 w-44 items-center gap-2 rounded-full bg-white/70 px-3 text-xs text-muted ring-1 ring-black/5 sm:flex">
+                        <svg viewBox="0 0 16 16" class="size-3.5"><circle cx="7" cy="7" r="4.5" fill="none" stroke="currentColor" stroke-width="1.5" /><path d="M10.5 10.5L14 14" stroke="currentColor" stroke-width="1.5" /></svg>
+                        Tìm kiếm
+                    </span>
+                    <span class="grid size-9 place-items-center rounded-md"><svg viewBox="0 0 48 40" class="h-5 w-6"><path d="M2 6a3 3 0 0 1 3-3h13l4 4h21a3 3 0 0 1 3 3v25a3 3 0 0 1-3 3H5a3 3 0 0 1-3-3z" fill="#f4b73f" /></svg></span>
+                    <span class="relative grid size-9 place-items-center rounded-md bg-white/60">
+                        <img :src="`${base}favicon.svg`" alt="" class="size-5" />
+                        <span class="absolute bottom-0.5 h-0.5 w-3 rounded-full bg-ginger-deep" />
+                    </span>
+                </div>
+                <div class="absolute right-3 flex items-center gap-3 text-[11px]">
+                    <span class="relative hidden sm:block">
+                        <span class="absolute right-0 bottom-9 rounded-md bg-paper px-3 py-1.5 whitespace-nowrap shadow-lg ring-1 ring-line">{{ shown }}: {{ status.toLowerCase() }}</span>
+                        <img :src="`${base}favicon.svg`" alt="MiuDesk ở khay hệ thống" class="size-4" />
+                    </span>
+                    <span>VIE</span>
+                    <span class="text-right leading-tight tabular-nums">{{ clock }}<br />{{ today }}</span>
+                </div>
             </div>
         </div>
     </section>

@@ -1,32 +1,32 @@
-<!-- Các chi tiết trang trí cho màn hình thu nhỏ: mặt trời, mây, biểu tượng trên hình nền, cuộn len, con trỏ. -->
-<template>
-    <div class="pointer-events-none absolute inset-0" aria-hidden="true">
-        <div class="absolute top-10 right-[14%] size-24 rounded-full bg-[radial-gradient(circle,#fff3d6_0%,#ffd9a0_55%,transparent_70%)]" />
-        <svg class="drift absolute top-14 left-0 w-40 opacity-80" viewBox="0 0 160 50"><path d="M20 40 Q10 40 12 30 Q14 20 28 22 Q34 8 52 12 Q64 2 80 14 Q98 10 100 26 Q116 24 116 36 Q116 42 106 42 Z" fill="#fff" /></svg>
-        <svg class="drift absolute top-28 left-0 w-28 opacity-60 [animation-delay:-35s]" viewBox="0 0 160 50"><path d="M20 40 Q10 40 12 30 Q14 20 28 22 Q34 8 52 12 Q64 2 80 14 Q98 10 100 26 Q116 24 116 36 Q116 42 106 42 Z" fill="#fff" /></svg>
-
-        <div class="absolute top-6 left-6 hidden flex-col gap-5 lg:flex">
-            <div v-for="icon in icons" :key="icon.label" class="flex w-16 flex-col items-center gap-1">
-                <span class="grid size-11 place-items-center rounded-xl shadow-sm" :style="{ background: icon.bg }">
-                    <svg viewBox="0 0 24 24" class="size-6" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path :d="icon.path" /></svg>
-                </span>
-                <span class="rounded px-1 text-[11px] font-semibold text-ink/80">{{ icon.label }}</span>
-            </div>
-        </div>
-
-        <!-- cuộn len dưới chân đồi -->
-        <svg class="absolute right-[30%] bottom-14 size-9" viewBox="0 0 40 40">
-            <circle cx="20" cy="20" r="16" fill="#e96b5a" />
-            <path d="M8 14 Q20 24 32 12 M6 22 Q20 32 34 20 M12 30 Q22 34 30 30 M14 6 Q18 20 12 34" stroke="#b9463a" stroke-width="2" fill="none" />
-            <path d="M36 22 Q46 30 40 38" stroke="#e96b5a" stroke-width="2.5" fill="none" />
-        </svg>
-    </div>
-</template>
-
+<!-- Hình nền dạng "bloom" mềm và các biểu tượng trên màn hình, theo phong cách Windows 11. -->
 <script setup lang="ts">
 const icons = [
-    { label: 'Tài liệu', bg: '#e9a65a', path: 'M4 7h6l2 2h8v9a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1z' },
-    { label: 'Ảnh mèo', bg: '#7fb069', path: 'M4 5h16v14H4z M4 16l5-5 4 4 3-3 4 4' },
-    { label: 'Thùng rác', bg: '#9a8576', path: 'M5 7h14 M9 7V5h6v2 M7 7l1 12h8l1-12' },
+    { label: 'Tài liệu', kind: 'folder' },
+    { label: 'Ảnh mèo', kind: 'folder' },
+    { label: 'Thùng rác', kind: 'bin' },
 ]
 </script>
+
+<template>
+    <div class="pointer-events-none absolute inset-0" aria-hidden="true">
+        <div class="absolute -top-1/3 left-1/4 size-[55rem] rounded-full bg-[radial-gradient(closest-side,#ffcf9a,transparent)] opacity-80" />
+        <div class="absolute top-1/4 -right-40 size-[40rem] rounded-full bg-[radial-gradient(closest-side,#f3a86a,transparent)] opacity-50" />
+        <div class="absolute -bottom-1/2 -left-40 size-[45rem] rounded-full bg-[radial-gradient(closest-side,#fde3c4,transparent)]" />
+
+        <div class="absolute top-5 left-4 hidden flex-col gap-4 lg:flex">
+            <div v-for="icon in icons" :key="icon.label" class="flex w-[4.5rem] flex-col items-center gap-1">
+                <svg v-if="icon.kind === 'folder'" viewBox="0 0 48 40" class="h-10 w-12 drop-shadow-sm">
+                    <path d="M2 6a3 3 0 0 1 3-3h13l4 4h21a3 3 0 0 1 3 3v3H2z" fill="#e0a43c" />
+                    <rect x="2" y="10" width="44" height="28" rx="3" fill="url(#fg)" />
+                    <defs><linearGradient id="fg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd772" /><stop offset="1" stop-color="#f4b73f" /></linearGradient></defs>
+                </svg>
+                <svg v-else viewBox="0 0 48 48" class="size-11 drop-shadow-sm">
+                    <path d="M12 14h24l-2.5 28a3 3 0 0 1-3 2.7h-13a3 3 0 0 1-3-2.7z" fill="#dfe9f2" stroke="#9fb3c6" />
+                    <rect x="9" y="9" width="30" height="5" rx="2" fill="#c8d6e3" stroke="#9fb3c6" />
+                    <path d="M19 20v18M24 20v18M29 20v18" stroke="#9fb3c6" />
+                </svg>
+                <span class="text-[11px] font-medium text-ink [text-shadow:0_1px_2px_#fff]">{{ icon.label }}</span>
+            </div>
+        </div>
+    </div>
+</template>

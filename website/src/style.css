@@ -119,10 +119,81 @@ h3 {
 .doc-body :where(code):not(pre code)::after {
     content: none;
 }
-.doc-body pre {
-    background: var(--color-ink);
-    color: #fbf5ec;
+/* Khung mã */
+.doc-body .code-block {
+    margin: 1.6em 0;
+    overflow: hidden;
     border-radius: 14px;
+    background: var(--color-ink);
+}
+.doc-body .code-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.45rem 0.9rem;
+    border-bottom: 1px solid #ffffff14;
+    font-size: 0.78rem;
+    color: #fbf5ec99;
+}
+.doc-body .code-head button {
+    font-weight: 600;
+    color: #fbf5ecbb;
+}
+.doc-body .code-head button:hover {
+    color: #fff;
+}
+.doc-body pre {
+    margin: 0;
+    border-radius: 0;
+    background: transparent;
+    color: #fbf5ec;
+}
+
+/* Dấu neo tiêu đề */
+.doc-body .anchor {
+    margin-left: 0.4rem;
+    color: var(--color-line);
+    text-decoration: none;
+    opacity: 0;
+    transition: opacity 0.15s;
+}
+.doc-body :where(h2, h3):hover .anchor,
+.doc-body .anchor:focus-visible {
+    opacity: 1;
+}
+
+/* Hộp ghi chú */
+.doc-body blockquote.callout {
+    border-left-width: 4px;
+    border-radius: 0 12px 12px 0;
+    padding: 0.8em 1.2em;
+}
+.doc-body blockquote.callout p {
+    margin: 0;
+}
+.doc-body blockquote.tip {
+    border-color: var(--color-leaf);
+    background: #eef6e8;
+}
+.doc-body blockquote.note {
+    border-color: var(--color-ginger);
+    background: #fdf0e2;
+}
+.doc-body blockquote.warn {
+    border-color: #d9534f;
+    background: #fbeaea;
+}
+
+/* Ảnh chụp */
+.doc-body figure img {
+    margin: 0 auto;
+    max-height: 32rem;
+    border-radius: 12px;
+    box-shadow: 0 24px 48px -28px #2b1e1688;
+    outline: 1px solid var(--color-line);
+}
+.doc-body figcaption {
+    text-align: center;
 }
 .doc-body :where(table) {
     font-size: 0.92em;

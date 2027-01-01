@@ -1,6 +1,6 @@
 ---
 title: Thêm hành vi mới
-order: 4
+order: 6
 ---
 
 # Thêm hành vi mới

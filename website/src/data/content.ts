@@ -66,7 +66,7 @@ export const quickstart = [
         id: 'config',
         label: 'config.json',
         lang: 'json',
-        code: '// %APPDATA%\\MiuDesk\\config.json: sửa là mèo đổi ngay, không cần mở lại\n{\n  "name": "Mochi",\n  "size": 1.0,\n  "speed": 1.0,\n  "volume": 0.6,\n  "muted": false,\n  "autostart": true\n}',
+        code: '// %APPDATA%\\MiuDesk\\config.json: sửa là mèo đổi ngay, không cần mở lại\n{\n  "name": "Mochi",\n  "size": 1.0,\n  "speed": 1.0,\n  "volume": 0.7,\n  "muted": false,\n  "autostart": false\n}',
     },
 ]
 

@@ -65,6 +65,8 @@ export function pageHref(p: { group: string; slug: string }): string {
     return `${import.meta.env.BASE_URL}docs/${p.group}/${p.slug}`
 }
 
+const labels: Record<string, string> = { sh: 'Terminal', powershell: 'PowerShell', json: 'JSON', rust: 'Rust', text: 'Văn bản', ts: 'TypeScript', html: 'HTML', js: 'JavaScript' }
+
 const REPO_BLOB = 'https://github.com/scoppy9201/MiuDesk/blob/main/'
 
 export function render(page: DocPage): { html: string; headings: Heading[] } {
@@ -103,6 +105,37 @@ export function render(page: DocPage): { html: string; headings: Heading[] } {
         return defaultLink ? defaultLink(tokens, idx, options, env, self) : self.renderToken(tokens, idx, options)
     }
 
-    const html = md.render(page.body)
+    // Ảnh trong docs trỏ tới website/public/...; trên web chúng nằm ở gốc trang.
+    md.renderer.rules.image = (tokens, idx) => {
+        const tok = tokens[idx]
+        const src = String(tok.attrGet('src') ?? '')
+        const pub = src.match(/website\/public\/(.+)$/)
+        const url = pub ? `${import.meta.env.BASE_URL}${pub[1]}` : src
+        const alt = md.utils.escapeHtml(tok.content)
+        return `<figure><img src="${url}" alt="${alt}" loading="lazy"><figcaption>${alt}</figcaption></figure>`
+    }
+
+    // Khung mã có nhãn ngôn ngữ và nút chép.
+    md.renderer.rules.fence = (tokens, idx) => {
+        const tok = tokens[idx]
+        const lang = tok.info.trim().split(/\s+/)[0] || 'text'
+        const code = md.utils.escapeHtml(tok.content)
+        return `<div class="code-block"><div class="code-head"><span>${labels[lang] ?? lang}</span><button type="button" data-copy>Chép</button></div><pre><code>${code}</code></pre></div>`
+    }
+
+    // Dấu neo cạnh tiêu đề mục để lấy liên kết.
+    md.renderer.rules.heading_close = (tokens, idx, options, _env, self) => {
+        const open = tokens[idx - 2]
+        const id = open.attrGet('id')
+        const anchor = id && (open.tag === 'h2' || open.tag === 'h3') ? `<a class="anchor" href="#${id}" aria-label="Liên kết tới mục này">#</a>` : ''
+        return anchor + self.renderToken(tokens, idx, options)
+    }
+
+    let html = md.render(page.body)
+    // "> **Mẹo:** …" thành hộp ghi chú có màu.
+    html = html.replace(/<blockquote>\s*<p><strong>(Mẹo|Lưu ý|Cảnh báo):<\/strong>/g, (_m, kind: string) => {
+        const cls = kind === 'Mẹo' ? 'tip' : kind === 'Lưu ý' ? 'note' : 'warn'
+        return `<blockquote class="callout ${cls}"><p><strong>${kind}:</strong>`
+    })
     return { html, headings }
 }

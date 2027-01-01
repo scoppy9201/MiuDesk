@@ -1,6 +1,6 @@
 ---
 title: Tên và ngoại hình
-order: 4
+order: 6
 ---
 
 # Tên và ngoại hình

@@ -1,6 +1,6 @@
 ---
 title: Cài đặt
-order: 2
+order: 3
 ---
 
 # Cài đặt

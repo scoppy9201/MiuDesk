@@ -32,12 +32,17 @@ pub enum State {
     Dragged,
     /// Chóng mặt sau khi bị lắc mạnh.
     Dizzy,
+    /// Vươn vai kiểu chổng mông, khi vừa thức dậy hoặc lúc rảnh.
+    Stretch,
 }
 
 impl State {
     /// Các trạng thái "nghỉ": mèo không đuổi theo, có thể chuyển sang hành động rảnh rỗi.
     fn is_resting(self) -> bool {
-        matches!(self, State::Idle | State::Sit | State::Yawn | State::Groom)
+        matches!(
+            self,
+            State::Idle | State::Sit | State::Yawn | State::Groom | State::Stretch
+        )
     }
 }
 
@@ -85,6 +90,7 @@ pub struct PetConfig {
     pub idle_action_every: (f32, f32),
     pub yawn_time: f32,
     pub groom_time: f32,
+    pub stretch_time: f32,
     /// Thời gian con trỏ lắc lư gần mèo để mèo nổi hứng vồ.
     pub pounce_interest: f32,
     pub crouch_time: f32,
@@ -125,6 +131,7 @@ impl Default for PetConfig {
             idle_action_every: (4.0, 9.0),
             yawn_time: 1.8,
             groom_time: 2.8,
+            stretch_time: 1.8,
             pounce_interest: 0.7,
             crouch_time: 0.75,
             pounce_time: 0.38,
@@ -225,7 +232,8 @@ pub struct Pet {
     wake_accum: f32,
     last_cursor: Vec2,
     idle_action_timer: f32,
-    last_actions: [bool; 2],
+    /// Hai động tác rảnh rỗi gần nhất: 0 ngáp, 1 liếm chân, 2 vươn vai.
+    last_actions: [u8; 2],
     interest: f32,
     pounce_from: Vec2,
     pounce_to: Vec2,
@@ -272,7 +280,7 @@ impl Pet {
             wake_accum: 0.0,
             last_cursor: pos,
             idle_action_timer: first_action,
-            last_actions: [true, false],
+            last_actions: [0, 1],
             interest: 0.0,
             pounce_from: pos,
             pounce_to: pos,
@@ -403,7 +411,8 @@ impl Pet {
                 {
                     self.still_time = 0.0;
                     self.events.push(Event::Woke);
-                    self.enter(State::Idle);
+                    // Thức dậy là vươn vai một cái cho đã.
+                    self.enter(State::Stretch);
                 }
             }
             State::Startled => {
@@ -446,15 +455,17 @@ impl Pet {
             }
             State::Petted | State::Swat | State::Rolling | State::Dizzy => self.play(dt, to),
             State::Dragged => {}
-            State::Yawn | State::Groom => {
+            State::Yawn | State::Groom | State::Stretch => {
                 self.vel = self.vel * (-10.0 * dt).exp();
-                let length = if self.state == State::Yawn {
-                    self.cfg.yawn_time
-                } else {
-                    self.cfg.groom_time
+                let length = match self.state {
+                    State::Yawn => self.cfg.yawn_time,
+                    State::Stretch => self.cfg.stretch_time,
+                    _ => self.cfg.groom_time,
                 };
                 self.still_time += dt;
-                if dist > self.cfg.follow_distance * 1.6 {
+                // Đang vươn vai thì vươn gần xong rồi mới đi.
+                let busy = self.state == State::Stretch && self.state_time < length * 0.7;
+                if dist > self.cfg.follow_distance * 1.6 && !busy {
                     self.chase(dt, to, dist);
                 } else if self.still_time > self.cfg.sleep_after {
                     self.enter(State::Sleep);
@@ -673,16 +684,25 @@ impl Pet {
         let (lo, hi) = self.cfg.idle_action_every;
         self.idle_action_timer = lo + (hi - lo) * self.next_random();
         // Bốc ngẫu nhiên, nhưng không lặp một động tác quá hai lần liền.
-        let mut yawn = self.next_random() < 0.45;
-        if self.last_actions == [yawn, yawn] {
-            yawn = !yawn;
-        }
-        self.last_actions = [self.last_actions[1], yawn];
-        if yawn {
-            self.events.push(Event::Yawned);
-            self.enter(State::Yawn);
+        let x = self.next_random();
+        let mut action = if x < 0.4 {
+            0
+        } else if x < 0.75 {
+            1
         } else {
-            self.enter(State::Groom);
+            2
+        };
+        if self.last_actions == [action, action] {
+            action = (action + 1) % 3;
+        }
+        self.last_actions = [self.last_actions[1], action];
+        match action {
+            0 => {
+                self.events.push(Event::Yawned);
+                self.enter(State::Yawn);
+            }
+            1 => self.enter(State::Groom),
+            _ => self.enter(State::Stretch),
         }
     }
 
@@ -720,7 +740,9 @@ impl Pet {
                 State::Idle
             };
             // Đang ngáp hay liếm chân thì để hết động tác rồi mới đổi.
-            if !matches!(self.state, State::Yawn | State::Groom) || idle == State::Sleep {
+            if !matches!(self.state, State::Yawn | State::Groom | State::Stretch)
+                || idle == State::Sleep
+            {
                 self.enter(idle);
             }
         } else {
@@ -790,6 +812,13 @@ impl Pet {
         p.startle = approach(p.startle, f32::from(startle_on), 18.0, dt);
         p.yawn = approach(p.yawn, yawn_target, 12.0, dt);
         p.groom = approach(p.groom, f32::from(state == State::Groom), 6.0, dt);
+        // Vươn: duỗi ra, giữ một nhịp, rồi thu về.
+        let stretch_target = if state == State::Stretch {
+            (PI * (t / c.stretch_time).min(1.0)).sin().powf(0.5)
+        } else {
+            0.0
+        };
+        p.stretch = approach(p.stretch, stretch_target, 6.0, dt);
         p.crouch = approach(p.crouch, f32::from(state == State::Crouch), 10.0, dt);
         p.hop = hop;
         p.pet = approach(p.pet, f32::from(state == State::Petted), 8.0, dt);
@@ -943,11 +972,17 @@ mod tests {
     }
 
     #[test]
-    fn yawns_and_grooms_while_resting() {
-        let mut pet = Pet::new(PetConfig::default(), Vec2::ZERO);
-        let seen = states_seen(&mut pet, |_| Vec2::new(30.0, -40.0), 24.0);
+    fn yawns_grooms_and_stretches_while_resting() {
+        // Không cho ngủ để thấy đủ các động tác rảnh rỗi.
+        let cfg = PetConfig {
+            sleep_after: 1_000.0,
+            ..PetConfig::default()
+        };
+        let mut pet = Pet::new(cfg, Vec2::ZERO);
+        let seen = states_seen(&mut pet, |_| Vec2::new(30.0, -40.0), 60.0);
         assert!(seen.contains(&State::Yawn), "{seen:?}");
         assert!(seen.contains(&State::Groom), "{seen:?}");
+        assert!(seen.contains(&State::Stretch), "{seen:?}");
         assert!(
             !seen.contains(&State::Walk),
             "không được tự đi lung tung: {seen:?}"
@@ -1011,8 +1046,16 @@ mod tests {
         );
         pet.drain_events().for_each(drop);
         run(&mut pet, here + Vec2::new(300.0, 0.0), 0.1);
-        assert_ne!(pet.state(), State::Sleep);
+        assert_eq!(pet.state(), State::Stretch, "thức dậy là vươn vai");
         assert!(pet.drain_events().any(|e| e == Event::Woke));
+        run(&mut pet, here + Vec2::new(300.0, 0.0), 0.8);
+        assert_eq!(pet.state(), State::Stretch, "vươn gần xong mới đi");
+        run(&mut pet, here + Vec2::new(300.0, 0.0), 1.5);
+        assert!(
+            !matches!(pet.state(), State::Stretch | State::Sleep),
+            "{:?}",
+            pet.state()
+        );
     }
 
     #[test]
@@ -1389,7 +1432,7 @@ mod tests {
             let c = Vec2::new(30.0 + (i % 2) as f32 * 1.0, -40.0);
             pet.update(DT, Input::at(c));
         }
-        assert_eq!(pet.state(), State::Idle);
+        assert_eq!(pet.state(), State::Stretch, "thức dậy là vươn vai");
         // Con trỏ ở xa và đứng yên thì không đánh thức.
         let mut pet = Pet::new(PetConfig::default(), Vec2::ZERO);
         run(&mut pet, Vec2::new(0.0, -45.0), 30.0);

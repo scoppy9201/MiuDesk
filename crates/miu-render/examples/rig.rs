@@ -51,6 +51,19 @@ const SCENARIOS: &[Scenario] = &[
         shots: &[0.2, 0.6, 1.2, 3.0, 8.0, 30.0],
     },
     Scenario {
+        // Ngủ say rồi con trỏ rê qua: thức dậy vươn vai.
+        name: "stretch",
+        input: |t| {
+            let x = if t < 30.0 {
+                60.0
+            } else {
+                60.0 + (t - 30.0) * 900.0
+            };
+            Input::at(Vec2::new(x.min(400.0), -40.0))
+        },
+        shots: &[30.1, 30.4, 30.7, 31.0, 31.3, 31.6],
+    },
+    Scenario {
         name: "pounce",
         input: |t| {
             Input::at(if t < 1.0 {

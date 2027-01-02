@@ -643,6 +643,115 @@ fn apply_gestures(s: &mut Skeleton, p: &Pose) {
         }
     }
     pounce(s, p);
+    species_gestures(s, p);
+}
+
+/// Động tác riêng của từng loài: đuổi đuôi, nhồi bột, rửa mặt, gãi lưng, nghe ngóng.
+fn species_gestures(s: &mut Skeleton, p: &Pose) {
+    chase_tail(s, p.chase_tail);
+    knead(s, p.knead, p.time);
+    face_wash(s, p.wash, p.time);
+    back_scratch(s, p.scratch, p.time);
+    listen(s, p.listen, p.time);
+}
+
+/// Đuổi đuôi: ngoái đầu về một bên phía sau, đuôi cong ra trước cùng bên cho gần miệng.
+fn chase_tail(s: &mut Skeleton, k: f32) {
+    if k <= 0.0 {
+        return;
+    }
+    let turn = v(-14.0, 14.0, -8.0) * k;
+    for j in [&mut s.head, &mut s.ear_left, &mut s.ear_right] {
+        *j += turn;
+    }
+    s.snout += v(-30.0, 22.0, -12.0) * k;
+    s.neck += v(-5.0, 7.0, -3.0) * k;
+    s.chest.y += 4.0 * k;
+    // Đuôi quét ngang ra cùng bên, chóp đuôi chìa tới trước mõm.
+    let base = s.tail[0];
+    let tip = v(-6.0, 26.0, 22.0);
+    for (i, t) in s.tail.iter_mut().enumerate() {
+        let u = i as f32 / TAIL_SEGMENTS as f32;
+        let curl = base.lerp(tip, u) + v(-10.0 * (PI * u).sin(), 0.0, 0.0);
+        *t = t.lerp(curl, k);
+    }
+}
+
+/// Nhồi bột: hai chân trước thay nhau nhấc lên ấn xuống, đầu hơi cúi.
+fn knead(s: &mut Skeleton, k: f32, time: f32) {
+    if k <= 0.0 {
+        return;
+    }
+    for (i, phase) in [(FRONT_LEFT, 0.0), (FRONT_RIGHT, PI)] {
+        let press = (time * 5.5 + phase).sin().max(0.0);
+        s.legs[i].paw += v(5.0 + 3.0 * press, 0.0, 10.0 * press) * k;
+    }
+    // Vai lắc theo chân đang ấn, đầu cúi lim dim.
+    let rock = (time * 5.5).sin() * 2.0 * k;
+    for j in [&mut s.chest, &mut s.neck] {
+        j.y += rock;
+    }
+    for j in [&mut s.head, &mut s.snout, &mut s.ear_left, &mut s.ear_right] {
+        *j += v(0.0, rock * 0.6, -2.0 * k);
+    }
+}
+
+/// Rửa mặt: cúi đầu, hai chân trước đưa lên mõm xoa lên xoa xuống.
+fn face_wash(s: &mut Skeleton, k: f32, time: f32) {
+    if k <= 0.0 {
+        return;
+    }
+    let down = v(-1.0, 0.0, 3.0) * k;
+    for j in [&mut s.head, &mut s.snout, &mut s.ear_left, &mut s.ear_right] {
+        *j += down;
+    }
+    let rub = (time * 10.0).sin() * 3.5;
+    for (i, side) in [(FRONT_LEFT, 1.0), (FRONT_RIGHT, -1.0)] {
+        // Hai bàn chân trước mõm, lệch về phía người xem để đầu không che mất.
+        let target = s.snout + v(5.0, 3.5 * side - 8.0, -15.0 + rub * side);
+        let leg = &mut s.legs[i];
+        leg.paw = leg.paw.lerp(target, k);
+    }
+}
+
+/// Gãi lưng: đang đứng hai chân thì ngả lưng ra sau, ngoáy hông qua lại.
+fn back_scratch(s: &mut Skeleton, k: f32, time: f32) {
+    if k <= 0.0 {
+        return;
+    }
+    let wiggle = (time * 9.0).sin() * 4.5 * k;
+    s.hips.y += wiggle;
+    s.spine.y += wiggle * 0.6;
+    for leg in &mut s.legs[2..] {
+        leg.root.y += wiggle;
+    }
+    for j in [
+        &mut s.chest,
+        &mut s.neck,
+        &mut s.head,
+        &mut s.snout,
+        &mut s.ear_left,
+        &mut s.ear_right,
+    ] {
+        j.x -= 4.0 * k;
+    }
+    for leg in &mut s.legs[..2] {
+        leg.root.x -= 4.0 * k;
+        leg.paw.x -= 4.0 * k;
+    }
+    s.snout.z += 2.0 * k;
+}
+
+/// Nghe ngóng: dỏng tai cao, nghiêng đầu chậm sang trái rồi sang phải.
+fn listen(s: &mut Skeleton, k: f32, time: f32) {
+    if k <= 0.0 {
+        return;
+    }
+    let tilt = (time * 2.4).sin() * k;
+    s.ear_left += v(1.0, 0.0, 4.0 * k - 6.0 * tilt);
+    s.ear_right += v(1.0, 0.0, 4.0 * k + 6.0 * tilt);
+    s.head.y += 3.0 * tilt;
+    s.snout += v(0.0, 4.0 * tilt, 1.5 * k);
 }
 
 /// Nhảy cẫng: bật cao, giữa không trung vặn đầu một phía, hông một phía, đá hai chân sau.
@@ -1396,6 +1505,65 @@ mod tests {
                 );
             }
         }
+    }
+
+    #[test]
+    fn kneading_presses_the_front_paws_in_turn() {
+        let at = |time: f32| {
+            let pose = Pose {
+                sit: 1.0,
+                knead: 1.0,
+                time,
+                ..still_pose()
+            };
+            let s = target_skeleton(&pose);
+            (s.legs[FRONT_LEFT].paw.z, s.legs[FRONT_RIGHT].paw.z)
+        };
+        let (l, r) = at(0.3);
+        assert!(l > r + 3.0, "{l} {r}");
+        let (l, r) = at(0.3 + PI / 5.5);
+        assert!(r > l + 3.0, "{l} {r}");
+    }
+
+    #[test]
+    fn washing_brings_both_paws_to_the_face() {
+        let pose = Pose {
+            sit: 1.0,
+            wash: 1.0,
+            ..still_pose()
+        };
+        let s = target_skeleton(&pose);
+        for i in [FRONT_LEFT, FRONT_RIGHT] {
+            let d = (s.legs[i].paw - s.snout).length();
+            assert!(d < 20.0, "chân {i} cách mõm {d}");
+        }
+    }
+
+    #[test]
+    fn chasing_the_tail_brings_the_tail_tip_near_the_head() {
+        let still = target_skeleton(&still_pose());
+        let pose = Pose {
+            chase_tail: 1.0,
+            ..still_pose()
+        };
+        let s = target_skeleton(&pose);
+        let gap = |s: &Skeleton| (s.tail[TAIL_SEGMENTS] - s.snout).length();
+        assert!(gap(&s) < gap(&still) * 0.7, "{} {}", gap(&s), gap(&still));
+    }
+
+    #[test]
+    fn listening_perks_the_ears_and_tilts_the_head() {
+        let ears = |time: f32| {
+            let pose = Pose {
+                listen: 1.0,
+                time,
+                ..still_pose()
+            };
+            let s = target_skeleton(&pose);
+            s.ear_left.z - s.ear_right.z
+        };
+        let tilt = PI / 2.0 / 2.4;
+        assert!(ears(tilt) < -4.0 && ears(tilt * 3.0) > 4.0);
     }
 
     #[test]

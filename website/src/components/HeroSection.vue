@@ -8,7 +8,7 @@ import { petDescription, petFailed, petFood, petName, petReady, petState, petToy
 
 const base = import.meta.env.BASE_URL
 // Đủ loài trong một hàng ngắn.
-const heroPicks = ['Miu', 'Cam Cam', 'Bánh Bao', 'Trúc', 'Gấu Mật', 'Lu Lu', 'Hổ Con', 'Mun', 'Tuyết', 'Sữa']
+const heroPicks = ['Miu', 'Cam Cam', 'Bánh Bao', 'Trúc', 'Bò Sữa', 'Ủn Ỉn', 'Nai Nhí', 'Mật Ngọt', 'Bụt', 'Mèo Đỏ']
 const heroLineup = heroPicks.map((n) => characters.find((c) => c.name === n)!)
 const status = computed(() =>
     petFailed.value ? 'Trình duyệt này chưa chạy được WebAssembly' : petReady.value ? stateLabel() : 'Đang gọi mèo…',
@@ -52,7 +52,7 @@ onBeforeUnmount(() => clearInterval(timer))
         <div class="mx-auto max-w-3xl text-center">
             <h1 class="text-[2.6rem] leading-[1.08] text-balance sm:text-6xl md:text-[4.25rem]">Một người bạn nhỏ sống trên màn hình của bạn</h1>
             <p class="mx-auto mt-5 max-w-xl text-[17px] leading-relaxed text-muted">
-                Chọn mèo, cáo, thỏ, gấu hay cún. Bạn nhỏ chạy theo con trỏ, ngồi chờ khi bạn dừng tay, rình vồ khi bạn trêu và cuộn tròn ngủ khi bạn đi vắng. Chuột vẫn bấm
+                Chọn trong hơn 60 bạn nhỏ: mèo, cáo, thỏ, bò sữa, ong hay cả anh hùng khoác áo choàng. Bạn nhỏ chạy theo con trỏ, ngồi chờ khi bạn dừng tay, rình vồ khi bạn trêu và cuộn tròn ngủ khi bạn đi vắng. Chuột vẫn bấm
                 xuyên qua, công việc không bị cản.
             </p>
             <div class="mt-8 flex flex-wrap justify-center gap-2">

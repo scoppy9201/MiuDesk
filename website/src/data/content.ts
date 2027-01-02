@@ -1,3 +1,5 @@
+import roster from './roster.json'
+
 export const REPO = 'https://github.com/scoppy9201/MiuDesk'
 export const RELEASES = `${REPO}/releases`
 
@@ -53,62 +55,22 @@ export const suggestedNames = ['Miu', 'Mun', 'Bơ', 'Mochi', 'Tiêu', 'Xíu', 'S
 
 export const DOCS = `${import.meta.env.BASE_URL}docs`
 
-export const stats = [
-    { value: '15', label: 'nhân vật' },
-    { value: '7', label: 'loài' },
-    { value: '15', label: 'hành vi' },
-    { value: '4', label: 'phụ kiện' },
-]
+/** Một nhân vật dựng sẵn, xuất từ `crates/miu-render` bằng ví dụ `roster`. */
+export interface Character {
+    name: string
+    species: string
+    group: string
+    note: string
+}
 
-/** Nhân vật dựng sẵn, cùng thứ tự với `crates/miu-render/src/roster.rs`. */
-export const characters = [
-    { name: 'Miu', species: 'Mèo' },
-    { name: 'Mun', species: 'Mèo' },
-    { name: 'Tiêu', species: 'Mèo' },
-    { name: 'Bông', species: 'Mèo' },
-    { name: 'Sữa', species: 'Mèo' },
-    { name: 'Khói', species: 'Mèo' },
-    { name: 'Cam Cam', species: 'Cáo' },
-    { name: 'Bánh Bao', species: 'Thỏ' },
-    { name: 'Gấu Mật', species: 'Gấu' },
-    { name: 'Lu Lu', species: 'Cún' },
-    { name: 'Trúc', species: 'Gấu trúc' },
-    { name: 'Hổ Con', species: 'Hổ con' },
-    { name: 'Sô Cô La', species: 'Cún' },
-    { name: 'Tuyết', species: 'Cáo' },
-    { name: 'Hạt Dẻ', species: 'Thỏ' },
-    { name: 'Âm Dương', species: 'Mèo' },
-    { name: 'Bánh Mì', species: 'Cún' },
-    { name: 'Su Su', species: 'Chuột hamster' },
-    { name: 'Mây', species: 'Mèo' },
-    { name: 'Gừng', species: 'Mèo' },
-    { name: 'Mực', species: 'Mèo' },
-    { name: 'Kem Dâu', species: 'Mèo' },
-    { name: 'Ú', species: 'Mèo' },
-    { name: 'Sương', species: 'Mèo' },
-    { name: 'Mặt Nạ', species: 'Gấu mèo' },
-    { name: 'Lém', species: 'Gấu mèo' },
-    { name: 'Lửa', species: 'Gấu trúc đỏ' },
-    { name: 'Táo Đỏ', species: 'Gấu trúc đỏ' },
-    { name: 'Chít', species: 'Chuột nhắt' },
-    { name: 'Phô Mai', species: 'Chuột nhắt' },
-    { name: 'Be Be', species: 'Dê con' },
-    { name: 'Cỏ Non', species: 'Dê con' },
-    { name: 'Ngọc', species: 'Rồng con' },
-    { name: 'Than', species: 'Rồng con' },
-    { name: 'Băng', species: 'Gấu' },
-    { name: 'Nhọ', species: 'Cún' },
-    { name: 'Bắp', species: 'Chuột hamster' },
-    { name: 'Bạch Hổ', species: 'Hổ con' },
-    { name: 'Noel', species: 'Mèo' },
-    { name: 'Tuần Lộc', species: 'Cún' },
-    { name: 'Bông Tuyết', species: 'Gấu' },
-    { name: 'Rồng Tết', species: 'Rồng con' },
-    { name: 'Thỏ Ngọc', species: 'Thỏ' },
-    { name: 'Ma Lem', species: 'Mèo' },
-    { name: 'Tim', species: 'Mèo' },
-    { name: 'Xuân', species: 'Cáo' },
-]
+/** Nhân vật dựng sẵn, cùng thứ tự với app. Sinh lại: xem `website/README` hoặc CONTRIBUTING. */
+export const characters: Character[] = roster
+
+/** Các nhóm theo thứ tự xuất hiện. */
+export const groups = [...new Set(characters.map((c) => c.group))]
+
+/** Các loài theo thứ tự xuất hiện. */
+export const speciesList = [...new Set(characters.map((c) => c.species))]
 
 /** Vài tên tự do, mỗi tên sinh một chú mèo riêng. */
 export const galleryNames = [

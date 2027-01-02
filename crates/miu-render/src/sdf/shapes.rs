@@ -231,6 +231,9 @@ fn tail_layer(s: &Skeleton, look: &Appearance, f: &Frame) -> Layer {
         Species::Bear | Species::Panda => Some(4.5),
         Species::Goat => Some(3.6),
         Species::Pig => Some(2.8),
+        Species::Deer => Some(3.4),
+        // Koala gần như không có đuôi: một chỏm bé xíu giấu sau hông.
+        Species::Koala => Some(1.5),
         _ => None,
     };
     if let Some(r) = pom {
@@ -333,6 +336,7 @@ fn head_layer(s: &Skeleton, look: &Appearance, f: &Frame) -> Layer {
         // Bê: mõm to bè; heo: mõm ngắn tròn như khúc ống.
         Species::Cow => (fwd * 9.0 - up * 6.0, fwd * 12.5 - up * 6.8, 8.2, 7.4),
         Species::Pig => (fwd * 9.0 - up * 4.2, fwd * 13.5 - up * 4.4, 6.2, 6.0),
+        Species::Deer => (fwd * 9.0 - up * 5.0, fwd * 13.5 - up * 5.8, 5.6, 3.8),
         _ => (fwd * 9.0 - up * 5.5, fwd * 11.5 - up * 5.0, 5.5, 4.8),
     };
     head.prims.push(prim(
@@ -399,6 +403,18 @@ fn head_layer(s: &Skeleton, look: &Appearance, f: &Frame) -> Layer {
                 7.4,
                 2.2,
             ),
+            // Hươu: tai thuôn dài chìa xiên lên hai bên, dưới gạc.
+            Species::Deer => (
+                dir * (HEAD_R * 0.6),
+                (dir * 0.55 + left * (0.7 * side)) * (HEAD_R * 1.45),
+                5.4,
+                1.8,
+            ),
+            // Koala: tai tròn to xù, nằm hẳn hai bên đầu.
+            Species::Koala => {
+                let c = (up * 0.55 + left * (0.86 * side)) * HEAD_R;
+                (c, c, 9.6, 9.6)
+            }
             // Rồng: tai vây nhỏ vểnh ra sau.
             Species::Dragon => (
                 (up * 0.5 + left * (0.66 * side)) * HEAD_R,

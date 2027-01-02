@@ -198,6 +198,8 @@ fn nose_spot(h: &Head, look: &Appearance) -> Spot {
         Species::Goat => h.spot(0.93, 0.0, -0.34, 2.4),
         Species::Cow => h.spot(0.95, 0.0, -0.4, 3.0),
         Species::Pig => h.spot(0.98, 0.0, -0.2, 4.0),
+        Species::Deer => h.spot(0.96, 0.0, -0.3, 3.4),
+        Species::Koala => h.spot(0.97, 0.0, -0.1, 1.4),
         _ => h.spot(0.93, 0.0, -0.3, 0.2),
     }
 }
@@ -338,6 +340,32 @@ fn draw_mouth(pm: &mut Pixmap, h: &Head, pose: &Pose, look: &Appearance) {
     let a = smoothstep(-0.1, 0.25, nose.vis);
     let (up2, side) = h.screen_axes();
     let across = 0.35 + 0.65 * nose.vis.max(0.0);
+    if look.species == Species::Koala {
+        // Mũi koala: bầu dục đen to dựng đứng, có đốm sáng.
+        let roll = up2.x.atan2(-up2.y);
+        if let Some(n) = ellipse(nose.pos, 3.4 * k * across.max(0.5), 4.6 * k, roll) {
+            fill(pm, &n, [58, 54, 62], a);
+        }
+        let shine = nose.pos + up2 * (2.0 * k) - side * (0.9 * k);
+        if let Some(g) = ellipse(shine, 0.9 * k, 1.2 * k, roll) {
+            fill(pm, &g, [150, 146, 160], a * 0.8);
+        }
+        let mouth = nose.pos - up2 * (6.2 * k);
+        if let Some(path) = curve(
+            mouth + side * (1.6 * k),
+            mouth - up2 * (0.8 * k),
+            mouth - side * (1.6 * k),
+        ) {
+            stroke(
+                pm,
+                &path,
+                darken(pal.outline, 0.9),
+                a * 0.85,
+                0.9 * k.sqrt(),
+            );
+        }
+        return;
+    }
     if matches!(look.species, Species::Cow | Species::Pig) {
         draw_snout_pad(pm, h, look, nose.pos, a, across);
         let mouth = nose.pos - up2 * (6.0 * k);

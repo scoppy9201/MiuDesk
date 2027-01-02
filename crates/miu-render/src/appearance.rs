@@ -100,10 +100,14 @@ pub enum Species {
     Cow,
     /// Heo con: mõm tròn dẹt, tai tam giác cụp về trước, đuôi cuộn.
     Pig,
+    /// Hươu con: gạc nhỏ phân nhánh, tai thuôn, đốm trắng trên lưng, đuôi cụt.
+    Deer,
+    /// Koala: tai tròn thật to xù lông, mũi to sẫm hình bầu dục, không đuôi.
+    Koala,
 }
 
 impl Species {
-    pub const ALL: [Species; 15] = [
+    pub const ALL: [Species; 17] = [
         Species::Cat,
         Species::Fox,
         Species::Bunny,
@@ -119,6 +123,8 @@ impl Species {
         Species::Dragon,
         Species::Cow,
         Species::Pig,
+        Species::Deer,
+        Species::Koala,
     ];
 
     /// Mã lưu trong tệp cấu hình.
@@ -139,6 +145,8 @@ impl Species {
             Species::Dragon => "dragon",
             Species::Cow => "cow",
             Species::Pig => "pig",
+            Species::Deer => "deer",
+            Species::Koala => "koala",
         }
     }
 
@@ -164,6 +172,8 @@ impl Species {
             Species::Dragon => "Rồng con",
             Species::Cow => "Bê con",
             Species::Pig => "Heo con",
+            Species::Deer => "Hươu con",
+            Species::Koala => "Koala",
         }
     }
 
@@ -176,7 +186,10 @@ impl Species {
         c.dive_pounce = self == Species::Fox;
         c.rears_up = matches!(self, Species::Bear | Species::Panda);
         // Gấu, gấu trúc và thỏ không chạy vòng quanh con trỏ.
-        if matches!(self, Species::Bear | Species::Panda | Species::Bunny) {
+        if matches!(
+            self,
+            Species::Bear | Species::Panda | Species::Bunny | Species::Koala
+        ) {
             c.zoom_chance = 0.0;
         }
         c.chases_tail = matches!(
@@ -188,10 +201,18 @@ impl Species {
             self,
             Species::Bunny | Species::Hamster | Species::Raccoon | Species::Mouse
         );
-        c.scratches_back = matches!(self, Species::Bear | Species::Panda | Species::RedPanda);
+        c.scratches_back = matches!(
+            self,
+            Species::Bear | Species::Panda | Species::RedPanda | Species::Koala
+        );
         c.listens = matches!(
             self,
-            Species::Fox | Species::Bunny | Species::Mouse | Species::Goat | Species::Cow
+            Species::Fox
+                | Species::Bunny
+                | Species::Mouse
+                | Species::Goat
+                | Species::Cow
+                | Species::Deer
         );
         // Heo con hay dụi mõm xuống đất đánh hơi như đang tìm đồ ăn.
         if self == Species::Pig {
@@ -207,11 +228,15 @@ impl Species {
         match self {
             Species::Cat | Species::Tiger | Species::Dragon => Food::Fish,
             Species::Puppy => Food::Bone,
-            Species::Bunny | Species::Hamster | Species::Mouse | Species::Goat | Species::Cow => {
-                Food::Carrot
-            }
+            Species::Bunny
+            | Species::Hamster
+            | Species::Mouse
+            | Species::Goat
+            | Species::Cow
+            | Species::Deer => Food::Carrot,
             Species::Bear => Food::Honey,
-            Species::Panda | Species::RedPanda => Food::Bamboo,
+            // Koala nhai lá; gần nhất trong các món là cành tre lá xanh.
+            Species::Panda | Species::RedPanda | Species::Koala => Food::Bamboo,
             Species::Fox | Species::Raccoon | Species::Pig => Food::Berry,
         }
     }

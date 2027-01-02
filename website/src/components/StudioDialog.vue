@@ -9,8 +9,15 @@ const props = defineProps<{ name: string; style: string; editable: boolean; spec
 const emit = defineEmits<{ close: []; edit: []; saved: [SavedStyle] }>()
 
 /** Các trường của kiểu dạng chữ (xem miu-wasm `style_text`). */
-type Fields = [string, string, string, string, string, string, string, string, string, string, string, string]
-const parse = (s: string) => s.split('|') as Fields
+type Fields = string[]
+/** Kiểu cũ chỉ có 12 trường: thêm viền giấy trắng dày 1 và câu nói trống. */
+const TAIL = ['1.000', 'fffdfa', '']
+const parse = (s: string): Fields => {
+    const f = s.split('|')
+    const head = f.slice(0, 14)
+    while (head.length < 14) head.push(TAIL[head.length - 12] ?? '')
+    return [...head, f.slice(14).join('|')]
+}
 const fields = ref<Fields>(parse(props.style))
 const title = ref(props.editable ? props.name : props.name)
 const text = computed(() => fields.value.join('|'))
@@ -75,7 +82,14 @@ const kind = ref(0)
 const turn = ref(0)
 const backdrops = ['#c8ece4', '#fbe4ea', '#dfe9fa', '#faf0cf', '#fde5d3', '#ebe3f7']
 const stage = ref(backdrop(props.name))
-const says = ref('Meo!')
+const says = computed({
+    get: () => fields.value[14] ?? '',
+    set: (v: string) => set(14, v.slice(0, 24)),
+})
+const edges: [string, string][] = [
+    ['fffdfa', 'Giấy trắng'], ['f6ecd8', 'Kem'], ['f9d3dd', 'Hồng'], ['fbe6a2', 'Vàng'],
+    ['c9eedd', 'Xanh bạc hà'], ['cfe2f8', 'Xanh trời'], ['e3d7f5', 'Tím nhạt'], ['2b2a33', 'Mực'],
+]
 const showSays = ref(false)
 
 const speciesName = computed(() => speciesList.value.find(([id]) => id === fields.value[0])?.[1] ?? props.species)
@@ -241,7 +255,7 @@ const pct = (v: number) => `${Math.round(v * 100)}%`
                         @keydown="stageKey"
                     >
                         <canvas ref="canvas" aria-hidden="true" class="pointer-events-none max-h-full max-w-full object-contain" />
-                        <span v-if="showSays && says" class="absolute top-8 left-1/2 ml-10 rounded-2xl rounded-bl-sm border-2 border-ink bg-paper px-3 py-1 text-sm font-bold">{{ says }}</span>
+                        <span v-if="showSays" class="absolute top-8 left-1/2 ml-10 rounded-2xl rounded-bl-sm border-2 border-ink bg-paper px-3 py-1 text-sm font-bold">{{ says || 'Meo!' }}</span>
                         <span class="absolute top-3 left-4 text-[13px] text-ink/60">Kéo để xoay</span>
                     </div>
                     <div class="border-t border-line p-3">
@@ -379,7 +393,17 @@ const pct = (v: number) => `${Math.round(v * 100)}%`
                                 <span>Câu cửa miệng</span>
                                 <input v-model="says" type="text" maxlength="24" class="input" @focus="showSays = true" />
                             </label>
-                            <p class="text-[13.5px] text-muted">Viền trắng dày quanh bạn nhỏ được vẽ sẵn như một miếng sticker. Bấm “Nói” dưới sân khấu để xem câu cửa miệng.</p>
+                            <label class="field">
+                                <span class="flex justify-between">Độ dày viền <b>{{ Number(fields[12]).toFixed(2) }}</b></span>
+                                <input type="range" min="0" max="2" step="0.05" :value="fields[12]" @input="set(12, ($event.target as HTMLInputElement).value)" />
+                                <small class="text-muted">Kéo về 0 để bỏ viền.</small>
+                            </label>
+                            <div class="field">
+                                <span>Màu viền <code>{{ hex(fields[13]) }}</code></span>
+                                <div class="swatches">
+                                    <button v-for="[c, n] in edges" :key="c" type="button" class="swatch" :style="{ background: hex(c) }" :aria-label="n" :title="n" :aria-pressed="fields[13] === c" @click="set(13, c)" />
+                                </div>
+                            </div>
                         </template>
 
                         <template v-else>

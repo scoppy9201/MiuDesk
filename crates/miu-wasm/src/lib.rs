@@ -594,10 +594,11 @@ fn unhex(s: &str) -> Option<[u8; 3]> {
 
 /// Kiểu nhân vật dạng chữ cho trang web, các trường cách nhau bởi `|`:
 /// loài, kiểu lông, màu lông, màu phụ, màu mắt, mắt trái (`-` nếu không), phụ kiện,
-/// màu phụ kiện, độ mũm mĩm, cỡ tai, cỡ mắt, độ dài đuôi.
+/// màu phụ kiện, độ mũm mĩm, cỡ tai, cỡ mắt, độ dài đuôi, độ dày viền, màu viền và câu
+/// nói (đặt cuối để câu có dấu `|` vẫn đọc đúng).
 fn style_text(s: &Style) -> String {
     format!(
-        "{}|{}|{}|{}|{}|{}|{}|{}|{:.3}|{:.3}|{:.3}|{:.3}",
+        "{}|{}|{}|{}|{}|{}|{}|{}|{:.3}|{:.3}|{:.3}|{:.3}|{:.3}|{}|{}",
         s.species.id(),
         s.pattern.id(),
         hex(s.fur),
@@ -610,13 +611,16 @@ fn style_text(s: &Style) -> String {
         s.ear_size,
         s.eye_size,
         s.tail_length,
+        s.edge,
+        hex(s.edge_color),
+        s.says,
     )
 }
 
 /// Đọc kiểu dạng chữ; trường hỏng thì giữ giá trị mặc định.
 fn parse_style(text: &str) -> Style {
     let mut s = Style::default();
-    let f: Vec<&str> = text.split('|').collect();
+    let f: Vec<&str> = text.splitn(15, '|').collect();
     let get = |i: usize| f.get(i).copied().unwrap_or("");
     if let Some(v) = Species::from_id(get(0)) {
         s.species = v;
@@ -652,6 +656,15 @@ fn parse_style(text: &str) -> Style {
         if let Ok(v) = get(8 + i).parse::<f32>() {
             *slot = v;
         }
+    }
+    if let Ok(v) = get(12).parse::<f32>() {
+        s.edge = v;
+    }
+    if let Some(v) = unhex(get(13)) {
+        s.edge_color = v;
+    }
+    if f.len() > 14 {
+        s.says = get(14).to_string();
     }
     s.clamped()
 }
@@ -769,5 +782,18 @@ mod style_tests {
     fn style_text_round_trips() {
         let s = Style::from_appearance(&Appearance::from_name("Vòi Vòi"));
         assert_eq!(parse_style(&style_text(&s)), s.clone().clamped());
+        let mut t = s.clone();
+        t.says = "Ò|e".into();
+        t.edge = 0.4;
+        t.edge_color = [1, 2, 3];
+        assert_eq!(parse_style(&style_text(&t)), t.clone().clamped());
+    }
+
+    #[test]
+    fn old_style_text_keeps_default_edge() {
+        let old = "cat|tabby|f08c2e|b9531a|3a8f4a|-|none|d94a4a|1.000|1.000|1.000|1.000";
+        let s = parse_style(old);
+        assert_eq!(s.edge, Style::default().edge);
+        assert!(s.says.is_empty());
     }
 }

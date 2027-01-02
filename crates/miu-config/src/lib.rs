@@ -60,6 +60,9 @@ pub struct SavedStyle {
     pub ear_size: f32,
     pub eye_size: f32,
     pub tail_length: f32,
+    pub edge: f32,
+    pub edge_color: [u8; 3],
+    pub says: String,
 }
 
 impl Default for SavedStyle {
@@ -78,6 +81,9 @@ impl Default for SavedStyle {
             ear_size: 1.0,
             eye_size: 1.0,
             tail_length: 1.0,
+            edge: 1.0,
+            edge_color: [255, 253, 250],
+            says: String::new(),
         }
     }
 }

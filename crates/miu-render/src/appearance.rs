@@ -459,6 +459,10 @@ pub struct Appearance {
     pub patches: Vec<Patch>,
     /// Màu mắt trái khi hai mắt khác màu (mèo "mắt âm dương").
     pub odd_eye: Option<Rgb>,
+    /// Độ dày viền sticker, 0 là bỏ viền, 1 là mặc định.
+    pub edge: f32,
+    /// Màu viền sticker.
+    pub edge_color: Rgb,
     odd_eye_name: &'static str,
     fur_name: &'static str,
     eye_name: &'static str,
@@ -622,6 +626,8 @@ impl Appearance {
             tail_length: 1.0,
             patches: Vec::new(),
             odd_eye: None,
+            edge: 1.0,
+            edge_color: crate::EDGE_PAPER,
             odd_eye_name: "",
             fur_name: "cam",
             eye_name: "xanh lá",
@@ -722,6 +728,8 @@ impl Appearance {
             ear_color,
             patches,
             odd_eye: None,
+            edge: 1.0,
+            edge_color: crate::EDGE_PAPER,
             odd_eye_name: "",
             fur_name: fur.name,
             eye_name,
@@ -818,6 +826,8 @@ impl Appearance {
             ear_color,
             patches: Vec::new(),
             odd_eye: None,
+            edge: 1.0,
+            edge_color: crate::EDGE_PAPER,
             odd_eye_name: "",
             fur_name,
             eye_name,

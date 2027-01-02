@@ -16,10 +16,13 @@ use miu_core::Trick;
 use crate::stage::{self, Stage};
 use crate::view::to_image;
 
+/// Chỗ đặt ảnh trong sân khấu: trái, trên, rộng, cao.
+type Placed = (f32, f32, f32, f32);
+
 pub struct StageView {
     stage: Stage,
     /// Khung hình hiện tại và chỗ đặt nó trong sân khấu.
-    frame: Option<(Arc<RenderImage>, f32, f32)>,
+    frame: Option<(Arc<RenderImage>, Placed)>,
     /// Vùng sân khấu trên cửa sổ, để đổi toạ độ chuột.
     bounds: Rc<Cell<Option<Bounds<Pixels>>>>,
     last_tick: Instant,
@@ -85,7 +88,7 @@ impl StageView {
         self.last_tick = now;
         let f = self.stage.step(dt);
         if let Some(im) = to_image(&f.image)
-            && let Some((old, _, _)) = self.frame.replace((im, f.x, f.y))
+            && let Some((old, _)) = self.frame.replace((im, f.placed()))
         {
             // Trả ảnh cũ khỏi bộ nhớ GPU ngay, không đợi dọn dẹp.
             cx.drop_image(old, None);
@@ -110,11 +113,15 @@ impl Render for StageView {
                     .absolute()
                     .size_full(),
             )
-            .children(
-                self.frame
-                    .clone()
-                    .map(|(im, x, y)| img(im).absolute().left(px(x)).top(px(y))),
-            )
+            .children(self.frame.clone().map(|(im, (x, y, w, h))| {
+                img(im)
+                    .absolute()
+                    .left(px(x))
+                    .top(px(y))
+                    .w(px(w))
+                    .h(px(h))
+                    .object_fit(gpui::ObjectFit::Fill)
+            }))
             .on_mouse_down(
                 MouseButton::Left,
                 cx.listener(|this, ev: &MouseDownEvent, _, cx| {

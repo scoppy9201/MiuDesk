@@ -114,10 +114,12 @@ pub enum Species {
     Hedgehog,
     /// Rái cá: thân dài, mõm bè có ria, tai tròn xíu, đuôi to khoẻ thon dần về chóp.
     Otter,
+    /// Sói con: tai nhọn dựng cao, mõm dài, đuôi xù, yếm sáng; hay ngồi ngửa cổ tru.
+    Wolf,
 }
 
 impl Species {
-    pub const ALL: [Species; 22] = [
+    pub const ALL: [Species; 23] = [
         Species::Cat,
         Species::Fox,
         Species::Bunny,
@@ -140,6 +142,7 @@ impl Species {
         Species::Squirrel,
         Species::Hedgehog,
         Species::Otter,
+        Species::Wolf,
     ];
 
     /// Mã lưu trong tệp cấu hình.
@@ -167,6 +170,7 @@ impl Species {
             Species::Squirrel => "squirrel",
             Species::Hedgehog => "hedgehog",
             Species::Otter => "otter",
+            Species::Wolf => "wolf",
         }
     }
 
@@ -199,6 +203,7 @@ impl Species {
             Species::Squirrel => "Sóc",
             Species::Hedgehog => "Nhím",
             Species::Otter => "Rái cá",
+            Species::Wolf => "Sói con",
         }
     }
 
@@ -256,6 +261,8 @@ impl Species {
         c.curls_up = self == Species::Hedgehog;
         // Rái cá hay ngồi chụm tay xoa xoa như đang chà hòn sỏi.
         c.rubs_paws = self == Species::Otter;
+        // Sói con thỉnh thoảng ngồi ngửa cổ tru một tràng dài.
+        c.howls = self == Species::Wolf;
         if c.curls_up {
             c.startle_time = 2.0;
         }
@@ -270,7 +277,7 @@ impl Species {
             Species::Cat | Species::Tiger | Species::Dragon | Species::Lion | Species::Otter => {
                 Food::Fish
             }
-            Species::Puppy => Food::Bone,
+            Species::Puppy | Species::Wolf => Food::Bone,
             Species::Bunny
             | Species::Hamster
             | Species::Mouse
@@ -304,6 +311,8 @@ impl Species {
             Species::Hedgehog => (0.8, 1.25),
             // Rái cá uốn người lướt nhanh, bám theo con trỏ rất lanh.
             Species::Otter => (1.08, 1.2),
+            // Sói chạy bền, sải dài.
+            Species::Wolf => (1.1, 1.0),
             _ => (1.0, 1.0),
         };
         c.max_speed *= speed;

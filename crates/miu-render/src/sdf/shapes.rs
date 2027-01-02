@@ -264,6 +264,10 @@ fn tail_layer(s: &Skeleton, look: &Appearance, f: &Frame) -> Layer {
             Species::Squirrel => {
                 (4.2 + 7.4 * (std::f32::consts::PI * (0.15 + 0.8 * t)).sin().powf(0.6)) * k
             }
+            // Sói: đuôi xù dày, rủ thấp.
+            Species::Wolf => {
+                (3.8 + 4.2 * (std::f32::consts::PI * t.min(0.95)).sin().powf(0.7) - 1.2 * t) * k
+            }
             // Rái cá: đuôi to khoẻ ở gốc, thon đều về chóp.
             Species::Otter => (5.6 - 3.8 * t) * k,
             // Sư tử: đuôi mảnh, chóp có chùm lông tròn.
@@ -349,6 +353,8 @@ fn head_layer(s: &Skeleton, look: &Appearance, f: &Frame) -> Layer {
         Species::Cow => (fwd * 9.0 - up * 6.0, fwd * 12.5 - up * 6.8, 8.2, 7.4),
         Species::Pig => (fwd * 9.0 - up * 4.2, fwd * 13.5 - up * 4.4, 6.2, 6.0),
         Species::Deer => (fwd * 9.0 - up * 5.0, fwd * 13.5 - up * 5.8, 5.6, 3.8),
+        // Sói: mõm dài chắc, to hơn mõm cáo.
+        Species::Wolf => (fwd * 9.0 - up * 5.0, fwd * 15.5 - up * 5.8, 6.6, 3.8),
         // Rái cá: mõm ngắn bè, đầu tròn dẹt.
         Species::Otter => (fwd * 8.5 - up * 5.5, fwd * 12.0 - up * 5.8, 6.8, 6.0),
         // Nhím: mõm nhọn dài, chúi xuống một chút.
@@ -398,6 +404,8 @@ fn ear_shape(
             let c = dir * (HEAD_R * 0.92);
             (c, c, 4.4, 4.4)
         }
+        // Sói: tai tam giác dựng cao, gốc rộng.
+        Species::Wolf => (dir * (HEAD_R * 0.6), dir * (HEAD_R * 1.42), 7.6, 1.6),
         // Rái cá: tai tròn xíu nằm thấp hai bên đầu.
         Species::Otter => {
             let c = dir * (HEAD_R * 0.9) - up * 2.0;

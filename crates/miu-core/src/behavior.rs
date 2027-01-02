@@ -806,10 +806,7 @@ impl Pet {
                 };
                 self.chase(dt, to, dist);
                 if self.state.is_resting() {
-                    // Lâu không được ngó ngàng: ngồi nhìn về phía con trỏ, chờ đợi.
-                    if self.emotion.expectant() && self.vel.length() < self.cfg.still_speed {
-                        self.face(to.x);
-                    }
+                    self.wait_for_attention(to.x);
                     self.watch_for_play(dt, moved, dist);
                     self.maybe_idle_action(dt);
                 }
@@ -1303,6 +1300,14 @@ impl Pet {
         p.rear = approach(p.rear, rear, 5.0, dt);
         p.wag = approach(p.wag, wag, 4.0, dt);
         p.pant = approach(p.pant, pant, 5.0, dt);
+        self.feel(dt, dist);
+    }
+
+    /// Lâu không được ngó ngàng: đứng yên thì quay về phía con trỏ, chờ đợi.
+    fn wait_for_attention(&mut self, dx: f32) {
+        if self.emotion.expectant() && self.vel.length() < self.cfg.still_speed {
+            self.face(dx);
+        }
     }
 
     /// Cảm xúc theo trạng thái và con trỏ: vui, tò mò, buồn ngủ, mồ hôi, bong bóng.
@@ -1345,7 +1350,6 @@ impl Pet {
         let startle_on = state == State::Startled && t < c.startle_time * 0.7;
         self.count_bites();
         self.mood(dt, dist);
-        self.feel(dt, dist);
         let c = &self.cfg;
         // Ngáp: há dần, giữ, rồi khép lại.
         let yawn_target = if state == State::Yawn {

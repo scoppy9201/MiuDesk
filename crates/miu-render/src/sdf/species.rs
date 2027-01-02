@@ -214,7 +214,32 @@ fn draw_cape(pm: &mut Pixmap, s: &Skeleton, look: &Appearance, f: &Frame, time: 
     }
 }
 
+/// Bờm sư tử: vòng chỏm lông tròn quanh đầu, vẽ sau cùng nên đầu che phần giữa.
+fn draw_mane(pm: &mut Pixmap, s: &Skeleton, look: &Appearance, f: &Frame) {
+    let k = f.scale;
+    let c = f.to_screen(s.head);
+    let mane = look.palette.stripe;
+    let ring = HEAD_R * 1.08 * k;
+    let tufts = 14;
+    for i in 0..tufts {
+        let a = i as f32 / tufts as f32 * std::f32::consts::TAU;
+        let p = c + V2::new(a.cos(), a.sin() * 0.95) * ring;
+        let r = (6.2 + 1.2 * ((i * 7) % 3) as f32 * 0.5) * k;
+        if let Some(path) = ellipse(p, r, r, 0.0) {
+            fill(pm, &path, mane, 1.0);
+            stroke(pm, &path, look.palette.outline, 1.0, 1.0 * k.sqrt());
+        }
+    }
+    // Lấp kín giữa vòng cho khỏi lộ khe.
+    if let Some(core) = ellipse(c, ring, ring * 0.95, 0.0) {
+        fill(pm, &core, mane, 1.0);
+    }
+}
+
 pub fn draw_back(pm: &mut Pixmap, s: &Skeleton, look: &Appearance, f: &Frame, time: f32) {
+    if look.species == Species::Lion {
+        draw_mane(pm, s, look, f);
+    }
     if look.accessory == crate::Accessory::Cape {
         draw_cape(pm, s, look, f, time);
     }

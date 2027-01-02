@@ -2,6 +2,8 @@
 
 ## Chưa phát hành
 
+- Thêm sói con: tai tam giác dựng cao, mõm dài, đuôi xù, yếm sáng, má và chấm mày sáng kiểu husky, mắt hổ phách. Sói có nết riêng: ngồi ngửa cổ tru lên trời, kèm tiếng tru "a-ooo" mới tổng hợp, cao dần, ngân có rung rồi hạ xuống; tiếng tru phát cả trên trang web. Bốn nhân vật: Trăng Rằm, Bắc Cực, Chú Cuội và Nanh Bạc.
+
 - Thêm rái cá: thân dài, mõm bè, tai tròn xíu, đuôi to thon dần, yếm sáng dưới cằm. Rái cá lướt theo con trỏ lanh lẹ, thích cá, và có nết riêng: ngồi chụm hai tay trước ngực xoa xoa như chà hòn sỏi. Nút "Xoa tay" có trong cửa sổ cài đặt. Bốn nhân vật: Rái Rái, Sò Điệp, Phao Bơi và Sóng Ngầm.
 
 - Thêm nhím: mặt be mõm nhọn, tai tròn bé, lưng phủ gai sẫm xoè ra. Giật mình thì không nảy lên mà cuộn tròn thành quả bóng gai, nằm im một lúc rồi mới mở ra. Nhím đi lon ton, hay lôi quả mọng ra gặm. Bốn nhân vật: Gai Gai, Sữa Chua, Chôm Chôm và Giáp Gai.

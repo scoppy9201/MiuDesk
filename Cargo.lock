@@ -4214,7 +4214,9 @@ dependencies = [
  "miu-config",
  "miu-core",
  "miu-render",
+ "raw-window-handle",
  "smallvec",
+ "windows 0.61.3",
 ]
 
 [[package]]

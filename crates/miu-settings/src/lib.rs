@@ -3,6 +3,7 @@
 //! Chạy được trên Windows, Linux và macOS. Phần riêng của từng hệ điều hành (chạy cùng
 //! Windows) được truyền vào qua `Hooks`, nên crate này không phụ thuộc `miu-platform`.
 
+mod place;
 mod preview;
 mod stage;
 mod stage_view;

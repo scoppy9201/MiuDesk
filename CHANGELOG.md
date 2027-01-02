@@ -2,6 +2,10 @@
 
 ## Chưa phát hành
 
+- Làm mới trang web: phần chọn nhân vật có ô tìm kiếm (gõ không dấu vẫn ra), lọc theo nhóm, thẻ nền pastel kèm lời giới thiệu và nút xem thêm thay cho bức tường 46 thẻ. Danh sách nhân vật giờ xuất thẳng từ mã Rust (`cargo run -q -p miu-render --example roster > website/src/data/roster.json`) nên trang luôn đủ cả 67 nhân vật như trong app.
+
+- Trình tạo nhân vật tự mở rộng cửa sổ khi vào và thu về cỡ cũ khi rời đi, nên sân khấu và bảng chỉnh nằm cạnh nhau thay vì chồng lên nhau trong hộp nhỏ. Ô đặt tên, nút ngẫu nhiên và nút lưu chuyển lên thanh trên cùng, luôn trong tầm mắt.
+
 - Thêm nhóm nhân vật Anh hùng với hai phụ kiện mới: áo choàng bay phấp phới sau lưng và mặt nạ khoét lỗ mắt, có dải buộc phía sau. Tám nhân vật: Mèo Đỏ, Bóng Đêm, Khiên Xanh, Cáo Bạc, Rồng Lửa, Ong Sấm, Gấu Thép và Heo Dũng Sĩ. Cả hai phụ kiện đều chọn được trong phần tự tạo nhân vật.
 
 - Thêm ong, loài đầu tiên biết bay: thân bay lơ lửng trên bóng của mình và nhấp nhô nhẹ, đôi cánh trong suốt vỗ liên tục, râu có núm, thân vàng sọc đen; ngủ thì đáp xuống. Ba nhân vật: Mật Ngọt, Vo Ve và Ong Chúa. Ong thích mật ong.

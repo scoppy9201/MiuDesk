@@ -46,6 +46,21 @@ const SCENARIOS: &[Scenario] = &[
         shots: &[0.95, 1.05, 1.12, 1.2, 1.3, 1.5],
     },
     Scenario {
+        // Chạy, phanh, quay đầu: tai và đuôi trễ nhịp, nảy quá rồi lặng.
+        name: "springs",
+        input: |t| {
+            let x = if t < 1.0 {
+                900.0
+            } else if t < 1.8 {
+                300.0
+            } else {
+                -600.0
+            };
+            Input::at(Vec2::new(x, 0.0))
+        },
+        shots: &[0.9, 1.15, 1.25, 1.35, 1.45, 1.55, 1.7, 2.0],
+    },
+    Scenario {
         name: "rest",
         input: |_| Input::at(Vec2::new(60.0, -40.0)),
         shots: &[0.2, 0.6, 1.2, 3.0, 8.0, 30.0],
@@ -143,6 +158,7 @@ fn main() {
     let (cw, ch) = r.size();
     let mut timer = CatRenderer::new(1.0, Palette::default());
     let mut times = Vec::new();
+    let mut updates = Vec::new();
     for sc in SCENARIOS {
         let mut pet = Pet::new(PetConfig::default(), Vec2::ZERO);
         let cols = sc.shots.len() as u32;
@@ -151,7 +167,9 @@ fn main() {
         let mut t = 0.0_f32;
         let mut next = 0;
         while next < sc.shots.len() {
+            let start = Instant::now();
             pet.update(dt, (sc.input)(t));
+            updates.push(start.elapsed().as_secs_f64() * 1e6);
             t += dt;
             let start = Instant::now();
             timer.render_rig(pet.rig().skeleton(), pet.pose(), 0.0, 0.0);
@@ -191,6 +209,8 @@ fn main() {
         times[times.len() - 1],
         times.len()
     );
+    let update = updates.iter().sum::<f64>() / updates.len() as f64;
+    println!("cập nhật hành vi và bộ xương: trung bình {update:.1} µs mỗi khung");
 }
 
 /// Một hàng mèo theo tên, đứng nghiêng và quay mặt ra.

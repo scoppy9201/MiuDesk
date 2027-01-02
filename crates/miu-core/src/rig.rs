@@ -651,6 +651,7 @@ fn species_gestures(s: &mut Skeleton, p: &Pose) {
     listen(s, p.listen, p.time);
     sniff(s, p.sniff, p.time);
     waggle(s, p.waggle, p.time);
+    curl(s, p.curl, p.time);
     wonder_tilt(s, p.wonder * (1.0 - p.listen) * (1.0 - p.sleep));
 }
 
@@ -828,6 +829,48 @@ fn wonder_tilt(s: &mut Skeleton, k: f32) {
     s.ear_right.z += 1.2 * k;
     s.head.y += 0.6 * k;
     s.snout.z -= 0.6 * k;
+}
+
+/// Cuộn tròn: hông dồn về ngực, lưng gù cao, đầu rúc vào bụng, chân thu gọn dưới thân.
+/// Cả khối hạ xuống sát đất thành một quả bóng; lúc nằm cuộn thì thở phập phồng khẽ.
+fn curl(s: &mut Skeleton, k: f32, time: f32) {
+    if k <= 0.0 {
+        return;
+    }
+    let mid = s.hips.lerp(s.chest, 0.5);
+    let breathe = (time * 3.0).sin() * 0.6 * k;
+    let drop = |j: &mut Vec3, pull: f32| {
+        *j = j.lerp(mid, pull * k);
+        j.z -= 9.0 * k;
+    };
+    drop(&mut s.hips, 0.45);
+    drop(&mut s.chest, 0.4);
+    drop(&mut s.spine, 0.0);
+    s.spine.z += (5.0 + breathe) * k;
+    // Đầu rúc xuống trước ngực, mõm chúi vào bụng.
+    let head = s.chest + v(5.0, 0.0, -3.0);
+    let shift = head.lerp(s.head, 1.0 - k) - s.head;
+    for j in [&mut s.head, &mut s.ear_left, &mut s.ear_right] {
+        *j += shift;
+    }
+    s.neck = s.neck.lerp(s.chest.lerp(s.head, 0.5), k);
+    let snout = s.head + v(-3.0, 0.0, -7.0);
+    s.snout = (s.snout + shift).lerp(snout, k);
+    s.ear_left += v(-2.0, 0.0, -2.0) * k;
+    s.ear_right += v(-2.0, 0.0, -2.0) * k;
+    // Chân thu vào dưới bụng, khuất sau lớp gai.
+    let hips = s.hips;
+    let chest = s.chest;
+    for (i, leg) in s.legs.iter_mut().enumerate() {
+        let body = if i < 2 { chest } else { hips };
+        leg.root = leg.root.lerp(body, 0.5 * k);
+        let paw = body + v(0.0, (leg.root.y - body.y) * 0.6, -6.0);
+        leg.paw = leg.paw.lerp(paw, k);
+        leg.knee = leg.root.lerp(leg.paw, 0.5);
+    }
+    for t in &mut s.tail {
+        *t = t.lerp(hips + v(-3.0, 0.0, -2.0), k);
+    }
 }
 
 /// Nhảy cẫng: bật cao, giữa không trung vặn đầu một phía, hông một phía, đá hai chân sau.

@@ -69,6 +69,16 @@ pub struct Pose {
     pub dive: f32,
     /// Mức đứng thẳng trên hai chân sau, 0..1.
     pub rear: f32,
+    /// Mức xoay vòng đuổi đuôi, 0..1: đầu ngoái về sau, đuôi cong ra trước.
+    pub chase_tail: f32,
+    /// Mức ngồi nhồi bột, 0..1: hai chân trước thay nhau ấn xuống.
+    pub knead: f32,
+    /// Mức ngồi xoa mặt bằng hai chân trước, 0..1.
+    pub wash: f32,
+    /// Mức đứng ngoáy hông gãi lưng, 0..1.
+    pub scratch: f32,
+    /// Mức đứng im nghe ngóng, 0..1: nghiêng đầu qua lại, dỏng tai.
+    pub listen: f32,
     /// Đồ chơi đang chơi, nếu có. `x` tính từ điểm đứng của nhân vật, pixel.
     pub toy: Option<Toy>,
     /// Hướng nhìn theo toạ độ màn hình, độ dài tối đa 1.
@@ -112,6 +122,11 @@ impl Default for Pose {
             pant: 0.0,
             dive: 0.0,
             rear: 0.0,
+            chase_tail: 0.0,
+            knead: 0.0,
+            wash: 0.0,
+            scratch: 0.0,
+            listen: 0.0,
             toy: None,
             look: Vec2::ZERO,
             time: 0.0,

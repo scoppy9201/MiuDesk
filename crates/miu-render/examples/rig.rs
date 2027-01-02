@@ -202,6 +202,7 @@ fn main() {
     dive(&dir, &mut r);
     let rear = [0.0, 0.3, 0.8, 1.4, 2.0, 2.6, 3.0, 3.4];
     trick_sheet(&dir, &mut r, "rig-rear.png", "Gấu Mật", Trick::Rear, &rear);
+    species_tricks(&dir, &mut r);
     times.sort_by(f64::total_cmp);
     let avg = times.iter().sum::<f64>() / times.len() as f64;
     let p95 = times[times.len() * 95 / 100];
@@ -480,6 +481,49 @@ fn dive(dir: &str, r: &mut CatRenderer) {
 }
 
 /// Bảo một nhân vật làm động tác `trick` rồi chụp các khung tại `shots` giây.
+/// Dải ảnh cho từng động tác riêng của loài.
+fn species_tricks(dir: &str, r: &mut CatRenderer) {
+    let chase = [0.1, 0.35, 0.6, 0.85, 1.1, 1.6, 2.4, 2.9];
+    trick_sheet(
+        dir,
+        r,
+        "rig-chase-tail.png",
+        "Miu",
+        Trick::ChaseTail,
+        &chase,
+    );
+    let knead = [0.2, 0.6, 0.75, 0.9, 1.05, 1.2, 2.0, 3.4];
+    trick_sheet(dir, r, "rig-knead.png", "Hổ Con", Trick::Knead, &knead);
+    let wash = [0.2, 0.5, 0.65, 0.8, 0.95, 1.4, 2.2, 3.0];
+    trick_sheet(
+        dir,
+        r,
+        "rig-face-wash.png",
+        "Bánh Bao",
+        Trick::FaceWash,
+        &wash,
+    );
+    trick_sheet(
+        dir,
+        r,
+        "rig-face-wash-hamster.png",
+        "Su Su",
+        Trick::FaceWash,
+        &wash,
+    );
+    let scratch = [0.2, 0.6, 0.9, 1.0, 1.1, 1.2, 2.2, 3.4];
+    trick_sheet(
+        dir,
+        r,
+        "rig-back-scratch.png",
+        "Trúc",
+        Trick::BackScratch,
+        &scratch,
+    );
+    let listen = [0.2, 0.5, 0.8, 1.1, 1.4, 1.8, 2.4, 3.0];
+    trick_sheet(dir, r, "rig-listen.png", "Cam Cam", Trick::Listen, &listen);
+}
+
 fn trick_sheet(
     dir: &str,
     r: &mut CatRenderer,

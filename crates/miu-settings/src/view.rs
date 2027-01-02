@@ -648,12 +648,14 @@ impl SettingsView {
                 .child(seg(p, "walk", "Đi dạo", false).on_click(
                     cx.listener(|this, _, _, cx| this.stage.update(cx, |s, _| s.walk())),
                 ));
+        // Chỉ hiện động tác hợp loài: gấu không nhảy cẫng, thỏ không đuổi đuôi.
+        let cfg = stage.read(cx).config().clone();
         let look = if self.tab == Tab::Create {
             Appearance::from_style(&self.editor.draft)
         } else {
             crate::look::appearance(&self.cfg)
         };
-        for trick in Trick::ALL {
+        for trick in Trick::ALL.into_iter().filter(|t| t.available(&cfg)) {
             // Nút ăn gọi theo món của loài: "Ăn cá", "Gặm xương"...
             let label = match trick {
                 Trick::Eat => look.species.food().action_label(),

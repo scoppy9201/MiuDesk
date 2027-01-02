@@ -140,6 +140,15 @@ impl Species {
         c.happy_wag = self == Species::Puppy;
         c.dive_pounce = self == Species::Fox;
         c.rears_up = matches!(self, Species::Bear | Species::Panda);
+        // Gấu, gấu trúc và thỏ không chạy vòng quanh con trỏ.
+        if matches!(self, Species::Bear | Species::Panda | Species::Bunny) {
+            c.zoom_chance = 0.0;
+        }
+        c.chases_tail = matches!(self, Species::Cat | Species::Puppy | Species::Tiger);
+        c.kneads = matches!(self, Species::Cat | Species::Tiger);
+        c.washes_face = matches!(self, Species::Bunny | Species::Hamster);
+        c.scratches_back = matches!(self, Species::Bear | Species::Panda);
+        c.listens = matches!(self, Species::Fox | Species::Bunny);
     }
 
     /// Món ăn vặt của loài: mèo và hổ gặm cá khô, cún gặm xương, gấu liếm mật ong,
@@ -619,6 +628,35 @@ mod tests {
         assert_eq!(food(Species::Fox), Food::Berry);
         let used: HashSet<Food> = Species::ALL.into_iter().map(food).collect();
         assert_eq!(used.len(), Food::ALL.len(), "món nào cũng có loài ăn");
+    }
+
+    #[test]
+    fn each_species_gets_only_fitting_tricks() {
+        use miu_core::{PetConfig, Trick};
+        let tricks = |sp: Species| {
+            let mut c = PetConfig::default();
+            sp.tune(&mut c);
+            Trick::ALL
+                .into_iter()
+                .filter(|t| t.available(&c))
+                .collect::<Vec<_>>()
+        };
+        let cat = tricks(Species::Cat);
+        assert!(cat.contains(&Trick::Knead) && cat.contains(&Trick::ChaseTail));
+        assert!(cat.contains(&Trick::Zoom) && !cat.contains(&Trick::Binky));
+        let bunny = tricks(Species::Bunny);
+        assert!(bunny.contains(&Trick::Binky) && bunny.contains(&Trick::FaceWash));
+        assert!(bunny.contains(&Trick::Listen) && !bunny.contains(&Trick::Zoom));
+        let bear = tricks(Species::Panda);
+        assert!(bear.contains(&Trick::Rear) && bear.contains(&Trick::BackScratch));
+        assert!(!bear.contains(&Trick::Zoom) && !bear.contains(&Trick::ChaseTail));
+        let fox = tricks(Species::Fox);
+        assert!(fox.contains(&Trick::Listen) && fox.contains(&Trick::Zoom));
+        assert!(tricks(Species::Hamster).contains(&Trick::FaceWash));
+        assert!(!tricks(Species::Puppy).contains(&Trick::Knead));
+        for sp in Species::ALL {
+            assert!(tricks(sp).contains(&Trick::Eat), "{sp:?}");
+        }
     }
 
     #[test]

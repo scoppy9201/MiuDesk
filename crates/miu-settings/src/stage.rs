@@ -5,7 +5,7 @@
 
 use miu_config::Config;
 use miu_core::{Button, Input, Pet, PetConfig, State, Trick, Vec2};
-use miu_render::{CatRenderer, Palette};
+use miu_render::{Appearance, CatRenderer, Palette, Species};
 
 use std::time::Duration;
 
@@ -35,11 +35,11 @@ pub struct Stage {
     tap: Option<Vec2>,
 }
 
-fn pet_config(cfg: &Config) -> PetConfig {
+fn pet_config(cfg: &Config, species: Species) -> PetConfig {
     let mut c = PetConfig::default().scaled(SCALE);
     cfg.tune(&mut c);
     c.toy = cfg.toy_kind();
-    crate::look::appearance(cfg).species.tune(&mut c);
+    species.tune(&mut c);
     c
 }
 
@@ -47,9 +47,11 @@ impl Stage {
     pub fn new(cfg: &Config) -> Self {
         let home = Vec2::new(WIDTH * 0.5, GROUND);
         let mut renderer = CatRenderer::new(SCALE, Palette::default());
-        renderer.set_appearance(crate::look::appearance(cfg));
+        let look = crate::look::appearance(cfg);
+        let species = look.species;
+        renderer.set_appearance(look);
         Self {
-            pet: Pet::new(pet_config(cfg), home),
+            pet: Pet::new(pet_config(cfg, species), home),
             renderer,
             target: home + Vec2::new(30.0, -40.0),
             tap: None,
@@ -58,8 +60,16 @@ impl Stage {
 
     /// Áp dụng cấu hình mới: ngoại hình, tốc độ, đồ chơi.
     pub fn configure(&mut self, cfg: &Config) {
-        self.renderer.set_appearance(crate::look::appearance(cfg));
-        self.pet.set_config(pet_config(cfg));
+        self.show(cfg, crate::look::appearance(cfg));
+    }
+
+    /// Cho sân khấu vẽ một ngoại hình bất kỳ, như bản nháp trong trình tạo nhân vật.
+    pub fn show(&mut self, cfg: &Config, look: Appearance) {
+        let species = look.species;
+        if *self.renderer.appearance() != look {
+            self.renderer.set_appearance(look);
+        }
+        self.pet.set_config(pet_config(cfg, species));
     }
 
     pub fn perform(&mut self, trick: Trick) {

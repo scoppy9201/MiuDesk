@@ -28,8 +28,10 @@ use miu_core::{ToyKind, Trick};
 use miu_render::Appearance;
 use smallvec::SmallVec;
 
+mod editor;
+
 use crate::Hooks;
-use crate::preview::{Portrait, portrait};
+use crate::preview::{Portrait, portrait_of};
 use crate::stage_view::StageView;
 use crate::theme::{self, Palette, hsla};
 
@@ -49,6 +51,7 @@ pub(crate) fn to_image(p: &Portrait) -> Option<Arc<RenderImage>> {
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Tab {
     Look,
+    Create,
     Display,
     Sound,
     Toys,
@@ -59,6 +62,7 @@ impl Tab {
     fn hint(self) -> &'static str {
         match self {
             Tab::Look => "Chọn bạn đồng hành, hoặc đặt tên để có một chú mèo riêng.",
+            Tab::Create => "Tự phối loài, bộ lông, đôi mắt, phụ kiện và dáng người rồi lưu lại.",
             Tab::Display => "Cỡ, tốc độ và cách nhân vật đi theo con trỏ.",
             Tab::Sound => "Âm lượng và từng loại tiếng kêu.",
             Tab::Toys => "Để yên một lúc, nhân vật lấy đồ chơi ra chơi; động chuột là cất.",
@@ -69,6 +73,7 @@ impl Tab {
     fn label(self) -> &'static str {
         match self {
             Tab::Look => "Nhân vật",
+            Tab::Create => "Tạo nhân vật",
             Tab::Display => "Hiển thị",
             Tab::Sound => "Âm thanh",
             Tab::Toys => "Đồ chơi",
@@ -100,6 +105,7 @@ pub struct SettingsView {
     /// Ảnh nhân vật và đồ chơi, vẽ một lần rồi giữ lại.
     thumbs: HashMap<String, Arc<RenderImage>>,
     stage: Entity<StageView>,
+    editor: editor::Editor,
     status: Option<SharedString>,
     _subs: Vec<Subscription>,
 }
@@ -168,6 +174,8 @@ impl SettingsView {
         }
         let saved = cfg.clone();
         let stage = cx.new(|cx| StageView::new(&cfg, window, cx));
+        let editor = editor::Editor::new(window, cx);
+        subs.extend(editor.subscribe(window, cx));
         Self {
             cfg,
             saved,
@@ -181,6 +189,7 @@ impl SettingsView {
             volume,
             thumbs: HashMap::new(),
             stage,
+            editor,
             status: None,
             _subs: subs,
         }
@@ -264,12 +273,28 @@ impl SettingsView {
         self.save(cx);
     }
 
+    /// Ảnh nhân vật ứng với tên: kiểu tự tạo trùng tên, nếu không thì theo tên.
     fn thumb(&mut self, name: &str) -> Option<Arc<RenderImage>> {
-        if let Some(t) = self.thumbs.get(name) {
+        let cfg = Config {
+            name: name.to_string(),
+            styles: self.cfg.styles.clone(),
+            ..Config::default()
+        };
+        self.look_thumb(crate::look::appearance(&cfg))
+    }
+
+    /// Ảnh của một ngoại hình, vẽ một lần rồi giữ lại theo chính ngoại hình đó.
+    fn look_thumb(&mut self, look: Appearance) -> Option<Arc<RenderImage>> {
+        let key = format!("{look:?}");
+        if let Some(t) = self.thumbs.get(&key) {
             return Some(t.clone());
         }
-        let t = to_image(&portrait(name, 1.0, 2))?;
-        self.thumbs.insert(name.to_string(), t.clone());
+        // Trình tạo nhân vật sinh nhiều ảnh nháp; quá nhiều thì bỏ hết để vẽ lại.
+        if self.thumbs.len() > 240 {
+            self.thumbs.clear();
+        }
+        let t = to_image(&portrait_of(look, 1.0, 2))?;
+        self.thumbs.insert(key, t.clone());
         Some(t)
     }
 
@@ -429,6 +454,23 @@ fn percent(v: f32) -> String {
 }
 
 impl SettingsView {
+    /// Chọn màu nhấn Gừng hoặc Trà xanh.
+    fn accent_picker(&mut self, cx: &mut Context<Self>) -> Div {
+        let p = self.pal();
+        let mut themes = seg_track(p);
+        for (id, label) in THEMES {
+            themes = themes.child(
+                seg(p, &format!("theme-{id}"), label, self.cfg.theme == id).on_click(cx.listener(
+                    move |this, _, _, cx| {
+                        this.cfg.theme = id.to_string();
+                        this.save(cx);
+                    },
+                )),
+            );
+        }
+        themes
+    }
+
     /// Thanh danh mục bên trái: nhân vật hiện tại, các mục, giao diện ở dưới.
     fn rail(&mut self, cx: &mut Context<Self>) -> AnyElement {
         let p = self.pal();
@@ -436,9 +478,16 @@ impl SettingsView {
         let icon = self.thumb(&current).or_else(|| self.thumb("Miu"));
         let look = crate::look::appearance(&self.cfg);
         let tabs: &[Tab] = if self.hooks.autostart_set.is_some() {
-            &[Tab::Look, Tab::Display, Tab::Sound, Tab::Toys, Tab::System]
+            &[
+                Tab::Look,
+                Tab::Create,
+                Tab::Display,
+                Tab::Sound,
+                Tab::Toys,
+                Tab::System,
+            ]
         } else {
-            &[Tab::Look, Tab::Display, Tab::Sound, Tab::Toys]
+            &[Tab::Look, Tab::Create, Tab::Display, Tab::Sound, Tab::Toys]
         };
         let mut nav = v_flex().gap(px(2.)).px(px(10.));
         for &tab in tabs {
@@ -464,23 +513,10 @@ impl SettingsView {
                     .when(on, |d| d.bg(hsla(soft)).font_weight(FontWeight::MEDIUM))
                     .when(!on, |d| d.hover(move |s| s.bg(hsla(soft).opacity(0.6))))
                     .cursor_pointer()
-                    .on_click(cx.listener(move |this, _, _, cx| {
-                        this.tab = tab;
-                        cx.notify();
-                    })),
+                    .on_click(cx.listener(move |this, _, _, cx| this.open_tab(tab, cx))),
             );
         }
-        let mut themes = seg_track(p);
-        for (id, label) in THEMES {
-            themes = themes.child(
-                seg(p, &format!("theme-{id}"), label, self.cfg.theme == id).on_click(cx.listener(
-                    move |this, _, _, cx| {
-                        this.cfg.theme = id.to_string();
-                        this.save(cx);
-                    },
-                )),
-            );
-        }
+        let themes = self.accent_picker(cx);
         v_flex()
             .w(px(220.))
             .flex_none()
@@ -564,7 +600,11 @@ impl SettingsView {
                 cx.listener(move |this, _, _, cx| this.stage.update(cx, |s, _| s.perform(trick))),
             ));
         }
-        let look = crate::look::appearance(&self.cfg);
+        let look = if self.tab == Tab::Create {
+            Appearance::from_style(&self.editor.draft)
+        } else {
+            crate::look::appearance(&self.cfg)
+        };
         v_flex()
             .items_center()
             .gap(px(10.))
@@ -587,6 +627,7 @@ impl SettingsView {
     fn page_body(&mut self, cx: &mut Context<Self>) -> Vec<AnyElement> {
         match self.tab {
             Tab::Look => vec![self.stage_card(cx), self.name_group(), self.characters(cx)],
+            Tab::Create => self.editor_body(cx),
             Tab::Display => vec![
                 self.stage_card(cx),
                 self.display_group(cx),

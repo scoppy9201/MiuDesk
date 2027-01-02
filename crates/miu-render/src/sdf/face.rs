@@ -341,29 +341,7 @@ fn draw_mouth(pm: &mut Pixmap, h: &Head, pose: &Pose, look: &Appearance) {
     let (up2, side) = h.screen_axes();
     let across = 0.35 + 0.65 * nose.vis.max(0.0);
     if look.species == Species::Koala {
-        // Mũi koala: bầu dục đen to dựng đứng, có đốm sáng.
-        let roll = up2.x.atan2(-up2.y);
-        if let Some(n) = ellipse(nose.pos, 3.4 * k * across.max(0.5), 4.6 * k, roll) {
-            fill(pm, &n, [58, 54, 62], a);
-        }
-        let shine = nose.pos + up2 * (2.0 * k) - side * (0.9 * k);
-        if let Some(g) = ellipse(shine, 0.9 * k, 1.2 * k, roll) {
-            fill(pm, &g, [150, 146, 160], a * 0.8);
-        }
-        let mouth = nose.pos - up2 * (6.2 * k);
-        if let Some(path) = curve(
-            mouth + side * (1.6 * k),
-            mouth - up2 * (0.8 * k),
-            mouth - side * (1.6 * k),
-        ) {
-            stroke(
-                pm,
-                &path,
-                darken(pal.outline, 0.9),
-                a * 0.85,
-                0.9 * k.sqrt(),
-            );
-        }
+        draw_koala_nose(pm, h, look, nose.pos, a, across);
         return;
     }
     if matches!(look.species, Species::Cow | Species::Pig) {
@@ -450,6 +428,34 @@ fn draw_mouth(pm: &mut Pixmap, h: &Head, pose: &Pose, look: &Appearance) {
         ) {
             stroke(pm, &path, ink, a * 0.85, 0.9 * k.sqrt());
         }
+    }
+}
+
+/// Mũi koala: bầu dục đen to dựng đứng, có đốm sáng, miệng nhỏ bên dưới.
+fn draw_koala_nose(pm: &mut Pixmap, h: &Head, look: &Appearance, at: V2, a: f32, across: f32) {
+    let k = h.f.scale;
+    let (up2, side) = h.screen_axes();
+    let roll = up2.x.atan2(-up2.y);
+    if let Some(n) = ellipse(at, 3.4 * k * across.max(0.5), 4.6 * k, roll) {
+        fill(pm, &n, [58, 54, 62], a);
+    }
+    let shine = at + up2 * (2.0 * k) - side * (0.9 * k);
+    if let Some(g) = ellipse(shine, 0.9 * k, 1.2 * k, roll) {
+        fill(pm, &g, [150, 146, 160], a * 0.8);
+    }
+    let mouth = at - up2 * (6.2 * k);
+    if let Some(path) = curve(
+        mouth + side * (1.6 * k),
+        mouth - up2 * (0.8 * k),
+        mouth - side * (1.6 * k),
+    ) {
+        stroke(
+            pm,
+            &path,
+            darken(look.palette.outline, 0.9),
+            a * 0.85,
+            0.9 * k.sqrt(),
+        );
     }
 }
 

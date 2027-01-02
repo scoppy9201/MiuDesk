@@ -410,6 +410,12 @@ impl SettingsView {
                         let name = this.editor.editing.clone();
                         this.editor.load(style, name, window, cx);
                         this.show_draft(cx);
+                        // Vừa đổi loài thì khoe ngay động tác đặc trưng của loài đó.
+                        this.stage.update(cx, |s, _| {
+                            if let Some(t) = signature(s.config()) {
+                                s.perform(t);
+                            }
+                        });
                     })),
             );
         }
@@ -931,6 +937,22 @@ impl SettingsView {
             mine,
         ]
     }
+}
+
+/// Động tác đặc trưng nhất mà loài làm được: nhảy cẫng, đứng hai chân, nghe ngóng...
+fn signature(c: &miu_core::PetConfig) -> Option<miu_core::Trick> {
+    use miu_core::Trick;
+    [
+        Trick::Binky,
+        Trick::Rear,
+        Trick::Listen,
+        Trick::FaceWash,
+        Trick::BackScratch,
+        Trick::ChaseTail,
+        Trick::Knead,
+    ]
+    .into_iter()
+    .find(|t| t.available(c))
 }
 
 /// Bộ lông khởi đầu của một loài: nhân vật dựng sẵn đầu tiên thuộc loài đó, bỏ phụ kiện.

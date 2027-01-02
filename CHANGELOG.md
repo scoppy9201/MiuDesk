@@ -2,6 +2,10 @@
 
 ## Chưa phát hành
 
+- Trong trình tạo nhân vật, chọn loài xong là nhân vật trên sân khấu khoe ngay động tác đặc trưng: thỏ và sóc nhảy cẫng, gấu đứng hai chân, cáo và hươu nghe ngóng, mèo đuổi đuôi.
+
+- Mỗi loài có nhịp di chuyển riêng: koala lững thững và buồn ngủ sớm, bò, gấu, gấu trúc đi chậm rãi, heo lạch bạch, hươu, cáo, chuột và sóc lanh lẹ. Sóc nhảy cóc như thỏ, hay ngồi xoa mặt và nghe ngóng; sư tử con đuổi đuôi như mèo. Ong co chân gọn dưới bụng khi bay.
+
 - Thêm hai loài: sư tử con có bờm xù quanh đầu và đuôi chùm lông ở chóp; sóc có đuôi to xù dựng cao sau lưng, hay lôi quả mọng ra gặm. Tám nhân vật mới: Vua Nhí, Nắng Sớm, Lân Con, Chúa Tể, Tí Tách, Khói Bạc, Lá Phong và Sóc Bay.
 
 - Trang web thay phần xem trước cài đặt đời cũ bằng phần "Tự tạo bạn nhỏ của riêng bạn", có ảnh chụp thật của trình tạo nhân vật. Menu trên cùng có mục Tự tạo.

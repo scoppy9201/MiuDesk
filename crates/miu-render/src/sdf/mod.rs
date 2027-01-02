@@ -37,6 +37,13 @@ pub fn draw(
     };
     // Loài biết bay lơ lửng trên bóng của mình, nhấp nhô nhẹ theo nhịp vỗ cánh.
     let hover = hover_height(look, pose);
+    let tucked;
+    let skel = if hover > 0.0 {
+        tucked = tuck_legs(skel, (hover / 15.0).min(1.0));
+        &tucked
+    } else {
+        skel
+    };
     let frame = Frame {
         origin: V2::new(origin.0, origin.1 - hover * scale),
         ..ground
@@ -97,6 +104,19 @@ fn hover_height(look: &Appearance, pose: &Pose) -> f32 {
     }
     let awake = 1.0 - pose.sleep.clamp(0.0, 1.0);
     (15.0 + (pose.time * 2.6).sin() * 2.5) * awake
+}
+
+/// Chân co gọn dưới bụng khi bay: bàn chân kéo về gần gốc chân và lùi ra sau một chút,
+/// như ong thu chân lúc lượn. `amount` 0 là chân đứng bình thường, 1 là co hẳn.
+fn tuck_legs(s: &Skeleton, amount: f32) -> Skeleton {
+    let mut t = *s;
+    for leg in &mut t.legs {
+        let reach = leg.paw - leg.root;
+        let paw = leg.root + reach * (1.0 - 0.55 * amount) + Vec3::new(-3.0 * amount, 0.0, 0.0);
+        leg.knee = leg.root.lerp(paw, 0.5) + Vec3::new(2.0 * amount, 0.0, 0.0);
+        leg.paw = paw;
+    }
+    t
 }
 
 /// Bóng mềm dưới thân, nhạt và nhỏ lại khi mèo nhảy lên cao.

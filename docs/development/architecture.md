@@ -19,10 +19,11 @@ miudesk (bin) ──► miu-config ──► serde_json
 |---|---|
 | `miu-core` | `Pet`: chuyển động có gia tốc, máy trạng thái (đứng, đi, chạy, ngồi, ngủ, giật mình, ngáp, liếm chân, rình, vồ, được vuốt ve, vả, nằm ngửa, bị xách, chóng mặt), `Pose` đã làm mượt, `Rig` bộ xương 3D có lò xo. Thuần Rust, không phụ thuộc ngoài. |
 | `miu-audio` | Tổng hợp tiếng mèo bằng nguồn răng cưa qua các bộ cộng hưởng formant (meo, mew, mrrp, ngáp) và vòng gừ gừ; `Player` (rodio) phát trên Windows. Ví dụ `export_wav` xuất tệp để nghe thử. |
-| `miu-render` | `Appearance` (ngoại hình sinh từ tên: màu, kiểu lông, tỉ lệ, phụ kiện). Vẽ nhân vật vector từ `Pose` và `Appearance`: thân, chân, đuôi thon, đầu, tô chuyển màu. Ví dụ `preview` xuất PNG. |
+| `miu-render` | `Appearance` (ngoại hình sinh từ tên: màu, kiểu lông, tỉ lệ, phụ kiện; `appearance(cfg)` chọn theo cấu hình, kể cả nhân vật tự tạo). Vẽ nhân vật vector từ `Pose` và `Appearance`: thân, chân, đuôi thon, đầu, tô chuyển màu. Ví dụ `preview` xuất PNG. |
 | `miu-platform` | Cửa sổ `WS_EX_LAYERED` trong suốt từng điểm ảnh, không lấy focus. Bấm xuyên qua (`WS_EX_TRANSPARENT`) trừ khi con trỏ nằm trên hình mèo; khi đó cú bấm, lăn chuột tới thủ tục cửa sổ và `SetCapture` giữ chuột lúc kéo. `GetCursorPos`, vùng làm việc theo màn hình, DPI theo màn hình, `DwmFlush` để bám nhịp màn hình. |
 | `miu-config` | `Config` lưu ở `%APPDATA%\MiuDesk\config.json`, ghi qua tệp tạm rồi đổi tên; `Watcher` báo khi tệp đổi. |
-| `miudesk` | Vòng lặp chính, khay hệ thống (`tray-icon`); `--settings` mở cửa sổ cài đặt của `miu-settings` ở tiến trình riêng, đóng là trả hết bộ nhớ. |
+| `miudesk` | Vòng lặp chính, khay hệ thống (`tray-icon`); khay mở `miudesk-settings.exe` nằm cạnh ở tiến trình riêng. Không phụ thuộc GPUI nên tệp chỉ khoảng 1 MB. |
+| `miudesk-settings` | Tệp chạy cửa sổ cài đặt: gọi `miu-settings` với phần chạy cùng Windows của `miu-platform`. Chạy được cả trên Linux để thử giao diện. |
 | `miu-settings` | Cửa sổ cài đặt dựng bằng GPUI và gpui-component: thanh danh mục bên trái, nhóm dòng cài đặt, sân khấu có nhân vật sống, màu nhấn Gừng hoặc Trà xanh. |
 | `miu-wasm` | Giao diện C tối giản (`miu_*`) để trang web chạy cùng lõi và bộ vẽ. |
 

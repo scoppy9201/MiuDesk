@@ -1,0 +1,14 @@
+[package]
+name = "miudesk-settings"
+description = "Cửa sổ cài đặt của MiuDesk, tách riêng để con vật không phải mang theo GPUI"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+miu-settings.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+miu-platform.workspace = true

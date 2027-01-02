@@ -10,6 +10,7 @@
 - Cửa sổ cài đặt chỉ hiện động tác hợp loài: thỏ mới nhảy cẫng, gấu mới đứng hai chân; gấu, gấu trúc và thỏ không còn chạy vòng quanh con trỏ.
 - Nhân vật biểu lộ cảm xúc rõ hơn: mắt cong ^ ^ khi vui, mắt tròn to khi tò mò, mí sụp khi buồn ngủ, giọt mồ hôi khi bị xách. Bong bóng mới cùng kiểu sticker: tim khi được cho ăn, nốt nhạc khi chơi, dấu hỏi khi con trỏ đứng yên cạnh bên. Nhân vật còn nhớ tình cảm: được vuốt, cho ăn nhiều thì theo sát hơn và mừng khi bạn quay lại; lâu không ngó ngàng thì ngồi nhìn chờ.
 - 5 loài mới: gấu mèo (mặt nạ, đuôi khoanh), gấu trúc đỏ, chuột nhắt (tai to, đuôi mảnh), dê con (sừng, râu cằm), rồng con (sừng, gai lưng, cánh non, đuôi chóp lá). 4 phụ kiện mới: mũ Noel, kính tròn, vòng hoa, nơ tai. Bộ nhân vật tăng lên 46, chia nhóm Mèo, Bạn thú, Lễ hội; trang nhân vật trong cài đặt thành lưới thẻ có ảnh, loài, lời giới thiệu và hàng lọc theo nhóm.
+- Cửa sổ cài đặt tách thành tệp riêng `miudesk-settings.exe`. `miudesk.exe` không còn mang theo bộ giao diện GPUI, giảm từ khoảng 13 MB xuống khoảng 1 MB, khởi động nhanh và tốn ít bộ nhớ hơn lúc chạy suốt ngày. Bản phát hành là tệp zip chứa cả hai tệp; hãy để chúng chung một thư mục. `miudesk --settings` vẫn mở được cửa sổ cài đặt.
 
 - Cửa sổ cài đặt mở ra là một hộp nhỏ ở góc phải dưới màn hình, có thanh tiêu đề riêng với nút thu nhỏ, phóng to, đóng của hệ điều hành. Hộp nhỏ dùng hàng tab trên cùng; phóng to hoặc kéo rộng thì có thanh danh mục bên trái. Màu nhấn chuyển vào mục Hiển thị.
 

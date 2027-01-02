@@ -17,4 +17,3 @@ miu-render.workspace = true
 miu-platform.workspace = true
 tray-icon = "0.21"
 miu-config.workspace = true
-miu-settings.workspace = true

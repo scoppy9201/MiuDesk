@@ -2,6 +2,8 @@
 
 ## Chưa phát hành
 
+- 5 loài mới: gấu mèo (mặt nạ, đuôi khoanh), gấu trúc đỏ, chuột nhắt (tai to, đuôi mảnh), dê con (sừng, râu cằm), rồng con (sừng, gai lưng, cánh non, đuôi chóp lá). 4 phụ kiện mới: mũ Noel, kính tròn, vòng hoa, nơ tai. Bộ nhân vật tăng lên 46, chia nhóm Mèo, Bạn thú, Lễ hội; trang nhân vật trong cài đặt thành lưới thẻ có ảnh, loài, lời giới thiệu và hàng lọc theo nhóm.
+
 - Cửa sổ cài đặt mở ra là một hộp nhỏ ở góc phải dưới màn hình, có thanh tiêu đề riêng với nút thu nhỏ, phóng to, đóng của hệ điều hành. Hộp nhỏ dùng hàng tab trên cùng; phóng to hoặc kéo rộng thì có thanh danh mục bên trái. Màu nhấn chuyển vào mục Hiển thị.
 
 - Mục "Tạo nhân vật" trong cửa sổ cài đặt: chọn loài (mỗi loài có bộ lông khởi đầu), kiểu lông, màu lông (cả mã màu tự gõ), màu phụ, màu mắt, hai mắt khác màu, phụ kiện, dáng người; xem ngay trên sân khấu, nút Ngẫu nhiên, lưu, sửa, xoá tới 24 nhân vật.

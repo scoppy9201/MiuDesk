@@ -27,13 +27,13 @@ Một chú mèo (hay thỏ, cáo, cún…) chạy theo con trỏ chuột, ngồi
 - **Chuyển động mềm:** có gia tốc và quán tính; thân nghiêng theo hướng chạy, đuôi đung đưa như lò xo; bám nhịp làm tươi của màn hình.
 - **Biết chơi:** đi, chạy, ngồi, ngáp, liếm chân, rình rồi vồ con trỏ, ngủ khi bạn vắng mặt.
 - **Chơi cùng bạn:** bấm để vuốt ve, chuột phải bị vả, lăn chuột thì nằm ngửa, kéo để xách đi, lắc mạnh là chóng mặt.
-- **18 nhân vật dựng sẵn:** mèo nhiều kiểu lông, cáo, thỏ, gấu, gấu trúc, cún, hổ con, chuột hamster; mỗi loài có dáng và tiếng riêng.
+- **46 nhân vật dựng sẵn** chia nhóm Mèo, Bạn thú, Lễ hội: mèo nhiều kiểu lông, cáo, thỏ, gấu, gấu trúc, cún, hổ con, hamster, gấu mèo, gấu trúc đỏ, chuột nhắt, dê con, rồng con; mỗi loài có dáng và tiếng riêng.
 - **Mỗi tên một chú mèo:** tên quyết định màu lông, kiểu lông (mướp, tam thể, Xiêm, tuxedo…), màu mắt và phụ kiện.
 - **Có tiếng kêu:** tiếng meo, "mrrp" và gừ gừ được tổng hợp bằng code, không dùng tệp âm thanh.
 - **Cửa sổ cài đặt tiếng Việt:** tên, kích thước, tốc độ, âm lượng, chạy cùng Windows. Thay đổi áp dụng ngay.
 - **Nhẹ:** chỉ vẽ một khung nhỏ quanh mèo và giảm nhịp khung hình khi mèo ngủ. Vẽ bằng vector nên sắc nét ở mọi DPI.
 
-<p align="center"><img src="docs/media/characters.png" alt="18 nhân vật dựng sẵn của MiuDesk" width="860" /></p>
+<p align="center"><img src="docs/media/characters.png" alt="46 nhân vật dựng sẵn của MiuDesk" width="860" /></p>
 
 Ảnh trên do chính bộ vẽ của MiuDesk xuất ra: `cargo run --release -p miu-render --example media -- docs/media`.
 

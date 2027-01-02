@@ -2,37 +2,67 @@
 import { computed, ref, watch } from 'vue'
 import CatPortrait from './CatPortrait.vue'
 import SectionHead from './SectionHead.vue'
+import StudioDialog from './StudioDialog.vue'
 import { DOCS, characters, galleryNames, groups, speciesList } from '../data/content'
-import { petName, setName } from '../composables/usePet'
+import { applyStyle, petName, petReady, setName, styleOf } from '../composables/usePet'
+import { backdrop, fold, loadStyles, removeStyle, type SavedStyle } from '../lib/styles'
 
 const isPicked = (n: string) => petName.value.trim().toLowerCase() === n.toLowerCase()
 
-// Nền pastel cho từng thẻ, cùng bảng màu với phần chọn nhân vật trong app.
-const BACKDROPS = ['#fbe4ea', '#dcf1e8', '#dfe9fa', '#faf0cf', '#fde5d3', '#ebe3f7']
-function backdrop(name: string) {
-    let sum = 0
-    for (const b of new TextEncoder().encode(name)) sum += b
-    return BACKDROPS[sum % BACKDROPS.length]
-}
-
-/** Bỏ dấu tiếng Việt để gõ "ho con" vẫn ra "Hổ con". */
-const fold = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'd').toLowerCase()
-
-const PAGE = 15
+const MINE = 'Kiểu của tôi'
+const PAGE = 16
 const query = ref('')
 const group = ref<string | null>(null)
 const limit = ref(PAGE)
 watch([query, group], () => (limit.value = PAGE))
 
-const shown = computed(() => {
+const mine = ref<SavedStyle[]>(loadStyles())
+const matches = (text: string) => {
     const q = fold(query.value.trim())
-    return characters.filter(
-        (c) => (!group.value || c.group === group.value) && (!q || fold(`${c.name} ${c.species} ${c.group} ${c.note}`).includes(q)),
-    )
-})
+    return !q || fold(text).includes(q)
+}
+const shown = computed(() =>
+    group.value === MINE ? [] : characters.filter((c) => (!group.value || c.group === group.value) && matches(`${c.name} ${c.species} ${c.group} ${c.note}`)),
+)
+const shownMine = computed(() => (!group.value || group.value === MINE ? mine.value.filter((s) => matches(`${s.name} ${s.species}`)) : []))
 const visible = computed(() => shown.value.slice(0, limit.value))
+const total = computed(() => characters.length + mine.value.length)
 const count = (g: string) => characters.filter((c) => c.group === g).length
-const intro = `${characters.length} nhân vật dựng sẵn thuộc ${speciesList.length} loài, từ mèo mướp tới ong, bò sữa và nhóm anh hùng khoác áo choàng. Bấm vào một con để nó chạy theo chuột của bạn ngay trên trang này.`
+
+// Hộp thoại xưởng: xem thử nhân vật dựng sẵn, hoặc chỉnh một bản sao.
+const studio = ref<{ name: string; style: string; editable: boolean; species: string } | null>(null)
+function preview(name: string, species: string) {
+    studio.value = { name, style: styleOf(name), editable: false, species }
+}
+function edit(name: string, species: string, style?: string) {
+    const own = mine.value.some((s) => s.name === name)
+    studio.value = { name: own ? name : `${name} của tôi`, style: style ?? styleOf(name), editable: true, species }
+}
+function fromPreview() {
+    const s = studio.value
+    if (s) edit(s.name, s.species, s.style)
+}
+function onSaved() {
+    mine.value = loadStyles()
+}
+function forget(name: string) {
+    removeStyle(name)
+    mine.value = loadStyles()
+}
+// Liên kết ?studio=Tên (thêm &edit=1 để chỉnh) mở thẳng xưởng cho nhân vật đó.
+const wanted = new URLSearchParams(location.search)
+watch(
+    petReady,
+    (ready) => {
+        const name = wanted.get('studio')
+        const c = name && characters.find((x) => x.name === name)
+        if (!ready || !c) return
+        if (wanted.get('edit')) edit(c.name, c.species)
+        else preview(c.name, c.species)
+    },
+    { immediate: true },
+)
+const intro = `${characters.length} nhân vật dựng sẵn thuộc ${speciesList.length} loài. Xem thử từng bạn ở mọi động tác, hoặc chỉnh một bản sao theo ý mình rồi cho nó chạy theo chuột ngay trên trang.`
 </script>
 
 <template>
@@ -42,80 +72,74 @@ const intro = `${characters.length} nhân vật dựng sẵn thuộc ${speciesLi
             <a :href="`${DOCS}/guide/cat-names`" class="rounded-md px-3 py-1.5 text-sm text-ginger-deep hover:bg-ink/5">Danh sách nhân vật</a>
         </div>
 
-        <div class="mt-10 flex flex-wrap items-center gap-3">
-            <label class="relative w-full sm:w-72">
-                <span class="sr-only">Tìm nhân vật</span>
-                <svg viewBox="0 0 16 16" class="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted" aria-hidden="true">
-                    <circle cx="7" cy="7" r="4.5" stroke="currentColor" stroke-width="1.5" fill="none" />
-                    <path d="m10.5 10.5 3 3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
-                </svg>
-                <input
-                    v-model="query"
-                    type="search"
-                    placeholder="Tìm theo tên, loài hay tính cách"
-                    class="w-full rounded-full border border-line bg-paper py-2 pr-4 pl-9 text-sm outline-none focus:border-ginger"
-                />
-            </label>
-            <div class="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Lọc theo nhóm">
-                <button
-                    type="button"
-                    role="radio"
-                    :aria-checked="group === null"
-                    class="rounded-full border px-3.5 py-1.5 text-[13px] transition-colors"
-                    :class="group === null ? 'border-ink bg-ink text-cream' : 'border-line bg-paper hover:bg-sky'"
-                    @click="group = null"
-                >
-                    Tất cả <span class="opacity-60">{{ characters.length }}</span>
-                </button>
-                <button
-                    v-for="g in groups"
-                    :key="g"
-                    type="button"
-                    role="radio"
-                    :aria-checked="group === g"
-                    class="rounded-full border px-3.5 py-1.5 text-[13px] transition-colors"
-                    :class="group === g ? 'border-ink bg-ink text-cream' : 'border-line bg-paper hover:bg-sky'"
-                    @click="group = g"
-                >
-                    {{ g }} <span class="opacity-60">{{ count(g) }}</span>
-                </button>
-            </div>
+        <label class="relative mt-10 block">
+            <span class="sr-only">Tìm nhân vật</span>
+            <svg viewBox="0 0 16 16" class="pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 text-muted" aria-hidden="true">
+                <circle cx="7" cy="7" r="4.5" stroke="currentColor" stroke-width="1.5" fill="none" />
+                <path d="m10.5 10.5 3 3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+            </svg>
+            <input
+                v-model="query"
+                type="search"
+                placeholder="Tìm theo tên hoặc loài"
+                class="w-full rounded-2xl border border-line bg-paper py-3.5 pr-4 pl-12 text-[15px] outline-none focus:border-ginger focus-visible:ring-2 focus-visible:ring-ginger/40"
+            />
+        </label>
+        <div class="mt-4 flex flex-wrap items-center gap-2" role="radiogroup" aria-label="Lọc theo nhóm">
+            <button type="button" role="radio" :aria-checked="group === null" class="filter" :class="group === null && 'filter-on'" @click="group = null">Tất cả</button>
+            <button v-for="g in groups" :key="g" type="button" role="radio" :aria-checked="group === g" class="filter" :class="group === g && 'filter-on'" @click="group = g">
+                {{ g }}
+            </button>
+            <button type="button" role="radio" :aria-checked="group === MINE" class="filter" :class="group === MINE && 'filter-on'" @click="group = MINE">
+                {{ MINE }} <span v-if="mine.length" class="ml-1 rounded-full bg-[#d8f0e4] px-1.5 text-[12px] text-ink">{{ mine.length }}</span>
+            </button>
+            <span class="ml-auto text-[14px] text-muted" aria-live="polite">Khớp <b class="text-ink">{{ shown.length + shownMine.length }} / {{ total }}</b></span>
         </div>
 
-        <ul class="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5" aria-label="Chọn nhân vật">
-            <li v-for="c in visible" :key="c.name">
-                <button
-                    type="button"
-                    class="group flex h-full w-full flex-col overflow-hidden rounded-2xl border bg-paper text-left transition-[transform,box-shadow] hover:-translate-y-0.5 hover:shadow-[0_6px_20px_#2b1e1614] focus-visible:outline-2 focus-visible:outline-ginger"
-                    :class="isPicked(c.name) ? 'border-ginger ring-2 ring-ginger/60' : 'border-line'"
-                    :aria-pressed="isPicked(c.name)"
-                    @click="setName(c.name)"
-                >
-                    <span class="m-2 mb-0 flex h-36 items-end justify-center overflow-hidden rounded-xl" :style="{ background: backdrop(c.name) }">
-                        <CatPortrait :name="c.name" :kind="0" :size="0.9" :animate="false" />
-                    </span>
-                    <span class="flex flex-1 flex-col gap-1 px-3 pt-2.5 pb-3">
-                        <span class="flex items-center justify-between gap-2">
-                            <span class="text-[15px] font-semibold">{{ c.name }}</span>
-                            <span class="rounded-full bg-sky px-2 py-0.5 text-[11.5px] text-muted">{{ c.species }}</span>
-                        </span>
-                        <span class="line-clamp-2 text-[12.5px] leading-snug text-muted">{{ c.note }}</span>
-                    </span>
-                </button>
+        <template v-if="shownMine.length">
+            <h3 class="mt-10 flex items-center gap-2 text-xl font-bold">{{ MINE }} <span class="rounded-full bg-[#d8f0e4] px-2 text-sm">{{ shownMine.length }}</span></h3>
+            <ul class="mt-4 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4" :aria-label="MINE">
+                <li v-for="s in shownMine" :key="s.name" class="card" :class="isPicked(s.name) && 'card-on'">
+                    <div class="card-art" :style="{ background: backdrop(s.name) }">
+                        <CatPortrait :name="s.name" :style="s.style" :kind="0" :size="1.1" :animate="false" />
+                        <button type="button" class="absolute top-3 right-3 rounded-full bg-paper/90 px-2.5 py-1 text-[12.5px] font-semibold hover:bg-paper" :aria-label="`Xoá ${s.name}`" @click="forget(s.name)">Xoá</button>
+                    </div>
+                    <div class="card-body">
+                        <p class="flex items-baseline justify-between gap-2"><b class="text-[18px]">{{ s.name }}</b><span class="text-[13px] text-muted">{{ s.species }}</span></p>
+                        <p class="text-[14px] text-muted">Nhân vật bạn tự tạo, lưu trong trình duyệt này.</p>
+                        <div class="mt-auto grid grid-cols-2 gap-2 pt-3">
+                            <button type="button" class="btn-soft" @click="edit(s.name, s.species, s.style)">Chỉnh sửa</button>
+                            <button type="button" class="btn-main" @click="applyStyle(s.name, s.style)">{{ isPicked(s.name) ? 'Đang dùng' : 'Dùng' }}</button>
+                        </div>
+                    </div>
+                </li>
+            </ul>
+        </template>
+
+        <ul v-if="visible.length" class="mt-8 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4" aria-label="Nhân vật dựng sẵn">
+            <li v-for="c in visible" :key="c.name" class="card" :class="isPicked(c.name) && 'card-on'">
+                <div class="card-art" :style="{ background: backdrop(c.name) }">
+                    <CatPortrait :name="c.name" :kind="0" :size="1.1" :animate="false" />
+                    <span v-if="isPicked(c.name)" class="absolute top-3 right-3 rounded-full bg-ink px-2.5 py-1 text-[12.5px] font-semibold text-cream">Đang chạy theo chuột</span>
+                </div>
+                <div class="card-body">
+                    <p class="flex items-baseline justify-between gap-2"><b class="text-[18px]">{{ c.name }}</b><span class="text-[13px] text-muted">{{ c.species }}</span></p>
+                    <p class="line-clamp-2 text-[14px] leading-snug text-muted">{{ c.note }}</p>
+                    <div class="mt-auto grid grid-cols-2 gap-2 pt-3">
+                        <button type="button" class="btn-soft" :aria-label="`Xem thử ${c.name}`" @click="preview(c.name, c.species)">Xem thử</button>
+                        <button type="button" class="btn-main" :aria-label="`Chỉnh sửa ${c.name}`" @click="edit(c.name, c.species)">Chỉnh sửa</button>
+                    </div>
+                    <button type="button" class="mt-1 text-[13px] text-ginger-deep hover:underline" @click="setName(c.name)">Cho chạy theo chuột</button>
+                </div>
             </li>
         </ul>
 
-        <p v-if="!shown.length" class="mt-8 rounded-xl border border-dashed border-line p-8 text-center text-sm text-muted">
-            Không có nhân vật nào khớp "{{ query }}". Thử gõ tên loài như "cáo" hay "ong".
+        <p v-if="!shown.length && !shownMine.length" class="mt-8 rounded-xl border border-dashed border-line p-8 text-center text-sm text-muted">
+            <template v-if="group === MINE && !query">Bạn chưa lưu nhân vật nào. Bấm “Chỉnh sửa” trên một thẻ để bắt đầu.</template>
+            <template v-else>Không có nhân vật nào khớp "{{ query }}". Thử gõ tên loài như "cáo" hay "ong".</template>
         </p>
-        <div v-else class="mt-8 flex flex-wrap items-center justify-center gap-4 text-sm text-muted">
-            <span>Đang hiện {{ visible.length }} / {{ shown.length }}</span>
-            <button
-                v-if="visible.length < shown.length"
-                type="button"
-                class="rounded-full border border-line bg-paper px-5 py-2 font-medium text-ink hover:bg-sky"
-                @click="limit += PAGE"
-            >
+        <div v-else-if="shown.length > visible.length" class="mt-8 flex justify-center">
+            <button type="button" class="rounded-full border border-line bg-paper px-5 py-2 text-sm font-medium hover:bg-sky" @click="limit += PAGE">
                 Xem thêm {{ Math.min(PAGE, shown.length - visible.length) }}
             </button>
         </div>
@@ -142,5 +166,44 @@ const intro = `${characters.length} nhân vật dựng sẵn thuộc ${speciesLi
                 </li>
             </ul>
         </div>
+        <StudioDialog
+            v-if="studio"
+            :key="`${studio.name}-${studio.editable}`"
+            :name="studio.name"
+            :style="studio.style"
+            :editable="studio.editable"
+            :species="studio.species"
+            @close="studio = null"
+            @edit="fromPreview"
+            @saved="onSaved"
+        />
     </section>
 </template>
+
+<style scoped>
+@reference "../style.css";
+.filter {
+    @apply rounded-full border border-line bg-paper px-4 py-2 text-[14.5px] font-semibold hover:bg-sky focus-visible:outline-2 focus-visible:outline-ginger;
+}
+.filter-on {
+    @apply border-ink bg-ink text-cream hover:bg-ink;
+}
+.card {
+    @apply flex flex-col overflow-hidden rounded-3xl border border-line bg-paper transition-shadow hover:shadow-[0_8px_24px_#2b1e1614];
+}
+.card-on {
+    @apply border-2 border-ginger-deep;
+}
+.card-art {
+    @apply relative flex h-48 items-end justify-center overflow-hidden;
+}
+.card-body {
+    @apply flex flex-1 flex-col gap-1.5 px-4 pt-3 pb-4;
+}
+.btn-soft {
+    @apply rounded-xl border border-line bg-paper py-2 text-[14px] font-semibold shadow-[0_2px_0_var(--c-line-strong)] hover:bg-sky focus-visible:outline-2 focus-visible:outline-ginger;
+}
+.btn-main {
+    @apply rounded-xl bg-ginger py-2 text-[14px] font-bold text-on-accent shadow-[0_2px_0_var(--c-accent-fg)] hover:brightness-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink;
+}
+</style>

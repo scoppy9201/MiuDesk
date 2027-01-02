@@ -298,9 +298,10 @@ impl SettingsView {
     }
 
     /// Đổi mục: vào trình tạo thì sân khấu vẽ bản nháp, rời đi thì về nhân vật đang dùng.
-    pub(super) fn open_tab(&mut self, tab: Tab, cx: &mut Context<Self>) {
+    pub(super) fn open_tab(&mut self, tab: Tab, window: &mut Window, cx: &mut Context<Self>) {
         let was = self.tab;
         self.tab = tab;
+        self.fit_window(window, cx);
         if tab == Tab::Create {
             self.show_draft(cx);
         } else if was == Tab::Create {
@@ -308,6 +309,23 @@ impl SettingsView {
             self.stage.update(cx, |s, cx| s.configure(&cfg, cx));
         }
         cx.notify();
+    }
+
+    /// Trình tạo cần chỗ rộng: mở to cửa sổ khi vào, trả về cỡ cũ khi rời đi.
+    fn fit_window(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        use crate::place;
+        if self.tab == Tab::Create {
+            let now = window.bounds();
+            if self.narrow.is_some() || now.size.width >= place::STUDIO.width * 0.9 {
+                return;
+            }
+            if let Some(area) = place::work_area(window, cx) {
+                self.narrow = Some(now);
+                place::move_to(window, place::grown(now, place::STUDIO, area));
+            }
+        } else if let Some(old) = self.narrow.take() {
+            place::move_to(window, old);
+        }
     }
 
     fn paint(&mut self, which: Paint, c: Rgb, window: &mut Window, cx: &mut Context<Self>) {
@@ -535,9 +553,10 @@ impl SettingsView {
     }
 
     /// Đặt tên, xáo ngẫu nhiên, lấy từ nhân vật đang dùng và lưu.
+    /// Hộp đặt tên, nút ngẫu nhiên và nút lưu trong một thẻ; dùng khi cửa sổ hẹp.
     fn save_bar(&mut self, cx: &mut Context<Self>) -> AnyElement {
         let p = self.pal();
-        let saving_over = self.editor.editing.is_some();
+        let [name, tools, save] = self.save_parts(cx);
         h_flex()
             .gap(px(10.))
             .items_center()
@@ -547,43 +566,54 @@ impl SettingsView {
             .border_1()
             .border_color(hsla(p.line))
             .flex_wrap()
-            .child(div().w(px(200.)).child(Input::new(&self.editor.name)))
-            .child(
-                seg_track(p)
-                    .child(
-                        seg(p, "dice", "Ngẫu nhiên", false).on_click(
-                            cx.listener(|this, _, window, cx| this.roll_draft(window, cx)),
-                        ),
-                    )
-                    .child(
-                        seg(p, "from-current", "Lấy từ nhân vật đang dùng", false).on_click(
-                            cx.listener(|this, _, window, cx| this.draft_from_current(window, cx)),
-                        ),
-                    ),
-            )
+            .child(name)
+            .child(tools)
             .child(div().flex_1())
-            .child(
-                div()
-                    .id("save-style")
-                    .h(px(34.))
-                    .px(px(16.))
-                    .flex()
-                    .items_center()
-                    .rounded(px(8.))
-                    .bg(hsla(p.accent))
-                    .text_color(hsla(p.on_accent))
-                    .text_size(px(13.))
-                    .font_weight(FontWeight::SEMIBOLD)
-                    .cursor_pointer()
-                    .hover(|s| s.opacity(0.92))
-                    .child(if saving_over {
-                        "Lưu thay đổi"
-                    } else {
-                        "Lưu và dùng"
-                    })
-                    .on_click(cx.listener(|this, _, window, cx| this.save_draft(window, cx))),
-            )
+            .child(save)
             .into_any_element()
+    }
+
+    /// Ba phần của thanh lưu: ô tên, nhóm nút phối nhanh, nút lưu.
+    fn save_parts(&mut self, cx: &mut Context<Self>) -> [AnyElement; 3] {
+        let p = self.pal();
+        let saving_over = self.editor.editing.is_some();
+        [
+            div()
+                .w(px(200.))
+                .child(Input::new(&self.editor.name))
+                .into_any_element(),
+            seg_track(p)
+                .child(
+                    seg(p, "dice", "Ngẫu nhiên", false)
+                        .on_click(cx.listener(|this, _, window, cx| this.roll_draft(window, cx))),
+                )
+                .child(
+                    seg(p, "from-current", "Từ nhân vật đang dùng", false).on_click(
+                        cx.listener(|this, _, window, cx| this.draft_from_current(window, cx)),
+                    ),
+                )
+                .into_any_element(),
+            div()
+                .id("save-style")
+                .h(px(34.))
+                .px(px(16.))
+                .flex()
+                .items_center()
+                .rounded(px(8.))
+                .bg(hsla(p.accent))
+                .text_color(hsla(p.on_accent))
+                .text_size(px(13.))
+                .font_weight(FontWeight::SEMIBOLD)
+                .cursor_pointer()
+                .hover(|s| s.opacity(0.92))
+                .child(if saving_over {
+                    "Lưu thay đổi"
+                } else {
+                    "Lưu và dùng"
+                })
+                .on_click(cx.listener(|this, _, window, cx| this.save_draft(window, cx)))
+                .into_any_element(),
+        ]
     }
 
     fn roll_draft(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -799,12 +829,14 @@ impl SettingsView {
         let (can_undo, can_redo) = (!self.editor.undo.is_empty(), !self.editor.redo.is_empty());
         let status = if self.draft_saved() {
             "✓ Đã lưu"
+        } else if self.editor.undo.is_empty() && !self.compact {
+            ""
         } else if self.editor.undo.is_empty() {
             "Chọn loài rồi tô màu theo ý bạn"
         } else {
             "Chưa lưu"
         };
-        h_flex()
+        let bar = h_flex()
             .gap(px(8.))
             .items_center()
             .child(
@@ -827,7 +859,20 @@ impl SettingsView {
                     .text_size(px(12.5))
                     .text_color(hsla(p.muted))
                     .child(status),
-            )
+            );
+        if self.compact {
+            return bar.into_any_element();
+        }
+        // Cửa sổ rộng: đặt tên và lưu ngay trên thanh này, luôn trong tầm mắt.
+        let [name, tools, save] = self.save_parts(cx);
+        bar.p(px(10.))
+            .rounded(px(CARD_RADIUS))
+            .bg(hsla(p.card))
+            .border_1()
+            .border_color(hsla(p.line))
+            .child(name)
+            .child(div().flex_none().child(tools))
+            .child(save)
             .into_any_element()
     }
 
@@ -863,20 +908,18 @@ impl SettingsView {
     pub(super) fn editor_body(&mut self, cx: &mut Context<Self>) -> Vec<AnyElement> {
         let history = self.history_bar(cx);
         let stage = self.stage_card(cx);
-        let save = self.save_bar(cx);
+        let save = self.compact.then(|| self.save_bar(cx));
         let tabs = self.section_tabs(cx);
         let body = self.section_body(cx);
         let mine = self.my_styles(cx);
         let panel = v_flex().gap(px(12.)).child(tabs).children(body);
         if self.compact {
-            return vec![history, stage, save, panel.into_any_element(), mine];
+            let mut out = vec![history, stage];
+            out.extend(save);
+            out.extend([panel.into_any_element(), mine]);
+            return out;
         }
-        let left = v_flex()
-            .flex_1()
-            .min_w(px(0.))
-            .gap(px(12.))
-            .child(stage)
-            .child(save);
+        let left = v_flex().flex_1().min_w(px(0.)).gap(px(12.)).child(stage);
         vec![
             history,
             h_flex()

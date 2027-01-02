@@ -108,6 +108,8 @@ pub struct SettingsView {
     editor: editor::Editor,
     /// Đang là hộp nhỏ ở góc màn hình (tính lại mỗi lần vẽ theo bề rộng cửa sổ).
     compact: bool,
+    /// Chỗ cũ của cửa sổ trước khi mở rộng cho trình tạo nhân vật.
+    narrow: Option<gpui::Bounds<gpui::Pixels>>,
     /// Nhóm đang lọc ở trang nhân vật; `None` là tất cả.
     char_group: Option<miu_render::Group>,
     /// Ô tìm nhân vật theo tên, loài hay câu giới thiệu.
@@ -210,6 +212,7 @@ impl SettingsView {
             stage,
             editor,
             compact: true,
+            narrow: None,
             char_group: None,
             char_query,
             char_limit: CHAR_PAGE,
@@ -575,7 +578,9 @@ impl SettingsView {
                     .when(on, |d| d.bg(hsla(soft)).font_weight(FontWeight::MEDIUM))
                     .when(!on, |d| d.hover(move |s| s.bg(hsla(soft).opacity(0.6))))
                     .cursor_pointer()
-                    .on_click(cx.listener(move |this, _, _, cx| this.open_tab(tab, cx))),
+                    .on_click(
+                        cx.listener(move |this, _, window, cx| this.open_tab(tab, window, cx)),
+                    ),
             );
         }
         v_flex()
@@ -627,7 +632,9 @@ impl SettingsView {
                             .rounded_t(px(2.))
                             .when(on, |d| d.bg(hsla(p.accent))),
                     )
-                    .on_click(cx.listener(move |this, _, _, cx| this.open_tab(tab, cx))),
+                    .on_click(
+                        cx.listener(move |this, _, window, cx| this.open_tab(tab, window, cx)),
+                    ),
             );
         }
         strip.into_any_element()

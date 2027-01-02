@@ -1301,6 +1301,24 @@ impl Pet {
         self.last_bite = bite;
     }
 
+    /// Nghiêng thân và hất đuôi theo gia tốc (đã làm mượt) dọc hướng mặt.
+    fn sway(&mut self, dt: f32) {
+        if dt > 0.0 {
+            let a = (self.vel - self.prev_vel) * (1.0 / dt);
+            self.accel_smooth.x = approach(self.accel_smooth.x, a.x, 10.0, dt);
+            self.accel_smooth.y = approach(self.accel_smooth.y, a.y, 10.0, dt);
+        }
+        self.prev_vel = self.vel;
+        let forward_accel = (self.accel_smooth.x * self.facing / self.cfg.accel).clamp(-1.0, 1.0);
+        let p = &mut self.pose;
+        p.lean = approach(p.lean, forward_accel * 7.0, 8.0, dt);
+        // Lò xo tắt dần: đuôi bị hất ngược khi tăng tốc rồi đung đưa về chỗ cũ.
+        p.tail_swing = self
+            .tail_swing
+            .step(-forward_accel, TAIL_SWING, dt)
+            .clamp(-1.0, 1.0);
+    }
+
     fn update_pose(&mut self, dt: f32, to: Vec2, dist: f32) {
         let speed = if matches!(self.state, State::Pounce | State::Dragged) {
             0.0
@@ -1315,6 +1333,7 @@ impl Pet {
         let startle_on = state == State::Startled && t < c.startle_time * 0.7;
         self.count_bites();
         self.mood(dt, dist);
+        self.sway(dt);
         let c = &self.cfg;
         // Ngáp: há dần, giữ, rồi khép lại.
         let yawn_target = if state == State::Yawn {
@@ -1328,27 +1347,12 @@ impl Pet {
             0.0
         };
 
-        // Gia tốc làm mượt, dùng cho nghiêng thân và lò xo đuôi.
-        if dt > 0.0 {
-            let a = (self.vel - self.prev_vel) * (1.0 / dt);
-            self.accel_smooth.x = approach(self.accel_smooth.x, a.x, 10.0, dt);
-            self.accel_smooth.y = approach(self.accel_smooth.y, a.y, 10.0, dt);
-        }
-        self.prev_vel = self.vel;
-        let forward_accel = (self.accel_smooth.x * self.facing / c.accel).clamp(-1.0, 1.0);
-
         let swat = self.swat_progress();
         let land = Self::landing(&mut self.land_timer, dt);
         let landing = self.land_timer > 0.0;
         let p = &mut self.pose;
         p.time += dt;
         p.facing = approach(p.facing, self.facing, 16.0, dt);
-        p.lean = approach(p.lean, forward_accel * 7.0, 8.0, dt);
-        // Lò xo tắt dần: đuôi bị hất ngược khi tăng tốc rồi đung đưa về chỗ cũ.
-        p.tail_swing = self
-            .tail_swing
-            .step(-forward_accel, TAIL_SWING, dt)
-            .clamp(-1.0, 1.0);
         let stride = stride * (1.0 + (crate::rig::RUN_STRIDE - 1.0) * p.run);
         p.gait_phase = (p.gait_phase + speed * dt / stride * TAU) % TAU;
         p.gait = approach(p.gait, (speed / walk_full).clamp(0.0, 1.0), 10.0, dt);

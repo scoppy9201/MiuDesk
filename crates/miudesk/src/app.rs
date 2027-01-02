@@ -196,17 +196,7 @@ pub fn run() -> Result<(), Box<dyn Error>> {
             last_raise = now;
         }
         let interval = pacing::frame_interval(pet.state(), frame.cursor_speed, frame.hovered);
-        match pacer.plan(interval, look.cfg.max_fps, now, Instant::now()) {
-            Wait::Sleep(d) => sleep(d),
-            // Bám nhịp màn hình; không có DWM thì tự ngủ cho đủ khoảng giới hạn.
-            Wait::Vsync => {
-                if overlay.wait_vsync() {
-                    pacer.vsynced(Instant::now());
-                } else {
-                    sleep(pacing::budget(look.cfg.max_fps).saturating_sub(now.elapsed()));
-                }
-            }
-        }
+        wait_next_frame(&overlay, &mut pacer, interval, look.cfg.max_fps, now);
     }
     Ok(())
 }
@@ -340,6 +330,27 @@ fn step(overlay: &mut Overlay, pet: &mut Pet, frame: &mut FrameState, dt: f32) {
 }
 
 /// Im tiếng khi nhân vật bị ẩn; im đủ lâu thì đóng thiết bị âm thanh.
+/// Chờ tới khung hình sau, không nhanh hơn `max_fps`.
+fn wait_next_frame(
+    overlay: &Overlay,
+    pacer: &mut Pacer,
+    interval: Option<Duration>,
+    max_fps: u32,
+    started: Instant,
+) {
+    match pacer.plan(interval, max_fps, started, Instant::now()) {
+        Wait::Sleep(d) => sleep(d),
+        // Bám nhịp màn hình; không có DWM thì tự ngủ cho đủ khoảng giới hạn.
+        Wait::Vsync => {
+            if overlay.wait_vsync() {
+                pacer.vsynced(Instant::now());
+            } else {
+                sleep(pacing::budget(max_fps).saturating_sub(started.elapsed()));
+            }
+        }
+    }
+}
+
 fn hush(player: &Option<Player>) {
     if let Some(p) = player {
         p.set_purring(false);

@@ -653,6 +653,7 @@ fn species_gestures(s: &mut Skeleton, p: &Pose) {
     waggle(s, p.waggle, p.time);
     curl(s, p.curl, p.time);
     paw_rub(s, p.paw_rub, p.time);
+    howl(s, p.howl);
     wonder_tilt(s, p.wonder * (1.0 - p.listen) * (1.0 - p.sleep));
 }
 
@@ -830,6 +831,24 @@ fn wonder_tilt(s: &mut Skeleton, k: f32) {
     s.ear_right.z += 1.2 * k;
     s.head.y += 0.6 * k;
     s.snout.z -= 0.6 * k;
+}
+
+/// Tru (sói): đang ngồi thì ưỡn ngực, ngửa cổ cho mõm chĩa lên trời, tai ngả ra sau.
+fn howl(s: &mut Skeleton, k: f32) {
+    if k <= 0.0 {
+        return;
+    }
+    s.chest += v(0.0, 0.0, 2.0) * k;
+    s.neck += v(-1.0, 0.0, 4.0) * k;
+    let lift = v(-3.0, 0.0, 7.0) * k;
+    s.head += lift;
+    // Mõm xoay từ hướng trước lên gần thẳng đứng.
+    let reach = (s.snout - s.head).length();
+    let up = (v(0.35, 0.0, 1.0)).normalize_or(v(0.0, 0.0, 1.0)) * reach;
+    let snout = s.head + up;
+    s.snout = (s.snout + lift).lerp(snout, k);
+    s.ear_left += lift + v(-4.0, 0.0, -2.0) * k;
+    s.ear_right += lift + v(-4.0, 0.0, -2.0) * k;
 }
 
 /// Xoa tay (rái cá): đang ngồi thì chụm hai bàn tay trước ngực, xoa ngược chiều nhau như

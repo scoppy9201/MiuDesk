@@ -11,6 +11,7 @@
 use std::f32::consts::{PI, TAU};
 
 use crate::behavior::State;
+use crate::food::Food;
 use crate::math3::Vec3;
 use crate::pose::Pose;
 use crate::spring::{Spring, Spring3, SpringParams};
@@ -597,12 +598,7 @@ fn apply_gestures(s: &mut Skeleton, p: &Pose) {
         s.ear_left += v(-2.0, 1.0, -1.5) * p.yawn;
         s.ear_right += v(-2.0, -1.0, -1.5) * p.yawn;
     }
-    // Gặm cà rốt: cúi đầu, mõm nhóp nhép.
-    if p.eat > 0.0 {
-        let chew = (p.time * 16.0).sin() * 0.6 * p.eat;
-        s.snout += v(0.5, 0.0, -1.6 + chew) * p.eat;
-        s.head += v(0.3, 0.0, -0.8) * p.eat;
-    }
+    eating(s, p);
     // Được vuốt ve: ngửa đầu, dụi qua lại.
     if p.pet > 0.0 {
         let rub = (p.time * 4.0).sin() * 2.0 * p.pet;
@@ -646,6 +642,51 @@ fn apply_gestures(s: &mut Skeleton, p: &Pose) {
 }
 
 /// Nhảy cẫng: bật cao, giữa không trung vặn đầu một phía, hông một phía, đá hai chân sau.
+/// Ăn vặt: cúi đầu, mõm nhóp nhép, thêm dáng riêng theo món.
+fn eating(s: &mut Skeleton, p: &Pose) {
+    if p.eat <= 0.0 {
+        return;
+    }
+    let e = p.eat;
+    let chew = (p.time * 16.0).sin() * 0.6 * e;
+    s.snout += v(0.5, 0.0, -1.6 + chew) * e;
+    s.head += v(0.3, 0.0, -0.8) * e;
+    let head = [&mut s.head, &mut s.snout, &mut s.ear_left, &mut s.ear_right];
+    match p.food {
+        // Cá khô dai: thỉnh thoảng giật đầu lắc sang hai bên để xé miếng.
+        Food::Fish => {
+            let tug = smoothstep(((p.time * 0.9).sin() - 0.3) / 0.7);
+            let shake = (p.time * 22.0).sin() * 1.6 * tug * e;
+            for j in head {
+                *j += v(-0.4 * tug * e, shake, 0.0);
+            }
+        }
+        // Gặm xương: cúi thấp, nghiêng đầu sang một bên cho răng hàm cắn.
+        Food::Bone => {
+            let gnaw = (p.time * 7.0).sin() * 0.8 * e;
+            for j in head {
+                *j += v(0.6 * e, 1.2 * e, -1.6 * e + gnaw * 0.5);
+            }
+            s.chest += v(0.0, 0.0, -2.0 * e);
+        }
+        // Nhai tre: ngả người ra sau, ngẩng mặt nhai thong thả.
+        Food::Bamboo => {
+            for j in head {
+                *j += v(-2.2 * e, 0.0, 1.6 * e);
+            }
+            s.chest += v(-1.5 * e, 0.0, 0.5 * e);
+        }
+        // Liếm mật ong: cúi sát miệng hũ, đầu gật gật theo nhịp liếm.
+        Food::Honey => {
+            let lick = (p.time * 5.0).sin().max(0.0) * e;
+            for j in head {
+                *j += v(0.4 * e, 0.0, -0.8 * e - lick);
+            }
+        }
+        Food::Carrot | Food::Berry => {}
+    }
+}
+
 fn binky(s: &mut Skeleton, p: &Pose) {
     if p.binky > 0.0 {
         let arc = (PI * p.binky).sin();

@@ -1,5 +1,6 @@
 use std::f32::consts::{PI, TAU};
 
+use crate::food::Food;
 use crate::math::{Vec2, approach};
 use crate::math3::{Vec3, angle_diff};
 use crate::pose::Pose;
@@ -37,7 +38,7 @@ pub enum State {
     Stretch,
     /// Chơi một mình với đồ chơi (cuộn len, chuột, lông vũ) khi rảnh.
     Play,
-    /// Ngồi ôm củ cà rốt gặm từng miếng nhỏ.
+    /// Ngồi ôm món ăn vặt của loài (`PetConfig::food`) gặm từng miếng nhỏ.
     Eat,
     /// Hứng lên chạy vòng vòng quanh con trỏ đang đứng yên.
     Zoom,
@@ -113,7 +114,7 @@ impl Trick {
             Trick::Roll => "Lăn ngửa",
             Trick::Startle => "Giật mình",
             Trick::Dizzy => "Chóng mặt",
-            Trick::Eat => "Ăn cà rốt",
+            Trick::Eat => "Ăn vặt",
             Trick::Zoom => "Chạy vòng",
             Trick::Binky => "Nhảy cẫng",
             Trick::Rear => "Đứng hai chân",
@@ -127,9 +128,9 @@ pub enum Event {
     Startled,
     Woke,
     Yawned,
-    /// Bắt đầu gặm cà rốt.
+    /// Bắt đầu ăn vặt.
     Ate,
-    /// Cắn một miếng cà rốt.
+    /// Cắn một miếng món ăn vặt.
     Munched,
     Pounced,
     Petted,
@@ -173,9 +174,11 @@ pub struct PetConfig {
     pub yawn_time: f32,
     pub groom_time: f32,
     pub stretch_time: f32,
-    /// Gặm hết một củ cà rốt mất chừng này giây.
+    /// Gặm hết một món ăn vặt mất chừng này giây.
     pub eat_time: f32,
-    /// Tỉ lệ chọn ăn cà rốt trong các động tác rảnh rỗi, 0..1 (thỏ thích ăn).
+    /// Món ăn vặt của loài: mèo gặm cá khô, cún gặm xương, thỏ gặm cà rốt...
+    pub food: Food,
+    /// Tỉ lệ chọn ăn vặt trong các động tác rảnh rỗi, 0..1 (thỏ thích ăn).
     pub snack_chance: f32,
     /// Đi bằng cách nhảy cóc (thỏ) thay vì bước từng chân.
     pub hop_gait: bool,
@@ -245,6 +248,7 @@ impl Default for PetConfig {
             groom_time: 2.8,
             stretch_time: 1.8,
             eat_time: 5.0,
+            food: Food::Carrot,
             snack_chance: 0.0,
             hop_gait: false,
             happy_wag: false,
@@ -392,7 +396,7 @@ pub struct Pet {
     /// Góc hiện tại trên vòng chạy quanh con trỏ và chiều chạy (+1 hoặc -1).
     zoom_angle: f32,
     zoom_dir: f32,
-    /// Miếng cà rốt vừa cắn, -1 là chưa cắn miếng nào.
+    /// Miếng vừa cắn, -1 là chưa cắn miếng nào.
     last_bite: i32,
     /// Còn thở hổn hển bấy nhiêu giây sau lần chạy gần nhất.
     pant_timer: f32,
@@ -1368,6 +1372,7 @@ impl Pet {
             0.0
         };
         p.stretch = approach(p.stretch, stretch_target, 6.0, dt);
+        p.food = c.food;
         chew(p, (state == State::Eat).then_some(t / c.eat_time), dt);
         p.bound = approach(p.bound, f32::from(c.hop_gait), 4.0, dt);
         p.crouch = approach(
@@ -1484,7 +1489,7 @@ impl Pet {
     }
 }
 
-/// Gặm cà rốt theo tiến trình `progress` (0..1), `None` là không ăn.
+/// Gặm món ăn vặt theo tiến trình `progress` (0..1), `None` là không ăn.
 fn chew(p: &mut Pose, progress: Option<f32>, dt: f32) {
     let eating = progress.filter(|&x| x < 1.0);
     p.eat = approach(p.eat, f32::from(eating.is_some()), 7.0, dt);
@@ -1505,7 +1510,7 @@ fn smoothstep_fast(x: f32) -> f32 {
     x * x * (3.0 - 2.0 * x)
 }
 
-/// Số miếng cắn hết một củ cà rốt.
+/// Số miếng cắn hết một món ăn vặt.
 const BITES: f32 = 7.0;
 
 /// Thời gian từ lúc thả tới khi đứng vững, giây.
@@ -1883,17 +1888,18 @@ mod tests {
     }
 
     #[test]
-    fn carrot_is_eaten_bite_by_bite_then_put_away() {
+    fn snack_is_eaten_bite_by_bite_then_put_away() {
         let cursor = Vec2::new(0.0, 0.0);
         let mut pet = settled(cursor);
         pet.perform(Trick::Eat);
+        assert_eq!(pet.pose().food, Food::Carrot, "mặc định vẫn là cà rốt");
         assert!(pet.drain_events().any(|e| e == Event::Ate));
         let mut last = 0.0;
         let mut t = 0.0;
         while t < pet.config().eat_time - 0.05 {
             pet.update(DT, Input::at(cursor));
             t += DT;
-            assert!(pet.pose().bite >= last, "cà rốt không mọc lại");
+            assert!(pet.pose().bite >= last, "món ăn không mọc lại");
             last = pet.pose().bite;
         }
         assert!(pet.pose().eat > 0.9 && last > 0.8, "{last}");
@@ -1905,16 +1911,24 @@ mod tests {
     }
 
     #[test]
-    fn every_bite_of_the_carrot_makes_a_crunch() {
+    fn every_bite_of_every_food_makes_a_sound() {
         let cursor = Vec2::new(0.0, 0.0);
-        let mut pet = settled(cursor);
-        pet.perform(Trick::Eat);
-        let mut crunches = 0;
-        for _ in 0..(pet.config().eat_time / DT) as usize + 60 {
-            pet.update(DT, Input::at(cursor));
-            crunches += pet.drain_events().filter(|e| *e == Event::Munched).count();
+        for food in Food::ALL {
+            let mut pet = settled(cursor);
+            let mut cfg = pet.config().clone();
+            cfg.food = food;
+            pet.set_config(cfg);
+            pet.perform(Trick::Eat);
+            let mut bites = 0;
+            for _ in 0..(pet.config().eat_time / DT) as usize + 60 {
+                pet.update(DT, Input::at(cursor));
+                bites += pet.drain_events().filter(|e| *e == Event::Munched).count();
+                if pet.state() == State::Eat {
+                    assert_eq!(pet.pose().food, food, "tư thế mang đúng món đang ăn");
+                }
+            }
+            assert_eq!(bites, BITES as usize, "{food:?}");
         }
-        assert_eq!(crunches, BITES as usize);
     }
 
     #[test]

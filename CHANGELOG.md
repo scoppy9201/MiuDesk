@@ -2,6 +2,8 @@
 
 ## Chưa phát hành
 
+- Workflow phát hành ký số `miudesk.exe` qua SignPath Foundation khi repo có khoá, rồi kiểm chữ ký trước khi đính vào Release.
+
 - Mục "Tạo nhân vật" trong cửa sổ cài đặt: chọn loài (mỗi loài có bộ lông khởi đầu), kiểu lông, màu lông (cả mã màu tự gõ), màu phụ, màu mắt, hai mắt khác màu, phụ kiện, dáng người; xem ngay trên sân khấu, nút Ngẫu nhiên, lưu, sửa, xoá tới 24 nhân vật.
 
 - Nhân vật tự tạo lưu trong `styles` của tệp cấu hình: loài, kiểu lông, màu lông, màu phụ, mắt (cả hai mắt khác màu), phụ kiện và dáng người. Màu bóng, bụng, viền tự suy ra từ màu lông.

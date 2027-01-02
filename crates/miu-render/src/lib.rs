@@ -7,9 +7,11 @@ mod appearance;
 mod palette;
 mod roster;
 mod sdf;
+mod style;
 
 pub use appearance::{Accessory, Appearance, Patch, Pattern, Species};
 pub use palette::{Palette, Rgb};
+pub use style::{EYE_SWATCHES, FUR_SWATCHES, SHAPE_RANGE, Style, TRIM_SWATCHES};
 pub use tiny_skia::Pixmap;
 
 /// Ảnh biểu tượng của một món đồ chơi, RGBA alpha nhân trước.

@@ -66,6 +66,11 @@ impl StageView {
         cx.notify();
     }
 
+    /// Thông số hành vi của nhân vật đang đứng trên sân khấu.
+    pub fn config(&self) -> &miu_core::PetConfig {
+        self.stage.config()
+    }
+
     pub fn walk(&mut self) {
         self.stage.walk();
     }

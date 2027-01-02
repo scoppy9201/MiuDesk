@@ -648,7 +648,9 @@ impl SettingsView {
                 .child(seg(p, "walk", "Đi dạo", false).on_click(
                     cx.listener(|this, _, _, cx| this.stage.update(cx, |s, _| s.walk())),
                 ));
-        for trick in Trick::ALL {
+        // Chỉ hiện động tác hợp loài: gấu không nhảy cẫng, thỏ không đuổi đuôi.
+        let cfg = stage.read(cx).config().clone();
+        for trick in Trick::ALL.into_iter().filter(|t| t.available(&cfg)) {
             tricks = tricks.child(seg(p, trick.label(), trick.label(), false).on_click(
                 cx.listener(move |this, _, _, cx| this.stage.update(cx, |s, _| s.perform(trick))),
             ));

@@ -99,7 +99,9 @@ struct Sample {
     groups: [f32; 5],
 }
 
-fn sample(layer: &Layer, active: &[usize], p: V2) -> Sample {
+/// `None` khi điểm chắc chắn nằm ngoài hình: mỗi lần hoà mềm chỉ kéo khoảng cách xuống
+/// tối đa `k/4`, nên khối gần nhất còn cách xa hơn tổng mức đó thì không phủ điểm nào.
+fn sample(layer: &Layer, active: &[usize], p: V2) -> Option<Sample> {
     let mut groups = [f32::INFINITY; 5];
     let mut best = (f32::INFINITY, 0, 0.0);
     let mut n = V2::default();
@@ -120,6 +122,9 @@ fn sample(layer: &Layer, active: &[usize], p: V2) -> Sample {
             best = (d, i, t);
         }
     }
+    if best.0 - active.len() as f32 * layer.blend * 0.25 > 0.5 {
+        return None;
+    }
     // Pháp tuyến hoà theo các khối ở gần, để chỗ nối không lộ gờ sáng tối.
     let k = layer.blend.max(1.0);
     for (slot, &i) in active.iter().enumerate().take(32) {
@@ -139,13 +144,13 @@ fn sample(layer: &Layer, active: &[usize], p: V2) -> Sample {
             };
         }
     }
-    Sample {
+    Some(Sample {
         d,
         normal: n.normalize_or(V2::new(0.0, -1.0)),
         best: best.1,
         best_t: best.2,
         groups,
-    }
+    })
 }
 
 /// Màu lông gốc tại một điểm, trước khi đổ sáng.
@@ -358,7 +363,9 @@ pub fn sticker(canvas: &mut Canvas, layers: &[Layer], surf: &Surface) {
                                 d = d.min(round_cone(p, pr.a, pr.b, pr.ra, pr.rb).0);
                             }
                         }
-                        if d < -2.0 {
+                        // Nằm trong một khối: lớp của khối đó sẽ phủ kín điểm này (hoà mềm chỉ làm
+                        // khoảng cách nhỏ thêm), nên khỏi tô viền.
+                        if d <= -0.5 {
                             continue;
                         }
                         let solid = (0.5 - (d - grow)).clamp(0.0, 1.0);
@@ -431,7 +438,9 @@ pub fn draw_layer(canvas: &mut Canvas, layer: &Layer, surf: &Surface) {
                 for y in ty..(ty + TILE).min(y1) {
                     for x in tx..(tx + TILE).min(x1) {
                         let p = V2::new(x as f32 + 0.5, y as f32 + 0.5);
-                        let sm = sample(layer, &active, p);
+                        let Some(sm) = sample(layer, &active, p) else {
+                            continue;
+                        };
                         let coverage = (0.5 - sm.d).clamp(0.0, 1.0);
                         if coverage <= 0.0 {
                             continue;

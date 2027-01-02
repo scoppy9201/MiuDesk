@@ -2,6 +2,10 @@
 
 ## Chưa phát hành
 
+- Chuyển động mượt và sống động hơn: đuôi hất theo gia tốc bằng lò xo tính bước cố định nên nhịp 60 hay 120 Hz trông như nhau; thêm cú co giãn khi nhảy cẫng, đáp đất, lấy đà chạy, hết giật mình; giật mình và phục người thu về từ tốn thay vì giật cục.
+
+- Nhịp khung hình tối đa (`max_fps`: 30, 60, 120; mặc định 60) ở mục Hiển thị. Màn hình 120, 144 Hz không còn bắt vẽ theo nhịp quét. Bộ vẽ bỏ sớm các điểm nằm ngoài hình, nhanh hơn khoảng 5%.
+
 - Cửa sổ cài đặt mở ra là một hộp nhỏ ở góc phải dưới màn hình, có thanh tiêu đề riêng với nút thu nhỏ, phóng to, đóng của hệ điều hành. Hộp nhỏ dùng hàng tab trên cùng; phóng to hoặc kéo rộng thì có thanh danh mục bên trái. Màu nhấn chuyển vào mục Hiển thị.
 
 - Mục "Tạo nhân vật" trong cửa sổ cài đặt: chọn loài (mỗi loài có bộ lông khởi đầu), kiểu lông, màu lông (cả mã màu tự gõ), màu phụ, màu mắt, hai mắt khác màu, phụ kiện, dáng người; xem ngay trên sân khấu, nút Ngẫu nhiên, lưu, sửa, xoá tới 24 nhân vật.

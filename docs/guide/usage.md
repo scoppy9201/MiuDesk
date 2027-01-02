@@ -26,7 +26,7 @@ Cửa sổ mở ra là một hộp nhỏ ở góc phải dưới màn hình, cá
 |---|---|
 | Nhân vật | Chọn một trong các nhân vật dựng sẵn, hoặc gõ tên để có một chú mèo riêng. Xem [Tên và ngoại hình](cat-names.md). |
 | Tạo nhân vật | Tự phối nhân vật (xem bên dưới) |
-| Hiển thị | Kích thước, tốc độ chạy, khoảng cách tới con trỏ, nhường chỗ, độ rõ khi gõ phím, tự ẩn |
+| Hiển thị | Kích thước, tốc độ chạy, khoảng cách tới con trỏ, nhường chỗ, nhịp khung hình tối đa (30, 60, 120), độ rõ khi gõ phím, tự ẩn |
 | Âm thanh | Âm lượng, tắt tiếng, bật tắt từng loại tiếng |
 | Đồ chơi | Món nhân vật lấy ra chơi lúc rảnh |
 | Hệ thống | Chạy MiuDesk cùng Windows (chỉ cho tài khoản của bạn) |

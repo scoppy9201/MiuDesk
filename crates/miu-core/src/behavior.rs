@@ -1,9 +1,10 @@
 use std::f32::consts::{PI, TAU};
 
-use crate::math::{Vec2, approach};
+use crate::math::{Vec2, approach, ease};
 use crate::math3::{Vec3, angle_diff};
 use crate::pose::Pose;
 use crate::rig::Rig;
+use crate::spring::{Spring, SpringParams};
 use crate::toy::{Toy, ToyKind};
 
 /// Trạng thái hành vi của thú cưng.
@@ -371,7 +372,8 @@ pub struct Pet {
     rng: u64,
     prev_vel: Vec2,
     accel_smooth: Vec2,
-    tail_swing_v: f32,
+    /// Lò xo hất đuôi theo gia tốc, tích phân bước cố định nên không phụ thuộc nhịp khung.
+    tail_swing: Spring,
     events: Vec<Event>,
     pose: Pose,
     rig: Rig,
@@ -443,7 +445,7 @@ impl Pet {
                 ^ u64::from(pos.y.to_bits()),
             prev_vel: Vec2::ZERO,
             accel_smooth: Vec2::ZERO,
-            tail_swing_v: 0.0,
+            tail_swing: Spring::new(0.0),
             events: Vec::new(),
             pose: Pose::default(),
             rig: Rig::default(),
@@ -1299,6 +1301,24 @@ impl Pet {
         self.last_bite = bite;
     }
 
+    /// Nghiêng thân và hất đuôi theo gia tốc (đã làm mượt) dọc hướng mặt.
+    fn sway(&mut self, dt: f32) {
+        if dt > 0.0 {
+            let a = (self.vel - self.prev_vel) * (1.0 / dt);
+            self.accel_smooth.x = approach(self.accel_smooth.x, a.x, 10.0, dt);
+            self.accel_smooth.y = approach(self.accel_smooth.y, a.y, 10.0, dt);
+        }
+        self.prev_vel = self.vel;
+        let forward_accel = (self.accel_smooth.x * self.facing / self.cfg.accel).clamp(-1.0, 1.0);
+        let p = &mut self.pose;
+        p.lean = approach(p.lean, forward_accel * 7.0, 8.0, dt);
+        // Lò xo tắt dần: đuôi bị hất ngược khi tăng tốc rồi đung đưa về chỗ cũ.
+        p.tail_swing = self
+            .tail_swing
+            .step(-forward_accel, TAIL_SWING, dt)
+            .clamp(-1.0, 1.0);
+    }
+
     fn update_pose(&mut self, dt: f32, to: Vec2, dist: f32) {
         let speed = if matches!(self.state, State::Pounce | State::Dragged) {
             0.0
@@ -1313,6 +1333,7 @@ impl Pet {
         let startle_on = state == State::Startled && t < c.startle_time * 0.7;
         self.count_bites();
         self.mood(dt, dist);
+        self.sway(dt);
         let c = &self.cfg;
         // Ngáp: há dần, giữ, rồi khép lại.
         let yawn_target = if state == State::Yawn {
@@ -1326,27 +1347,12 @@ impl Pet {
             0.0
         };
 
-        // Gia tốc làm mượt, dùng cho nghiêng thân và lò xo đuôi.
-        if dt > 0.0 {
-            let a = (self.vel - self.prev_vel) * (1.0 / dt);
-            self.accel_smooth.x = approach(self.accel_smooth.x, a.x, 10.0, dt);
-            self.accel_smooth.y = approach(self.accel_smooth.y, a.y, 10.0, dt);
-        }
-        self.prev_vel = self.vel;
-        let forward_accel = (self.accel_smooth.x * self.facing / c.accel).clamp(-1.0, 1.0);
-
         let swat = self.swat_progress();
         let land = Self::landing(&mut self.land_timer, dt);
         let landing = self.land_timer > 0.0;
         let p = &mut self.pose;
         p.time += dt;
         p.facing = approach(p.facing, self.facing, 16.0, dt);
-        p.lean = approach(p.lean, forward_accel * 7.0, 8.0, dt);
-        // Lò xo tắt dần: đuôi bị hất ngược khi tăng tốc rồi đung đưa về chỗ cũ.
-        let target = -forward_accel;
-        let force = (target - p.tail_swing) * 70.0 - self.tail_swing_v * 7.0;
-        self.tail_swing_v += force * dt;
-        p.tail_swing = (p.tail_swing + self.tail_swing_v * dt).clamp(-1.0, 1.0);
         let stride = stride * (1.0 + (crate::rig::RUN_STRIDE - 1.0) * p.run);
         p.gait_phase = (p.gait_phase + speed * dt / stride * TAU) % TAU;
         p.gait = approach(p.gait, (speed / walk_full).clamp(0.0, 1.0), 10.0, dt);
@@ -1358,7 +1364,8 @@ impl Pet {
         ) || (state == State::Groom && p.sit > 0.5);
         p.sit = approach(p.sit, f32::from(sitting), 5.0, dt);
         p.sleep = approach(p.sleep, f32::from(state == State::Sleep), 2.5, dt);
-        p.startle = approach(p.startle, f32::from(startle_on), 18.0, dt);
+        // Giật mình bật lên tức thì nhưng hạ xuống từ tốn (khoảng 0,2 giây).
+        p.startle = ease(p.startle, f32::from(startle_on), 18.0, 9.0, dt);
         p.yawn = approach(p.yawn, yawn_target, 12.0, dt);
         p.groom = approach(p.groom, f32::from(state == State::Groom), 6.0, dt);
         // Vươn: duỗi ra, giữ một nhịp, rồi thu về.
@@ -1370,10 +1377,12 @@ impl Pet {
         p.stretch = approach(p.stretch, stretch_target, 6.0, dt);
         chew(p, (state == State::Eat).then_some(t / c.eat_time), dt);
         p.bound = approach(p.bound, f32::from(c.hop_gait), 4.0, dt);
-        p.crouch = approach(
+        let release = if landing { 14.0 } else { 8.0 };
+        p.crouch = ease(
             p.crouch,
             f32::from(state == State::Crouch).max(land),
             14.0,
+            release,
             dt,
         );
         p.hop = hop;
@@ -1511,6 +1520,9 @@ const BITES: f32 = 7.0;
 /// Thời gian từ lúc thả tới khi đứng vững, giây.
 const LAND_TIME: f32 = 0.5;
 
+/// Lò xo hất đuôi theo gia tốc: mềm, nảy quá đích một chút rồi lặng.
+const TAIL_SWING: SpringParams = SpringParams::new(1.35, 0.42);
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1538,6 +1550,84 @@ mod tests {
             }
         }
         seen
+    }
+
+    /// Chạy sang phải, dừng, rồi quay đầu chạy sang trái; con trỏ theo thời gian.
+    fn run_stop_turn(t: f32) -> Vec2 {
+        if t < 1.0 {
+            Vec2::new(900.0, 0.0)
+        } else if t < 1.8 {
+            Vec2::new(300.0, 0.0)
+        } else {
+            Vec2::new(-600.0, 0.0)
+        }
+    }
+
+    /// Chụp chóp tai, chóp đuôi (tính từ hông) và độ hất đuôi ở các thời điểm `shots`.
+    fn springy_parts(fps: f32, shots: &[f32]) -> Vec<(Vec3, Vec3, f32)> {
+        let dt = 1.0 / fps;
+        let mut pet = Pet::new(PetConfig::default(), Vec2::ZERO);
+        let mut out = Vec::new();
+        for i in 0.. {
+            let t = i as f32 * dt;
+            if out.len() == shots.len() {
+                break;
+            }
+            pet.update(dt, Input::at(run_stop_turn(t)));
+            // Sau lần cập nhật này, thời gian của nhân vật là t + dt.
+            if t + dt * 1.5 >= shots[out.len()] {
+                let s = pet.rig().skeleton();
+                // Đưa về hệ toạ độ của thân để không tính phần xoay người.
+                let body = |q: Vec3| q.rotate_z(-pet.pose().heading);
+                out.push((
+                    body(s.ear_left - s.head),
+                    body(s.tail[crate::rig::TAIL_SEGMENTS] - s.hips),
+                    pet.pose().tail_swing,
+                ));
+            }
+        }
+        out
+    }
+
+    #[test]
+    fn ears_and_tail_springs_match_at_60_and_120_hz() {
+        let shots = [0.3, 0.9, 1.2, 1.5, 1.9, 2.2, 2.6];
+        let (a, b) = (springy_parts(60.0, &shots), springy_parts(120.0, &shots));
+        for (t, (x, y)) in shots.iter().zip(a.iter().zip(&b)) {
+            assert!(
+                (x.0 - y.0).length() < 1.0,
+                "tai lúc {t}s: {:?} / {:?}",
+                x.0,
+                y.0
+            );
+            // Đuôi dài chừng 40 đơn vị; giữa cú quay người được lệch tới 3 (khoảng 4°).
+            assert!(
+                (x.1 - y.1).length() < 3.0,
+                "đuôi lúc {t}s: {:?} / {:?}",
+                x.1,
+                y.1
+            );
+            assert!(
+                (x.2 - y.2).abs() < 0.1,
+                "hất đuôi lúc {t}s: {} / {}",
+                x.2,
+                y.2
+            );
+        }
+    }
+
+    #[test]
+    fn tail_swings_back_on_a_sudden_start_and_settles_when_still() {
+        let mut pet = Pet::new(PetConfig::default(), Vec2::ZERO);
+        let mut low = 0.0_f32;
+        for i in 0..30 {
+            pet.update(DT, Input::at(run_stop_turn(i as f32 * DT)));
+            low = low.min(pet.pose().tail_swing);
+        }
+        assert!(low < -0.2, "tăng tốc thì đuôi hất ngược: {low}");
+        let here = pet.position();
+        run(&mut pet, here, 4.0);
+        assert!(pet.pose().tail_swing.abs() < 0.05);
     }
 
     #[test]

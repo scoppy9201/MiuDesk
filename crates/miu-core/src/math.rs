@@ -62,6 +62,30 @@ pub fn approach(current: f32, target: f32, rate: f32, dt: f32) -> f32 {
     current + (target - current) * (1.0 - (-rate * dt).exp())
 }
 
+/// Như  nhưng tiến lên (đích lớn hơn) và lùi về với hai tốc độ khác nhau:
+/// vào động tác nhanh, ra từ tốn để không giật.
+pub fn ease(current: f32, target: f32, rise: f32, fall: f32, dt: f32) -> f32 {
+    let rate = if target > current { rise } else { fall };
+    approach(current, target, rate, dt)
+}
+
 pub fn lerp(a: f32, b: f32, t: f32) -> f32 {
     a + (b - a) * t
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn ease_rises_fast_and_falls_slowly() {
+        let dt = 1.0 / 60.0;
+        let (mut up, mut down) = (0.0, 1.0);
+        for _ in 0..6 {
+            up = ease(up, 1.0, 18.0, 6.0, dt);
+            down = ease(down, 0.0, 18.0, 6.0, dt);
+        }
+        assert!(up > 0.8, "vào nhanh: {up}");
+        assert!(down > 0.3, "ra từ tốn: {down}");
+    }
 }

@@ -196,6 +196,10 @@ fn nose_spot(h: &Head, look: &Appearance) -> Spot {
         }
         Species::Raccoon | Species::Mouse => h.spot(0.97, 0.0, -0.24, 2.4),
         Species::Goat => h.spot(0.93, 0.0, -0.34, 2.4),
+        Species::Cow => h.spot(0.95, 0.0, -0.4, 3.0),
+        Species::Pig => h.spot(0.98, 0.0, -0.2, 4.0),
+        Species::Deer => h.spot(0.96, 0.0, -0.3, 3.4),
+        Species::Koala => h.spot(0.97, 0.0, -0.1, 1.4),
         _ => h.spot(0.93, 0.0, -0.3, 0.2),
     }
 }
@@ -336,6 +340,24 @@ fn draw_mouth(pm: &mut Pixmap, h: &Head, pose: &Pose, look: &Appearance) {
     let a = smoothstep(-0.1, 0.25, nose.vis);
     let (up2, side) = h.screen_axes();
     let across = 0.35 + 0.65 * nose.vis.max(0.0);
+    if look.species == Species::Koala {
+        draw_koala_nose(pm, h, look, nose.pos, a, across);
+        return;
+    }
+    if matches!(look.species, Species::Cow | Species::Pig) {
+        draw_snout_pad(pm, h, look, nose.pos, a, across);
+        let mouth = nose.pos - up2 * (6.0 * k);
+        let half = 2.0 * k * across;
+        let ink = darken(pal.outline, 0.9);
+        if let Some(path) = curve(
+            mouth + side * half,
+            mouth - up2 * (0.9 * k),
+            mouth - side * half,
+        ) {
+            stroke(pm, &path, ink, a * 0.85, 0.9 * k.sqrt());
+        }
+        return;
+    }
     // Mũi tam giác bo tròn.
     let mut w = if big { 2.5 } else { 1.7 } * k * across.max(0.5);
     if rodent {
@@ -405,6 +427,57 @@ fn draw_mouth(pm: &mut Pixmap, h: &Head, pose: &Pose, look: &Appearance) {
             mouth + side * (half * s) + up2 * (0.3 * k),
         ) {
             stroke(pm, &path, ink, a * 0.85, 0.9 * k.sqrt());
+        }
+    }
+}
+
+/// Mũi koala: bầu dục đen to dựng đứng, có đốm sáng, miệng nhỏ bên dưới.
+fn draw_koala_nose(pm: &mut Pixmap, h: &Head, look: &Appearance, at: V2, a: f32, across: f32) {
+    let k = h.f.scale;
+    let (up2, side) = h.screen_axes();
+    let roll = up2.x.atan2(-up2.y);
+    if let Some(n) = ellipse(at, 3.4 * k * across.max(0.5), 4.6 * k, roll) {
+        fill(pm, &n, [58, 54, 62], a);
+    }
+    let shine = at + up2 * (2.0 * k) - side * (0.9 * k);
+    if let Some(g) = ellipse(shine, 0.9 * k, 1.2 * k, roll) {
+        fill(pm, &g, [150, 146, 160], a * 0.8);
+    }
+    let mouth = at - up2 * (6.2 * k);
+    if let Some(path) = curve(
+        mouth + side * (1.6 * k),
+        mouth - up2 * (0.8 * k),
+        mouth - side * (1.6 * k),
+    ) {
+        stroke(
+            pm,
+            &path,
+            darken(look.palette.outline, 0.9),
+            a * 0.85,
+            0.9 * k.sqrt(),
+        );
+    }
+}
+
+/// Mõm dẹt có hai lỗ mũi của bê và heo: một bầu dục hồng đậm ở chóp mõm.
+fn draw_snout_pad(pm: &mut Pixmap, h: &Head, look: &Appearance, at: V2, a: f32, across: f32) {
+    let k = h.f.scale;
+    let (up2, side) = h.screen_axes();
+    let roll = up2.x.atan2(-up2.y);
+    let (rx, ry, color) = match look.species {
+        Species::Pig => (6.0, 4.6, darken(look.palette.fur, 0.86)),
+        _ => (7.0, 4.4, [236, 168, 170]),
+    };
+    let Some(pad) = ellipse(at, rx * k * across.max(0.45), ry * k, roll) else {
+        return;
+    };
+    fill(pm, &pad, color, a);
+    stroke(pm, &pad, darken(color, 0.7), a, 0.8 * k.sqrt());
+    let hole = darken(color, 0.45);
+    for s in [1.0, -1.0] {
+        let c = at + side * (rx * 0.42 * s * k * across.max(0.45));
+        if let Some(n) = ellipse(c, 0.85 * k * across.max(0.5), 1.35 * k, roll) {
+            fill(pm, &n, hole, a);
         }
     }
 }

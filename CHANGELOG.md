@@ -2,6 +2,10 @@
 
 ## Chưa phát hành
 
+- Thêm hươu con (gạc có nhánh, tai thuôn, đốm trắng trên lưng) và koala (tai tròn thật to, mũi đen bầu dục, gần như không đuôi). Năm nhân vật mới: Nai Nhí, Sương Mai, Lộc Xuân, Bụt và Mây Xám. Koala không chạy vòng quanh con trỏ, hay đứng gãi lưng.
+
+- Thêm hai loài: bê con (mõm hồng to có hai lỗ mũi, sừng nhú, tai chìa ngang) và heo con (mõm tròn dẹt, tai tam giác, đuôi cụt). Năm nhân vật mới: Bò Sữa, Nghé, Ủn Ỉn, Lấm Lem và Heo Đất cho dịp Tết. Bê gặm cà rốt, heo ăn quả mọng.
+
 - Workflow phát hành ký số `miudesk.exe` qua SignPath Foundation khi repo có khoá, rồi kiểm chữ ký trước khi đính vào Release.
 - Cửa sổ cài đặt tách thành tệp riêng `miudesk-settings.exe`. `miudesk.exe` không còn mang theo bộ giao diện GPUI, giảm từ khoảng 13 MB xuống khoảng 1 MB, khởi động nhanh và tốn ít bộ nhớ hơn lúc chạy suốt ngày. Bản phát hành là tệp zip chứa cả hai tệp; hãy để chúng chung một thư mục. `miudesk --settings` vẫn mở được cửa sổ cài đặt.
 

@@ -96,10 +96,18 @@ pub enum Species {
     Goat,
     /// Rồng con: sừng nhỏ, gai lưng, cánh non và đuôi chóp hình lá.
     Dragon,
+    /// Bê con: mõm hồng to có hai lỗ mũi, sừng nhú, tai chìa ngang.
+    Cow,
+    /// Heo con: mõm tròn dẹt, tai tam giác cụp về trước, đuôi cuộn.
+    Pig,
+    /// Hươu con: gạc nhỏ phân nhánh, tai thuôn, đốm trắng trên lưng, đuôi cụt.
+    Deer,
+    /// Koala: tai tròn thật to xù lông, mũi to sẫm hình bầu dục, không đuôi.
+    Koala,
 }
 
 impl Species {
-    pub const ALL: [Species; 13] = [
+    pub const ALL: [Species; 17] = [
         Species::Cat,
         Species::Fox,
         Species::Bunny,
@@ -113,6 +121,10 @@ impl Species {
         Species::Mouse,
         Species::Goat,
         Species::Dragon,
+        Species::Cow,
+        Species::Pig,
+        Species::Deer,
+        Species::Koala,
     ];
 
     /// Mã lưu trong tệp cấu hình.
@@ -131,6 +143,10 @@ impl Species {
             Species::Mouse => "mouse",
             Species::Goat => "goat",
             Species::Dragon => "dragon",
+            Species::Cow => "cow",
+            Species::Pig => "pig",
+            Species::Deer => "deer",
+            Species::Koala => "koala",
         }
     }
 
@@ -154,6 +170,10 @@ impl Species {
             Species::Mouse => "Chuột nhắt",
             Species::Goat => "Dê con",
             Species::Dragon => "Rồng con",
+            Species::Cow => "Bê con",
+            Species::Pig => "Heo con",
+            Species::Deer => "Hươu con",
+            Species::Koala => "Koala",
         }
     }
 
@@ -166,7 +186,10 @@ impl Species {
         c.dive_pounce = self == Species::Fox;
         c.rears_up = matches!(self, Species::Bear | Species::Panda);
         // Gấu, gấu trúc và thỏ không chạy vòng quanh con trỏ.
-        if matches!(self, Species::Bear | Species::Panda | Species::Bunny) {
+        if matches!(
+            self,
+            Species::Bear | Species::Panda | Species::Bunny | Species::Koala
+        ) {
             c.zoom_chance = 0.0;
         }
         c.chases_tail = matches!(
@@ -178,25 +201,43 @@ impl Species {
             self,
             Species::Bunny | Species::Hamster | Species::Raccoon | Species::Mouse
         );
-        c.scratches_back = matches!(self, Species::Bear | Species::Panda | Species::RedPanda);
+        c.scratches_back = matches!(
+            self,
+            Species::Bear | Species::Panda | Species::RedPanda | Species::Koala
+        );
         c.listens = matches!(
             self,
-            Species::Fox | Species::Bunny | Species::Mouse | Species::Goat
+            Species::Fox
+                | Species::Bunny
+                | Species::Mouse
+                | Species::Goat
+                | Species::Cow
+                | Species::Deer
         );
+        // Heo con hay dụi mõm xuống đất đánh hơi như đang tìm đồ ăn.
+        if self == Species::Pig {
+            c.zoom_chance = 0.0;
+        }
     }
 
     /// Món ăn vặt của loài: mèo và hổ gặm cá khô, cún gặm xương, gấu liếm mật ong,
     /// gấu trúc và gấu trúc đỏ nhai tre, cáo và gấu mèo ăn quả mọng, thỏ, hamster,
-    /// chuột và dê gặm cà rốt, rồng nhai cá.
+    /// chuột, dê và bê gặm cà rốt, rồng nhai cá, heo ăn quả mọng.
     pub fn food(self) -> miu_core::Food {
         use miu_core::Food;
         match self {
             Species::Cat | Species::Tiger | Species::Dragon => Food::Fish,
             Species::Puppy => Food::Bone,
-            Species::Bunny | Species::Hamster | Species::Mouse | Species::Goat => Food::Carrot,
+            Species::Bunny
+            | Species::Hamster
+            | Species::Mouse
+            | Species::Goat
+            | Species::Cow
+            | Species::Deer => Food::Carrot,
             Species::Bear => Food::Honey,
-            Species::Panda | Species::RedPanda => Food::Bamboo,
-            Species::Fox | Species::Raccoon => Food::Berry,
+            // Koala nhai lá; gần nhất trong các món là cành tre lá xanh.
+            Species::Panda | Species::RedPanda | Species::Koala => Food::Bamboo,
+            Species::Fox | Species::Raccoon | Species::Pig => Food::Berry,
         }
     }
 
@@ -207,6 +248,8 @@ impl Species {
             Species::Hamster => 0.35,
             Species::Mouse => 0.3,
             Species::Goat => 0.2,
+            Species::Pig => 0.35,
+            Species::Cow => 0.15,
             _ => 0.0,
         }
     }

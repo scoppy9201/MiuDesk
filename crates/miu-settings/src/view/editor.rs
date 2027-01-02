@@ -17,6 +17,7 @@ use miu_render::{
     Accessory, Appearance, EYE_SWATCHES, FUR_SWATCHES, Pattern, Rgb, SHAPE_RANGE, Species, Style,
     TRIM_SWATCHES,
 };
+use std::time::{Duration, Instant};
 
 use super::{CARD_RADIUS, SettingsView, Tab, group, row, seg, seg_track, tile};
 use crate::theme::{Palette, hsla};
@@ -31,6 +32,38 @@ pub(super) enum Paint {
     OddEye,
     Accessory,
 }
+
+/// Các nhóm chỉnh trong trình tạo nhân vật.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) enum Section {
+    Coat,
+    Face,
+    Shape,
+    Extras,
+}
+
+impl Section {
+    const ALL: [Section; 4] = [
+        Section::Coat,
+        Section::Face,
+        Section::Shape,
+        Section::Extras,
+    ];
+
+    fn label(self) -> &'static str {
+        match self {
+            Section::Coat => "Bộ lông",
+            Section::Face => "Khuôn mặt",
+            Section::Shape => "Dáng người",
+            Section::Extras => "Phụ kiện",
+        }
+    }
+}
+
+/// Số bước hoàn tác giữ lại.
+const HISTORY: usize = 60;
+/// Các thay đổi sát nhau hơn khoảng này (kéo thanh trượt) gộp thành một bước hoàn tác.
+const MERGE_WITHIN: Duration = Duration::from_millis(600);
 
 /// Bốn thanh dáng người, theo thứ tự trong `Editor::shape`.
 const SHAPES: [(&str, &str); 4] = [
@@ -50,6 +83,12 @@ pub(super) struct Editor {
     name: Entity<InputState>,
     hex: Entity<InputState>,
     shape: [Entity<SliderState>; 4],
+    section: Section,
+    /// Bản nháp đang hiện trên sân khấu, để biết lần đổi sau khác gì.
+    shown: Style,
+    undo: Vec<Style>,
+    redo: Vec<Style>,
+    last_change: Option<Instant>,
 }
 
 fn hex_of(c: Rgb) -> String {
@@ -118,13 +157,38 @@ impl Editor {
             })
         });
         Self {
-            draft,
+            draft: draft.clone(),
             trim_auto: true,
             editing: None,
             name,
             hex,
             shape,
+            section: Section::Coat,
+            shown: draft,
+            undo: Vec::new(),
+            redo: Vec::new(),
+            last_change: None,
         }
+    }
+
+    /// Ghi bản nháp vừa đổi vào lịch sử hoàn tác.
+    fn record(&mut self) {
+        if self.draft == self.shown {
+            return;
+        }
+        let now = Instant::now();
+        let merge = self
+            .last_change
+            .is_some_and(|t| now.duration_since(t) < MERGE_WITHIN);
+        if !merge {
+            self.undo.push(self.shown.clone());
+            if self.undo.len() > HISTORY {
+                self.undo.remove(0);
+            }
+        }
+        self.redo.clear();
+        self.last_change = Some(now);
+        self.shown = self.draft.clone();
     }
 
     /// Theo dõi ô mã màu và bốn thanh dáng người.
@@ -179,6 +243,14 @@ impl Editor {
         window: &mut Window,
         cx: &mut Context<SettingsView>,
     ) {
+        self.restore(style, window, cx);
+        let label = name.clone().unwrap_or_default();
+        self.name.update(cx, |s, cx| s.set_value(label, window, cx));
+        self.editing = name;
+    }
+
+    /// Đưa một kiểu vào bản nháp và các ô điều khiển, giữ nguyên tên đang sửa.
+    fn restore(&mut self, style: Style, window: &mut Window, cx: &mut Context<SettingsView>) {
         let values = [
             style.chubby,
             style.ear_size,
@@ -190,11 +262,8 @@ impl Editor {
         }
         let fur = hex_of(style.fur);
         self.hex.update(cx, |s, cx| s.set_value(fur, window, cx));
-        let label = name.clone().unwrap_or_default();
-        self.name.update(cx, |s, cx| s.set_value(label, window, cx));
         self.draft = style;
         self.trim_auto = false;
-        self.editing = name;
     }
 }
 
@@ -221,6 +290,7 @@ fn swatch(p: &Palette, id: String, color: Rgb, picked: bool) -> gpui::Stateful<D
 impl SettingsView {
     /// Cho sân khấu vẽ bản nháp.
     pub(super) fn show_draft(&mut self, cx: &mut Context<Self>) {
+        self.editor.record();
         let look = Appearance::from_style(&self.editor.draft);
         let cfg = self.cfg.clone();
         self.stage.update(cx, |s, cx| s.show(&cfg, look, cx));
@@ -692,16 +762,130 @@ impl SettingsView {
             .into_any_element()
     }
 
+    /// Lùi hoặc tiến một bước trong lịch sử bản nháp.
+    fn step_history(&mut self, back: bool, window: &mut Window, cx: &mut Context<Self>) {
+        let e = &mut self.editor;
+        let (from, to) = if back {
+            (&mut e.undo, &mut e.redo)
+        } else {
+            (&mut e.redo, &mut e.undo)
+        };
+        let Some(style) = from.pop() else { return };
+        to.push(e.draft.clone());
+        e.restore(style.clone(), window, cx);
+        e.shown = style.clone();
+        e.last_change = None;
+        let look = Appearance::from_style(&style);
+        let cfg = self.cfg.clone();
+        self.stage.update(cx, |s, cx| s.show(&cfg, look, cx));
+        cx.notify();
+    }
+
+    /// Bản nháp đã trùng với kiểu đã lưu cùng tên chưa.
+    fn draft_saved(&self) -> bool {
+        let Some(name) = &self.editor.editing else {
+            return false;
+        };
+        self.cfg
+            .styles
+            .iter()
+            .find(|s| s.name.to_lowercase() == name.to_lowercase())
+            .is_some_and(|s| to_style(s) == self.editor.draft)
+    }
+
+    /// Hàng trên cùng: hoàn tác, làm lại và trạng thái lưu.
+    fn history_bar(&mut self, cx: &mut Context<Self>) -> AnyElement {
+        let p = self.pal();
+        let (can_undo, can_redo) = (!self.editor.undo.is_empty(), !self.editor.redo.is_empty());
+        let status = if self.draft_saved() {
+            "✓ Đã lưu"
+        } else if self.editor.undo.is_empty() {
+            "Chọn loài rồi tô màu theo ý bạn"
+        } else {
+            "Chưa lưu"
+        };
+        h_flex()
+            .gap(px(8.))
+            .items_center()
+            .child(
+                small_action(p, "undo".into(), "↶ Hoàn tác")
+                    .when(!can_undo, |d| d.opacity(0.4))
+                    .on_click(
+                        cx.listener(|this, _, window, cx| this.step_history(true, window, cx)),
+                    ),
+            )
+            .child(
+                small_action(p, "redo".into(), "↷ Làm lại")
+                    .when(!can_redo, |d| d.opacity(0.4))
+                    .on_click(
+                        cx.listener(|this, _, window, cx| this.step_history(false, window, cx)),
+                    ),
+            )
+            .child(div().flex_1())
+            .child(
+                div()
+                    .text_size(px(12.5))
+                    .text_color(hsla(p.muted))
+                    .child(status),
+            )
+            .into_any_element()
+    }
+
+    /// Hàng tab chọn nhóm chỉnh.
+    fn section_tabs(&mut self, cx: &mut Context<Self>) -> AnyElement {
+        let p = self.pal();
+        let mut track = seg_track(p);
+        for sec in Section::ALL {
+            let on = self.editor.section == sec;
+            track = track.child(
+                seg(p, &format!("sec-{}", sec.label()), sec.label(), on).on_click(cx.listener(
+                    move |this, _, _, cx| {
+                        this.editor.section = sec;
+                        cx.notify();
+                    },
+                )),
+            );
+        }
+        track.into_any_element()
+    }
+
+    fn section_body(&mut self, cx: &mut Context<Self>) -> Vec<AnyElement> {
+        match self.editor.section {
+            Section::Coat => vec![self.species_group(cx), self.coat_group(cx)],
+            Section::Face => vec![self.eyes_group(cx)],
+            Section::Shape => vec![self.shape_group()],
+            Section::Extras => vec![self.accessory_group(cx)],
+        }
+    }
+
+    /// Trình tạo kiểu xưởng: sân khấu bên trái, bảng chỉnh theo nhóm bên phải; hộp nhỏ
+    /// thì xếp chồng.
     pub(super) fn editor_body(&mut self, cx: &mut Context<Self>) -> Vec<AnyElement> {
+        let history = self.history_bar(cx);
+        let stage = self.stage_card(cx);
+        let save = self.save_bar(cx);
+        let tabs = self.section_tabs(cx);
+        let body = self.section_body(cx);
+        let mine = self.my_styles(cx);
+        let panel = v_flex().gap(px(12.)).child(tabs).children(body);
+        if self.compact {
+            return vec![history, stage, save, panel.into_any_element(), mine];
+        }
+        let left = v_flex()
+            .flex_1()
+            .min_w(px(0.))
+            .gap(px(12.))
+            .child(stage)
+            .child(save);
         vec![
-            self.stage_card(cx),
-            self.save_bar(cx),
-            self.species_group(cx),
-            self.coat_group(cx),
-            self.eyes_group(cx),
-            self.accessory_group(cx),
-            self.shape_group(),
-            self.my_styles(cx),
+            history,
+            h_flex()
+                .items_start()
+                .gap(px(16.))
+                .child(left)
+                .child(panel.w(px(460.)).flex_none())
+                .into_any_element(),
+            mine,
         ]
     }
 }

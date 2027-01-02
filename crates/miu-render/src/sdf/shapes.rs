@@ -230,6 +230,10 @@ fn tail_layer(s: &Skeleton, look: &Appearance, f: &Frame) -> Layer {
         Species::Hamster => Some(3.2),
         Species::Bear | Species::Panda => Some(4.5),
         Species::Goat => Some(3.6),
+        Species::Pig => Some(2.8),
+        Species::Deer => Some(3.4),
+        // Koala gần như không có đuôi: một chỏm bé xíu giấu sau hông.
+        Species::Koala => Some(1.5),
         _ => None,
     };
     if let Some(r) = pom {
@@ -329,6 +333,10 @@ fn head_layer(s: &Skeleton, look: &Appearance, f: &Frame) -> Layer {
         }
         Species::Goat => (fwd * 9.0 - up * 5.5, fwd * 13.0 - up * 7.0, 6.0, 5.0),
         Species::Dragon => (fwd * 9.5 - up * 5.0, fwd * 13.0 - up * 5.0, 6.6, 5.6),
+        // Bê: mõm to bè; heo: mõm ngắn tròn như khúc ống.
+        Species::Cow => (fwd * 9.0 - up * 6.0, fwd * 12.5 - up * 6.8, 8.2, 7.4),
+        Species::Pig => (fwd * 9.0 - up * 4.2, fwd * 13.5 - up * 4.4, 6.2, 6.0),
+        Species::Deer => (fwd * 9.0 - up * 5.0, fwd * 13.5 - up * 5.8, 5.6, 3.8),
         _ => (fwd * 9.0 - up * 5.5, fwd * 11.5 - up * 5.0, 5.5, 4.8),
     };
     head.prims.push(prim(
@@ -349,56 +357,94 @@ fn head_layer(s: &Skeleton, look: &Appearance, f: &Frame) -> Layer {
         let dir =
             ((ear - s.head).normalize_or(up) + left * (spread * side) + fwd * (0.1 + 0.3 * side))
                 .normalize_or(up);
-        let (a, b, ra, rb) = match look.species {
-            Species::Fox => (dir * (HEAD_R * 0.6), dir * (HEAD_R * 1.55), 8.6, 1.3),
-            Species::Bunny => (dir * (HEAD_R * 0.7), dir * (HEAD_R * 2.15), 4.6, 3.9),
-            Species::Tiger => (dir * (HEAD_R * 0.7), dir * (HEAD_R * 1.12), 6.4, 4.2),
-            Species::Bear | Species::Panda => {
-                let c = dir * (HEAD_R * 0.9);
-                (c, c, 5.8, 5.8)
-            }
-            Species::Hamster => {
-                let c = dir * (HEAD_R * 0.88);
-                (c, c, 4.6, 4.6)
-            }
-            Species::Puppy => (
-                (up * 0.62 + left * (0.72 * side)) * HEAD_R,
-                (left * (1.02 * side) - up * 0.2 + fwd * 0.12) * HEAD_R,
-                5.6,
-                5.2,
-            ),
-            Species::Raccoon => (dir * (HEAD_R * 0.62), dir * (HEAD_R * 1.18), 7.0, 2.8),
-            Species::RedPanda => (dir * (HEAD_R * 0.7), dir * (HEAD_R * 1.12), 7.2, 4.6),
-            // Chuột nhắt: tai tròn to gần bằng nửa cái đầu.
-            Species::Mouse => {
-                let c = dir * (HEAD_R * 0.98);
-                (c, c, 8.8, 8.8)
-            }
-            // Dê: tai dẹt chìa ngang, hơi rủ xuống.
-            Species::Goat => (
-                (up * 0.45 + left * (0.72 * side)) * HEAD_R,
-                (left * (1.28 * side) + up * 0.05 + fwd * 0.12) * HEAD_R,
-                3.2,
-                3.9,
-            ),
-            // Rồng: tai vây nhỏ vểnh ra sau.
-            Species::Dragon => (
-                (up * 0.5 + left * (0.66 * side)) * HEAD_R,
-                (left * (1.1 * side) + up * 0.42 - fwd * 0.3) * HEAD_R,
-                4.4,
-                1.0,
-            ),
-            Species::Cat => (
-                dir * (HEAD_R * 0.6),
-                dir * (HEAD_R * (1.22 + 0.16 * size)),
-                7.6,
-                1.5,
-            ),
-        };
+        let (a, b, ra, rb) = ear_shape(look.species, dir, (up, left, fwd), side, size);
         head.prims
             .push(prim(at(a), at(b), ra * size * k, rb * size * k, Part::Ear));
     }
     head
+}
+
+/// Tai của từng loài: hai đầu khối nón (tính từ tâm đầu) và bán kính hai đầu.
+/// `dir` là hướng tai đã tách sang hai bên, `side` là 1 cho tai trái, -1 cho tai phải.
+fn ear_shape(
+    species: Species,
+    dir: Vec3,
+    (up, left, fwd): (Vec3, Vec3, Vec3),
+    side: f32,
+    size: f32,
+) -> (Vec3, Vec3, f32, f32) {
+    match species {
+        Species::Fox => (dir * (HEAD_R * 0.6), dir * (HEAD_R * 1.55), 8.6, 1.3),
+        Species::Bunny => (dir * (HEAD_R * 0.7), dir * (HEAD_R * 2.15), 4.6, 3.9),
+        Species::Tiger => (dir * (HEAD_R * 0.7), dir * (HEAD_R * 1.12), 6.4, 4.2),
+        Species::Bear | Species::Panda => {
+            let c = dir * (HEAD_R * 0.9);
+            (c, c, 5.8, 5.8)
+        }
+        Species::Hamster => {
+            let c = dir * (HEAD_R * 0.88);
+            (c, c, 4.6, 4.6)
+        }
+        Species::Puppy => (
+            (up * 0.62 + left * (0.72 * side)) * HEAD_R,
+            (left * (1.02 * side) - up * 0.2 + fwd * 0.12) * HEAD_R,
+            5.6,
+            5.2,
+        ),
+        Species::Raccoon => (dir * (HEAD_R * 0.62), dir * (HEAD_R * 1.18), 7.0, 2.8),
+        Species::RedPanda => (dir * (HEAD_R * 0.7), dir * (HEAD_R * 1.12), 7.2, 4.6),
+        // Chuột nhắt: tai tròn to gần bằng nửa cái đầu.
+        Species::Mouse => {
+            let c = dir * (HEAD_R * 0.98);
+            (c, c, 8.8, 8.8)
+        }
+        // Dê: tai dẹt chìa ngang, hơi rủ xuống.
+        Species::Goat => (
+            (up * 0.45 + left * (0.72 * side)) * HEAD_R,
+            (left * (1.28 * side) + up * 0.05 + fwd * 0.12) * HEAD_R,
+            3.2,
+            3.9,
+        ),
+        // Bê: tai to dẹt chìa ngang dưới sừng.
+        Species::Cow => (
+            (up * 0.4 + left * (0.74 * side)) * HEAD_R,
+            (left * (1.36 * side) - up * 0.02 + fwd * 0.1) * HEAD_R,
+            3.6,
+            4.6,
+        ),
+        // Heo: tai tam giác cụp về phía trước mặt.
+        Species::Pig => (
+            dir * (HEAD_R * 0.72),
+            (dir * 0.95 + fwd * 0.35 + left * (0.25 * side)) * (HEAD_R * 1.32),
+            7.4,
+            2.2,
+        ),
+        // Hươu: tai thuôn dài chìa xiên lên hai bên, dưới gạc.
+        Species::Deer => (
+            dir * (HEAD_R * 0.6),
+            (dir * 0.55 + left * (0.7 * side)) * (HEAD_R * 1.45),
+            5.4,
+            1.8,
+        ),
+        // Koala: tai tròn to xù, nằm hẳn hai bên đầu.
+        Species::Koala => {
+            let c = (up * 0.55 + left * (0.86 * side)) * HEAD_R;
+            (c, c, 9.6, 9.6)
+        }
+        // Rồng: tai vây nhỏ vểnh ra sau.
+        Species::Dragon => (
+            (up * 0.5 + left * (0.66 * side)) * HEAD_R,
+            (left * (1.1 * side) + up * 0.42 - fwd * 0.3) * HEAD_R,
+            4.4,
+            1.0,
+        ),
+        Species::Cat => (
+            dir * (HEAD_R * 0.6),
+            dir * (HEAD_R * (1.22 + 0.16 * size)),
+            7.6,
+            1.5,
+        ),
+    }
 }
 
 #[cfg(test)]

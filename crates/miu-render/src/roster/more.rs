@@ -31,6 +31,66 @@ const EYE_AMBER: (&str, Rgb) = ("hổ phách", [236, 176, 60]);
 const EYE_COPPER: (&str, Rgb) = ("màu đồng", [214, 128, 60]);
 const ONE: [f32; 4] = [1.0, 1.0, 1.0, 1.0];
 
+/// Lông hươu nâu vàng, đốm trắng (màu vằn dùng cho đốm).
+const DEER_FAWN: [Rgb; 5] = [
+    [206, 138, 82],
+    [178, 112, 64],
+    [255, 246, 232],
+    [255, 240, 222],
+    [92, 54, 34],
+];
+const DEER_SAND: [Rgb; 5] = [
+    [232, 196, 148],
+    [208, 170, 122],
+    [255, 248, 236],
+    [255, 246, 232],
+    [112, 80, 52],
+];
+const KOALA_GRAY: [Rgb; 5] = [
+    [164, 170, 182],
+    [138, 144, 158],
+    [120, 126, 140],
+    [246, 246, 250],
+    [60, 62, 74],
+];
+const KOALA_SMOKE: [Rgb; 5] = [
+    [124, 128, 142],
+    [102, 106, 122],
+    [90, 94, 108],
+    [236, 236, 242],
+    [44, 46, 58],
+];
+
+/// Lông bê trắng kem, đốm đen (màu vằn dùng cho đốm).
+const COW_WHITE: [Rgb; 5] = [
+    [250, 248, 242],
+    [226, 222, 214],
+    [46, 44, 48],
+    [255, 252, 246],
+    [60, 54, 56],
+];
+const COW_BROWN: [Rgb; 5] = [
+    [176, 112, 70],
+    [148, 90, 54],
+    [120, 70, 40],
+    [252, 240, 226],
+    [70, 40, 26],
+];
+const PIG_PINK: [Rgb; 5] = [
+    [250, 190, 196],
+    [232, 160, 170],
+    [150, 104, 80],
+    [255, 226, 228],
+    [140, 70, 84],
+];
+const PIG_RED: [Rgb; 5] = [
+    [234, 96, 74],
+    [206, 72, 56],
+    [250, 200, 80],
+    [255, 222, 196],
+    [110, 40, 34],
+];
+
 const GRAY_BLUE: [Rgb; 5] = [
     [150, 164, 186],
     [124, 138, 162],
@@ -179,7 +239,7 @@ const FOX_RED: [Rgb; 5] = [
     [92, 44, 24],
 ];
 
-pub(super) const SPECS: [Spec; 28] = [
+pub(super) const SPECS: [Spec; 38] = [
     Spec {
         name: "Mây",
         group: Group::Cat,
@@ -543,5 +603,135 @@ pub(super) const SPECS: [Spec; 28] = [
         wear: (Accessory::FlowerCrown, "hồng", [240, 130, 170]),
         trims: [FOX_RED[0], [70, 40, 30], FOX_RED[0]],
         shape: ONE,
+    },
+    Spec {
+        name: "Bò Sữa",
+        group: Group::Friend,
+        note: "Bê con đốm đen, đeo chuông vàng kêu leng keng mỗi bước.",
+        species: Species::Cow,
+        pattern: Pattern::Calico,
+        fur_name: "trắng đốm đen",
+        coat: COW_WHITE,
+        eye: EYE_DARK,
+        wear: (Accessory::Bell, "vàng", [240, 190, 60]),
+        trims: [COW_WHITE[2], COW_WHITE[2], COW_WHITE[2]],
+        shape: [1.06, 1.0, 1.0, 1.0],
+    },
+    Spec {
+        name: "Nghé",
+        group: Group::Friend,
+        note: "Bê nâu mặt trắng, thích nằm dài nhai cà rốt.",
+        species: Species::Cow,
+        pattern: Pattern::Tuxedo,
+        fur_name: "nâu",
+        coat: COW_BROWN,
+        eye: EYE_DARK,
+        wear: NONE,
+        trims: [COW_BROWN[2], WHITE, COW_BROWN[0]],
+        shape: [1.04, 1.05, 1.0, 1.0],
+    },
+    Spec {
+        name: "Ủn Ỉn",
+        group: Group::Friend,
+        note: "Heo con hồng, mũi khịt khịt đánh hơi khắp màn hình.",
+        species: Species::Pig,
+        pattern: Pattern::Solid,
+        fur_name: "hồng",
+        coat: PIG_PINK,
+        eye: EYE_DARK,
+        wear: (Accessory::Flower, "vàng", [250, 206, 80]),
+        trims: [PIG_PINK[0], PIG_PINK[1], PIG_PINK[1]],
+        shape: [1.12, 1.0, 1.0, 1.0],
+    },
+    Spec {
+        name: "Lấm Lem",
+        group: Group::Friend,
+        note: "Heo con vừa lăn vũng bùn xong, người còn lấm tấm nâu.",
+        species: Species::Pig,
+        pattern: Pattern::Calico,
+        fur_name: "hồng lấm bùn",
+        coat: PIG_PINK,
+        eye: EYE_DARK,
+        wear: NONE,
+        trims: [PIG_PINK[0], PIG_PINK[2], PIG_PINK[1]],
+        shape: [1.14, 1.0, 1.0, 1.0],
+    },
+    Spec {
+        name: "Heo Đất",
+        group: Group::Festive,
+        note: "Heo đất đỏ vẽ hoa vàng, ngày Tết mang lộc tới bàn làm việc.",
+        species: Species::Pig,
+        pattern: Pattern::Calico,
+        fur_name: "đỏ hoa vàng",
+        coat: PIG_RED,
+        eye: EYE_DARK,
+        wear: (Accessory::FlowerCrown, "vàng", [250, 206, 80]),
+        trims: [PIG_RED[0], PIG_RED[1], PIG_RED[1]],
+        shape: [1.18, 0.95, 1.0, 1.0],
+    },
+    Spec {
+        name: "Nai Nhí",
+        group: Group::Friend,
+        note: "Hươu con lưng lấm tấm đốm trắng, giật mình là nhảy phốc.",
+        species: Species::Deer,
+        pattern: Pattern::Calico,
+        fur_name: "nâu đốm trắng",
+        coat: DEER_FAWN,
+        eye: EYE_DARK,
+        wear: NONE,
+        trims: [DEER_FAWN[3], [90, 56, 38], DEER_FAWN[0]],
+        shape: [0.94, 1.0, 1.05, 1.0],
+    },
+    Spec {
+        name: "Sương Mai",
+        group: Group::Friend,
+        note: "Hươu màu cát quàng khăn xanh, đi nhẹ như sương sớm.",
+        species: Species::Deer,
+        pattern: Pattern::Tuxedo,
+        fur_name: "màu cát",
+        coat: DEER_SAND,
+        eye: EYE_DARK,
+        wear: (Accessory::Scarf, "xanh ngọc", [80, 180, 170]),
+        trims: [DEER_SAND[3], [110, 76, 50], DEER_SAND[0]],
+        shape: [0.92, 1.05, 1.0, 1.0],
+    },
+    Spec {
+        name: "Lộc Xuân",
+        group: Group::Festive,
+        note: "Hươu đội mũ đỏ, gạc treo lộc đầu năm cho cả nhà.",
+        species: Species::Deer,
+        pattern: Pattern::Calico,
+        fur_name: "nâu đốm trắng",
+        coat: DEER_FAWN,
+        eye: EYE_DARK,
+        wear: (Accessory::SantaHat, "đỏ", [222, 60, 66]),
+        trims: [DEER_FAWN[3], [90, 56, 38], DEER_FAWN[0]],
+        shape: [0.96, 1.0, 1.05, 1.0],
+    },
+    Spec {
+        name: "Bụt",
+        group: Group::Friend,
+        note: "Koala xám ngủ gà ngủ gật, ôm cành tre nhai cả buổi.",
+        species: Species::Koala,
+        pattern: Pattern::Tuxedo,
+        fur_name: "xám",
+        coat: KOALA_GRAY,
+        eye: EYE_DARK,
+        wear: NONE,
+        trims: [KOALA_GRAY[0], KOALA_GRAY[1], KOALA_GRAY[3]],
+        shape: [1.1, 1.0, 0.95, 1.0],
+    },
+    Spec {
+        name: "Mây Xám",
+        group: Group::Friend,
+        note: "Koala lông khói cài lá non sau tai, hiền như đám mây.",
+        species: Species::Koala,
+        pattern: Pattern::Solid,
+        fur_name: "xám khói",
+        coat: KOALA_SMOKE,
+        eye: EYE_DARK,
+        wear: (Accessory::Flower, "xanh lá", [110, 190, 100]),
+        trims: [KOALA_SMOKE[0], KOALA_SMOKE[1], KOALA_SMOKE[3]],
+        shape: [1.12, 1.05, 0.95, 1.0],
     },
 ];

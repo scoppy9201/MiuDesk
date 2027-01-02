@@ -56,6 +56,8 @@ pub(super) fn draw_head_extras(pm: &mut Pixmap, h: &Head, look: &Appearance) {
     let (color, reach) = match look.species {
         Species::Goat => ([226, 206, 170], 7.0),
         Species::Dragon => ([252, 230, 168], 5.5),
+        Species::Cow => ([240, 228, 200], 3.2),
+        Species::Deer => ([112, 76, 50], 9.0),
         _ => return,
     };
     let k = h.f.scale;
@@ -91,6 +93,18 @@ pub(super) fn draw_head_extras(pm: &mut Pixmap, h: &Head, look: &Appearance) {
             continue;
         };
         fill(pm, &path, color, 1.0);
+        if look.species == Species::Deer {
+            // Gạc hươu: thêm một nhánh phụ chĩa về phía trước từ giữa gạc.
+            let fork = h.f.at(
+                h.s.head,
+                (base_dir + tip_dir * 0.6 + h.fwd * 0.9).normalize_or(h.up)
+                    * (HEAD_R + reach * 0.75),
+            );
+            if let Some(tine) = line(&[mid, fork]) {
+                stroke(pm, &tine, color, 1.0, 2.6 * k);
+                stroke(pm, &tine, edge, 0.5, 0.6 * k.sqrt());
+            }
+        }
         if look.species == Species::Goat {
             // Vài gờ ngang trên sừng dê.
             for t in [0.3f32, 0.6] {

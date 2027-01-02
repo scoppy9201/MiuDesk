@@ -27,6 +27,10 @@ use miu_core::{Camera, Pose, Skeleton};
 use tiny_skia::Color;
 
 /// Kích thước khung vẽ ở tỉ lệ 1, tính bằng pixel.
+/// Góc quay cho ảnh chân dung (thẻ nhân vật, ảnh giới thiệu): ba phần tư về phía người
+/// xem, thấy rõ hai mắt mà đuôi vẫn dựng phía sau.
+pub const PORTRAIT_HEADING: f32 = -1.2;
+
 pub const LOGICAL_SIZE: (f32, f32) = (240.0, 200.0);
 /// Vị trí điểm chạm đất (giữa hai chân) trong khung vẽ ở tỉ lệ 1.
 pub const ORIGIN: (f32, f32) = (120.0, 160.0);

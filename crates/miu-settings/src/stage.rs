@@ -13,6 +13,7 @@ use crate::preview::{Portrait, crop};
 
 /// Kích thước sân khấu, pixel logic.
 /// Vừa hộp cài đặt nhỏ ở góc màn hình (460 px trừ lề).
+/// Bề rộng mặc định; sân khấu thật rộng theo khung chứa (`set_width`).
 pub const WIDTH: f32 = 400.0;
 pub const HEIGHT: f32 = 250.0;
 /// Mặt đất cách đáy khung.
@@ -75,6 +76,11 @@ pub struct Stage {
     goal: Appearance,
     /// Đang đổi loài: số giây đã qua. Hết nửa đầu mới đổi sang hình loài mới.
     swap: Option<f32>,
+    /// Hình ở khung trước thò sang trái, sang phải điểm chạm đất bao xa. Dùng để giữ cả
+    /// hình trong sân khấu: gấu quay ngang, rồng xoè cánh rộng hơn nhiều so với chiều cao.
+    reach: (f32, f32),
+    /// Bề rộng sân khấu đang hiện, pixel.
+    width: f32,
 }
 
 fn pet_config(cfg: &Config, species: Species) -> PetConfig {
@@ -99,6 +105,8 @@ impl Stage {
             tap: None,
             goal: look,
             swap: None,
+            reach: (0.0, 0.0),
+            width: WIDTH,
         }
     }
 
@@ -182,11 +190,20 @@ impl Stage {
         self.pet.perform(trick);
     }
 
+    /// Đổi bề rộng sân khấu theo khung chứa; không hẹp hơn bề rộng mặc định.
+    pub fn set_width(&mut self, width: f32) {
+        self.width = width.max(WIDTH);
+    }
+
     /// Cho nhân vật đi sang phía bên kia sân khấu.
     pub fn walk(&mut self) {
         let x = self.pet.position().x;
         // Đích nằm ngoài khung để nhân vật đi hẳn tới mép rồi dừng.
-        let to = if x < WIDTH * 0.5 { WIDTH + 40.0 } else { -40.0 };
+        let to = if x < self.width * 0.5 {
+            self.width + 40.0
+        } else {
+            -40.0
+        };
         self.target = Vec2::new(to, GROUND - 40.0);
     }
 
@@ -206,10 +223,11 @@ impl Stage {
         self.pet.drain_events().for_each(drop);
         let squash = self.step_swap(dt);
         self.ease_shape(dt);
-        let h = self.pet.config().body_height;
+        let h = self.pet.config().body_height * 0.9;
+        let (left, right) = (self.reach.0.max(h) + 2.0, self.reach.1.max(h) + 2.0);
         self.pet.confine(
-            Vec2::new(h * 0.9, GROUND),
-            Vec2::new(WIDTH - h * 0.9, GROUND),
+            Vec2::new(left, GROUND),
+            Vec2::new(self.width - right, GROUND),
         );
         let (ox, oy) = self.renderer.origin_px();
         let pos = self.pet.position();
@@ -218,12 +236,16 @@ impl Stage {
             .render_rig(self.pet.rig().skeleton(), self.pet.pose(), 0.0, 0.0);
         // Cắt sát hình: ảnh nhỏ hơn nhiều lần, đẩy lên GPU ít hơn.
         let (image, cx, cy) = crop(pm.width(), pm.height(), pm.data(), 1);
+        let x = pos.x - ox + cx as f32;
+        let w = image.width as f32;
+        self.reach = (pos.x - x, x + w - pos.x);
         Frame {
-            image,
-            x: pos.x - ox + cx as f32,
+            // Khung đầu sau khi đổi dáng chưa kịp đẩy nhân vật vào: dời hình cho khỏi bị cắt.
+            x: x.clamp(0.0, (self.width - w).max(0.0)),
             y: pos.y - oy + cy as f32,
             squash,
             foot: (pos.x, pos.y),
+            image,
         }
     }
 
@@ -285,14 +307,44 @@ mod tests {
     }
 
     #[test]
+    fn every_character_stays_whole_at_the_edges() {
+        let roster = miu_render::Appearance::roster();
+        for species in Species::ALL {
+            let Some(character) = roster.iter().find(|c| c.look.species == species) else {
+                continue;
+            };
+            let cfg = Config {
+                name: character.name.to_string(),
+                ..Config::default()
+            };
+            let mut stage = Stage::new(&cfg);
+            for trick in Trick::ALL {
+                stage.walk();
+                stage.perform(trick);
+                for _ in 0..60 {
+                    let f = stage.step(1.0 / 30.0);
+                    let right = f.x + f.image.width as f32;
+                    assert!(
+                        f.x >= 0.0 && right <= WIDTH + 0.5,
+                        "{} {trick:?}: {}..{right}",
+                        character.name,
+                        f.x
+                    );
+                }
+            }
+        }
+    }
+
+    #[test]
     fn walking_crosses_the_stage() {
         let mut stage = Stage::new(&Config::default());
+        stage.set_width(800.0);
         let start = stage.pet.position().x;
         stage.walk();
         run(&mut stage, 5.0);
         // Đi dạo là đi sang hẳn một bên (dừng cách đích một quãng như khi theo con trỏ).
         let x = stage.pet.position().x;
-        assert!((x - start).abs() > WIDTH * 0.25, "từ {start} tới {x}");
+        assert!((x - start).abs() > 80.0, "từ {start} tới {x}");
     }
 
     #[test]

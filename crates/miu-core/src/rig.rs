@@ -820,6 +820,15 @@ fn squash_kick(from: State, to: State) -> f32 {
         (_, State::Petted) => -0.8,
         (_, State::Pounce) => 2.0,
         (State::Pounce, _) => -2.4,
+        // Nhảy cẫng: bật lên rồi đáp nhún.
+        (_, State::Binky) => 1.8,
+        (State::Binky, _) => -2.4,
+        // Vừa hết giật mình thì hạ người xuống.
+        (State::Startled, _) => -1.2,
+        // Lấy đà: nén người một chút trước khi phóng đi.
+        (State::Idle | State::Sit, State::Run) => -1.0,
+        (_, State::Rear) => 1.2,
+        (_, State::Eat) => -0.8,
         (State::Run, State::Idle | State::Sit) => -2.6,
         (_, State::Sit | State::Sleep) => -1.4,
         (_, State::Crouch) => -1.2,
@@ -1364,6 +1373,28 @@ mod tests {
         assert!(peak > 0.05, "giật mình phải vươn người lên: {peak}");
         settle(&mut rig, &pose, State::Startled, 3.0);
         assert!(rig.squash().abs() < 0.01);
+    }
+
+    #[test]
+    fn jumps_stretch_on_takeoff_and_squash_on_landing() {
+        let pose = still_pose();
+        let peak = |from: State, to: State| {
+            let mut rig = Rig::new(&pose);
+            settle(&mut rig, &pose, from, 0.5);
+            let mut extreme = 0.0_f32;
+            for _ in 0..20 {
+                rig.update(DT, &pose, to, Vec3::ZERO);
+                let q = rig.squash();
+                if q.abs() > extreme.abs() {
+                    extreme = q;
+                }
+            }
+            extreme
+        };
+        assert!(peak(State::Idle, State::Binky) > 0.05);
+        assert!(peak(State::Binky, State::Idle) < -0.05);
+        assert!(peak(State::Pounce, State::Idle) < -0.05);
+        assert!(peak(State::Idle, State::Run) < -0.02);
     }
 
     #[test]

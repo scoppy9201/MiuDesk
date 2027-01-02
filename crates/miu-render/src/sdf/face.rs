@@ -147,9 +147,15 @@ pub fn draw(pm: &mut Pixmap, s: &Skeleton, pose: &Pose, look: &Appearance, f: &F
     for side in [1.0, -1.0] {
         let c = h.spot(0.72, side * 0.6, -0.36, -0.6);
         if c.vis > 0.1
-            && let Some(path) = ellipse(c.pos, 2.8 * k * c.vis.sqrt(), 1.7 * k, roll)
+            && let Some(path) = ellipse(
+                c.pos,
+                (2.8 + 0.6 * pose.happy) * k * c.vis.sqrt(),
+                (1.7 + 0.3 * pose.happy) * k,
+                roll,
+            )
         {
-            fill(pm, &path, pal.blush, 0.35 * smoothstep(0.1, 0.5, c.vis));
+            let a = 0.35 + 0.25 * pose.happy;
+            fill(pm, &path, pal.blush, a * smoothstep(0.1, 0.5, c.vis));
         }
     }
 
@@ -251,7 +257,10 @@ fn draw_eyes(pm: &mut Pixmap, h: &Head, pose: &Pose, look: &Appearance, roll: f3
     } else {
         pose.blink.clamp(0.0, 1.0)
     };
-    let wide = 1.0 + 0.15 * pose.startle;
+    let wide = 1.0 + 0.15 * pose.startle + 0.14 * pose.curious;
+    // Vui: mắt cong ^ ^ thay cho mắt mở (trừ lúc chóng mặt).
+    let beam = pose.happy > 0.5 && pose.dizzy < 0.5;
+    let lid = pose.sleepy * (1.0 - pose.curious);
     let ink = pal.pupil;
     let (_, side_v) = h.screen_axes();
     for side in [1.0, -1.0] {
@@ -263,19 +272,27 @@ fn draw_eyes(pm: &mut Pixmap, h: &Head, pose: &Pose, look: &Appearance, roll: f3
         let r = HEAD_R * 0.3 * look.eye_size * k;
         let rx = r * (0.4 + 0.6 * e.vis) * wide;
         let ry = r * 1.1 * wide;
-        if closed > 0.8 {
-            // Mắt nhắm: vòng cung cong lên như đang cười.
+        if closed > 0.8 || beam {
+            // Mắt nhắm: vòng cung cong lên như đang cười; vui thì cong nhọn, nét đậm.
             let down = V2::new(-side_v.y, side_v.x);
+            let (bend, w) = if beam { (0.95, 1.9) } else { (0.55, 1.4) };
             if let Some(path) = curve(
-                e.pos - side_v * rx,
-                e.pos - down * (ry * 0.55),
-                e.pos + side_v * rx,
+                e.pos - side_v * rx + down * (ry * 0.2 * f32::from(beam)),
+                e.pos - down * (ry * bend),
+                e.pos + side_v * rx + down * (ry * 0.2 * f32::from(beam)),
             ) {
-                stroke(pm, &path, ink, fade, 1.4 * k.sqrt());
+                stroke(pm, &path, ink, fade, w * k.sqrt());
             }
             continue;
         }
+        // Buồn ngủ: mí trên sụp xuống, mắt dẹt lại và hạ thấp.
+        let closed = closed.max(0.5 * lid);
+        let center = e.pos + V2::new(0.0, ry * 0.15 * lid);
         let ry = ry * (1.0 - closed * 0.9);
+        let e = Spot {
+            pos: center,
+            vis: e.vis,
+        };
         let Some(ball) = ellipse(e.pos, rx, ry.max(0.6), roll) else {
             continue;
         };
@@ -298,14 +315,15 @@ fn draw_eyes(pm: &mut Pixmap, h: &Head, pose: &Pose, look: &Appearance, roll: f3
         }
         // Con ngươi to, tròn; co lại một chút khi giật mình.
         let look_dir = V2::new(pose.look.x, pose.look.y) * (rx * 0.35);
-        let shrink = 1.0 - 0.3 * pose.startle;
+        let shrink = (1.0 - 0.3 * pose.startle) * (1.0 + 0.12 * pose.curious);
         let pupil = e.pos + look_dir;
         if let Some(p) = ellipse(pupil, rx * 0.66 * shrink, ry * 0.74 * shrink, roll) {
             fill(pm, &p, ink, fade);
         }
         // Hai đốm sáng: to ở trên, nhỏ ở dưới.
         let glint = pupil + V2::new(-rx * 0.32, -ry * 0.36);
-        if let Some(p) = ellipse(glint, r * 0.34, r * 0.34, 0.0) {
+        let shine = r * (0.34 + 0.08 * pose.curious);
+        if let Some(p) = ellipse(glint, shine, shine, 0.0) {
             fill(pm, &p, [255, 255, 255], fade);
         }
         let small = pupil + V2::new(rx * 0.3, ry * 0.32);
@@ -313,6 +331,19 @@ fn draw_eyes(pm: &mut Pixmap, h: &Head, pose: &Pose, look: &Appearance, roll: f3
             fill(pm, &p, [255, 255, 255], fade * 0.85);
         }
         stroke(pm, &ball, ink, fade, 1.1 * k.sqrt());
+        if lid > 0.1 {
+            // Đường mí thẳng chắn ngang mép trên.
+            let top = e.pos + V2::new(side_v.y, -side_v.x) * (ry * 0.8);
+            if let Some(path) = line(&[top - side_v * (rx * 0.9), top + side_v * (rx * 0.9)]) {
+                stroke(
+                    pm,
+                    &path,
+                    ink,
+                    fade * smoothstep(0.1, 0.5, lid),
+                    1.5 * k.sqrt(),
+                );
+            }
+        }
     }
 }
 

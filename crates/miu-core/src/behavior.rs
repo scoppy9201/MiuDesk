@@ -1,5 +1,6 @@
 use std::f32::consts::{PI, TAU};
 
+use crate::emotion::{Emotion, Sense};
 use crate::math::{Vec2, approach};
 use crate::math3::{Vec3, angle_diff};
 use crate::pose::Pose;
@@ -404,6 +405,8 @@ pub struct Pet {
     aside: Option<f32>,
     /// Chỗ con trỏ lúc nhường. Con trỏ còn ở đó thì không đi theo lại.
     made_room_for: Option<Vec2>,
+    /// Cảm xúc và tình cảm với người dùng.
+    emotion: Emotion,
 }
 
 const BLINK_DURATION: f32 = 0.16;
@@ -465,6 +468,7 @@ impl Pet {
             cover_time: 0.0,
             aside: None,
             made_room_for: None,
+            emotion: Emotion::default(),
         }
     }
 
@@ -535,6 +539,16 @@ impl Pet {
     /// Đồ chơi đang chơi (toạ độ màn hình), nếu có.
     pub fn toy(&self) -> Option<&Toy> {
         self.toy.as_ref()
+    }
+
+    /// Cảm xúc và tình cảm hiện tại.
+    pub fn emotion(&self) -> &Emotion {
+        &self.emotion
+    }
+
+    /// Đặt tình cảm, 0..1 (ví dụ khôi phục từ lần chạy trước).
+    pub fn set_affection(&mut self, v: f32) {
+        self.emotion.set_affection(v);
     }
 
     pub fn is_held(&self) -> bool {
@@ -792,6 +806,7 @@ impl Pet {
                 };
                 self.chase(dt, to, dist);
                 if self.state.is_resting() {
+                    self.wait_for_attention(to.x);
                     self.watch_for_play(dt, moved, dist);
                     self.maybe_idle_action(dt);
                 }
@@ -1206,8 +1221,9 @@ impl Pet {
 
     fn chase(&mut self, dt: f32, to: Vec2, dist: f32) {
         let c = &self.cfg;
-        let desired = if dist > c.follow_distance {
-            let k = ((dist - c.follow_distance) / c.slow_radius).clamp(0.0, 1.0);
+        let follow = c.follow_distance * self.emotion.follow_scale();
+        let desired = if dist > follow {
+            let k = ((dist - follow) / c.slow_radius).clamp(0.0, 1.0);
             to * (c.max_speed * k / dist)
         } else {
             Vec2::ZERO
@@ -1284,6 +1300,27 @@ impl Pet {
         p.rear = approach(p.rear, rear, 5.0, dt);
         p.wag = approach(p.wag, wag, 4.0, dt);
         p.pant = approach(p.pant, pant, 5.0, dt);
+        self.feel(dt, dist);
+    }
+
+    /// Lâu không được ngó ngàng: đứng yên thì quay về phía con trỏ, chờ đợi.
+    fn wait_for_attention(&mut self, dx: f32) {
+        if self.emotion.expectant() && self.vel.length() < self.cfg.still_speed {
+            self.face(dx);
+        }
+    }
+
+    /// Cảm xúc theo trạng thái và con trỏ: vui, tò mò, buồn ngủ, mồ hôi, bong bóng.
+    fn feel(&mut self, dt: f32, dist: f32) {
+        let sense = Sense {
+            state: self.state,
+            state_time: self.state_time,
+            dist,
+            follow_distance: self.cfg.follow_distance,
+            quiet_time: self.quiet_time,
+            sleep_after: self.cfg.sleep_after,
+        };
+        self.emotion.update(dt, sense, &mut self.pose);
     }
 
     /// Mỗi miếng cắn (lúc răng khép lại, xem `chew`) báo một tiếng rộp.
@@ -1823,7 +1860,8 @@ mod tests {
             let p = pet.pose();
             for v in [
                 p.gait, p.run, p.sit, p.sleep, p.startle, p.blink, p.yawn, p.groom, p.crouch,
-                p.hop, p.pet, p.swat, p.roll, p.dangle, p.dizzy,
+                p.hop, p.pet, p.swat, p.roll, p.dangle, p.dizzy, p.happy, p.curious, p.sleepy,
+                p.sweat, p.fed, p.note, p.wonder,
             ] {
                 assert!(
                     (0.0..=1.0).contains(&v),
@@ -2467,5 +2505,62 @@ mod tests {
         assert_eq!(pet.state(), State::Swat);
         // sin(heading) < 0 nghĩa là mặt quay về phía người xem.
         assert!(pet.pose().heading.sin() < -0.3, "{}", pet.pose().heading);
+    }
+
+    #[test]
+    fn petting_and_feeding_make_it_happy_and_fond() {
+        let mut pet = settled(Vec2::new(60.0, -20.0));
+        let before = pet.emotion().affection();
+        pet.perform(Trick::Pet);
+        run(&mut pet, Vec2::new(60.0, -20.0), 1.0);
+        assert!(pet.pose().happy > 0.8, "happy = {}", pet.pose().happy);
+        pet.perform(Trick::Eat);
+        run(&mut pet, Vec2::new(60.0, -20.0), 0.6);
+        assert!(pet.pose().fed > 0.8);
+        assert!(pet.emotion().affection() > before);
+    }
+
+    #[test]
+    fn being_carried_makes_it_sweat() {
+        let mut pet = settled(Vec2::new(60.0, -20.0));
+        let hold = |c: Vec2, press: bool| Input {
+            press: press.then_some(Button::Left),
+            held: true,
+            ..Input::at(c)
+        };
+        pet.update(DT, hold(ON_BODY, true));
+        for i in 0..60 {
+            pet.update(
+                DT,
+                hold(ON_BODY + Vec2::new(i as f32 * 2.0, -i as f32), false),
+            );
+        }
+        assert_eq!(pet.state(), State::Dragged);
+        assert!(pet.pose().sweat > 0.5, "sweat = {}", pet.pose().sweat);
+    }
+
+    #[test]
+    fn a_still_cursor_beside_it_raises_a_question_mark() {
+        let mut pet = settled(Vec2::new(90.0, -20.0));
+        let mut most = 0.0f32;
+        for _ in 0..(5.0 / DT) as usize {
+            pet.update(DT, Input::at(Vec2::new(90.0, -20.0)));
+            most = most.max(pet.pose().wonder);
+        }
+        assert!(most > 0.8, "wonder = {most}");
+        // Chỉ hiện một lúc rồi tắt, không treo mãi.
+        run(&mut pet, Vec2::new(90.0, -20.0), 3.0);
+        assert!(pet.pose().wonder < 0.1);
+    }
+
+    #[test]
+    fn a_fond_pet_follows_closer() {
+        let rest_gap = |affection: f32| {
+            let mut pet = Pet::new(PetConfig::default(), Vec2::ZERO);
+            pet.set_affection(affection);
+            run(&mut pet, Vec2::new(600.0, 0.0), 6.0);
+            600.0 - pet.position().x
+        };
+        assert!(rest_gap(1.0) < rest_gap(0.3) - 8.0);
     }
 }

@@ -2,6 +2,8 @@
 
 ## Chưa phát hành
 
+- Nhân vật biểu lộ cảm xúc rõ hơn: mắt cong ^ ^ khi vui, mắt tròn to khi tò mò, mí sụp khi buồn ngủ, giọt mồ hôi khi bị xách. Bong bóng mới cùng kiểu sticker: tim khi được cho ăn, nốt nhạc khi chơi, dấu hỏi khi con trỏ đứng yên cạnh bên. Nhân vật còn nhớ tình cảm: được vuốt, cho ăn nhiều thì theo sát hơn và mừng khi bạn quay lại; lâu không ngó ngàng thì ngồi nhìn chờ.
+
 - Cửa sổ cài đặt mở ra là một hộp nhỏ ở góc phải dưới màn hình, có thanh tiêu đề riêng với nút thu nhỏ, phóng to, đóng của hệ điều hành. Hộp nhỏ dùng hàng tab trên cùng; phóng to hoặc kéo rộng thì có thanh danh mục bên trái. Màu nhấn chuyển vào mục Hiển thị.
 
 - Mục "Tạo nhân vật" trong cửa sổ cài đặt: chọn loài (mỗi loài có bộ lông khởi đầu), kiểu lông, màu lông (cả mã màu tự gõ), màu phụ, màu mắt, hai mắt khác màu, phụ kiện, dáng người; xem ngay trên sân khấu, nút Ngẫu nhiên, lưu, sửa, xoá tới 24 nhân vật.

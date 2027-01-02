@@ -36,6 +36,22 @@ order: 7
 
 Chỉ khi con trỏ nằm đúng trên hình mèo thì cú bấm mới tới mèo. Bấm ở chỗ khác vẫn đi xuyên qua như bình thường.
 
+## Cảm xúc
+
+| Khi nào | Nhân vật |
+|---|---|
+| Được vuốt ve, được cho ăn, nhảy cẫng | Mắt cong hình ^ ^, má hồng đậm, vui thêm chừng 2,5 giây sau đó |
+| Được cho ăn | Một trái tim bật ra trên đầu |
+| Đang chơi đồ chơi, chạy vòng vòng | Nốt nhạc nhún nhảy trên đầu |
+| Con trỏ đứng yên cạnh bên chừng 3 giây | Mắt mở to, bong bóng "?" hiện một lúc rồi tắt |
+| Đồ chơi vừa được đặt ra | Mắt mở to tò mò |
+| Vừa ngáp, hoặc bạn để yên lâu sắp tới giờ ngủ | Mí mắt sụp nửa chừng |
+| Bị xách lên | Giọt mồ hôi bên thái dương |
+| Thân với bạn (vuốt, cho ăn nhiều) | Theo sát con trỏ hơn; con trỏ đi đâu hơn 20 giây rồi quay lại thì mừng rỡ, hiện nốt nhạc |
+| Lâu không được ngó ngàng (hơn 90 giây, chưa thân) | Ngồi quay về phía con trỏ, mắt tròn chờ đợi |
+
+Tình cảm giảm dần rất chậm (cạn hẳn sau chừng nửa giờ) và chưa được lưu giữa các lần chạy.
+
 ## Không cản việc của bạn
 
 - **Đang gõ phím:** chuột đứng yên mà bạn vẫn thao tác thì mèo mờ dần còn khoảng một phần ba. Thôi gõ hoặc rê chuột tới là mèo rõ lại.

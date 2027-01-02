@@ -171,8 +171,8 @@ export const footerColumns = [
         title: 'Sản phẩm',
         links: [
             { label: 'Tải về', href: RELEASES },
-                        { label: 'Nhân vật', href: `${import.meta.env.BASE_URL}#gallery` },
-            { label: 'Hành vi', href: `${import.meta.env.BASE_URL}#features` },
+                        { label: 'Nhân vật', href: `${import.meta.env.BASE_URL}characters` },
+            { label: 'Xưởng', href: `${import.meta.env.BASE_URL}studio` },
             { label: 'Nhật ký thay đổi', href: `${REPO}/blob/main/CHANGELOG.md` },
         ],
     },

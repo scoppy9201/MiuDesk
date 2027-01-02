@@ -5,6 +5,9 @@ import SiteFooter from './components/SiteFooter.vue'
 import PetOverlay from './components/PetOverlay.vue'
 import HomePage from './pages/HomePage.vue'
 import DocsPage from './pages/DocsPage.vue'
+import CharactersPage from './pages/CharactersPage.vue'
+import StudioPage from './pages/StudioPage.vue'
+import DownloadPage from './pages/DownloadPage.vue'
 import { useRoute } from './composables/useRoute'
 
 const { path, onLinkClick } = useRoute()
@@ -15,8 +18,11 @@ onBeforeUnmount(() => document.removeEventListener('click', onLinkClick))
 </script>
 
 <template>
-    <SiteHeader :docs="isDocs" />
+    <SiteHeader :path="path" />
     <DocsPage v-if="isDocs" :path="path" />
+    <CharactersPage v-else-if="path === 'characters'" />
+    <StudioPage v-else-if="path === 'studio'" />
+    <DownloadPage v-else-if="path === 'download'" />
     <HomePage v-else />
     <SiteFooter />
     <PetOverlay v-if="!isDocs" />

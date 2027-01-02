@@ -2,6 +2,7 @@
 import CatPortrait from './CatPortrait.vue'
 import { DOCS, RELEASES, REPO } from '../data/content'
 import { petName, setName } from '../composables/usePet'
+const base = import.meta.env.BASE_URL
 const crew = ['Miu', 'Cam Cam', 'Trúc', 'Ủn Ỉn', 'Vòi Vòi']
 </script>
 
@@ -14,7 +15,7 @@ const crew = ['Miu', 'Cam Cam', 'Trúc', 'Ủn Ỉn', 'Vòi Vòi']
             </p>
             <div class="mt-8 flex flex-wrap justify-center gap-3">
                 <a :href="RELEASES" class="btn btn-primary text-[18px]">Tải bản mới nhất</a>
-                <a href="#gallery" class="btn text-[18px]">Xem các nhân vật</a>
+                <a :href="`${base}characters`" class="btn text-[18px]">Xem các nhân vật</a>
             </div>
             <p class="mt-5 text-[15px] font-semibold text-muted">
                 <a :href="`${DOCS}/development/building`" class="underline-offset-4 hover:underline">Tự build từ mã nguồn</a>

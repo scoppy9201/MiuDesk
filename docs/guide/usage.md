@@ -20,7 +20,7 @@ Bấm chuột phải vào biểu tượng mèo ở góc dưới bên phải màn
 
 ## Cửa sổ cài đặt
 
-Thanh bên trái chia các mục. Mọi thay đổi được lưu và áp dụng ngay, không cần khởi động lại; riêng trình tạo nhân vật chỉ lưu khi bấm "Lưu và dùng".
+Cửa sổ mở ra là một hộp nhỏ ở góc phải dưới màn hình, các mục nằm thành hàng tab trên cùng; phóng to hoặc kéo rộng cửa sổ thì các mục chuyển sang thanh bên trái. Mọi thay đổi được lưu và áp dụng ngay, không cần khởi động lại; riêng trình tạo nhân vật chỉ lưu khi bấm "Lưu và dùng".
 
 | Mục | Ý nghĩa |
 |---|---|

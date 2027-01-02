@@ -5,7 +5,7 @@ const base = import.meta.env.BASE_URL
 const links = [
     { label: 'Nhân vật', href: '#gallery' },
     { label: 'Hành vi', href: '#features' },
-    { label: 'Cài đặt', href: '#settings' },
+    { label: 'Tự tạo', href: '#studio' },
     { label: 'Tải về', href: '#download' },
 ]
 </script>

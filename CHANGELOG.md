@@ -2,6 +2,8 @@
 
 ## Chưa phát hành
 
+- Trang web thay phần xem trước cài đặt đời cũ bằng phần "Tự tạo bạn nhỏ của riêng bạn", có ảnh chụp thật của trình tạo nhân vật. Menu trên cùng có mục Tự tạo.
+
 - Làm mới trang web: phần chọn nhân vật có ô tìm kiếm (gõ không dấu vẫn ra), lọc theo nhóm, thẻ nền pastel kèm lời giới thiệu và nút xem thêm thay cho bức tường 46 thẻ. Danh sách nhân vật giờ xuất thẳng từ mã Rust (`cargo run -q -p miu-render --example roster > website/src/data/roster.json`) nên trang luôn đủ cả 67 nhân vật như trong app.
 
 - Trình tạo nhân vật tự mở rộng cửa sổ khi vào và thu về cỡ cũ khi rời đi, nên sân khấu và bảng chỉnh nằm cạnh nhau thay vì chồng lên nhau trong hộp nhỏ. Ô đặt tên, nút ngẫu nhiên và nút lưu chuyển lên thanh trên cùng, luôn trong tầm mắt.

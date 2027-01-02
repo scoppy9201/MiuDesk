@@ -282,8 +282,9 @@ fn body_color(
     match look.pattern {
         Pattern::Tabby => {
             let belly = 1.0 - smoothstep(-0.6, -0.4, v);
-            let dorsal = smoothstep(-0.3, 0.1, v);
-            let stripes = stripe(u * 6.5 + v * 0.35, 0.17) * dorsal;
+            // Vằn đậm, bản rộng, chạy vòng từ sống lưng xuống sườn.
+            let dorsal = smoothstep(-0.45, -0.05, v);
+            let stripes = stripe(u * 6.0 + v * 0.45, 0.21) * dorsal;
             mix(mix(fur, sc, stripes), cream, belly)
         }
         Pattern::Solid => mix(fur, cream, (1.0 - smoothstep(-0.75, -0.55, v)) * 0.5),
@@ -317,19 +318,32 @@ fn shade(base: [f32; 3], normal: V2, inside: f32, light: f32) -> [f32; 3] {
     let l = LIGHT;
     let len = (l[0] * l[0] + l[1] * l[1] + l[2] * l[2]).sqrt();
     let diffuse = ((n[0] * l[0] + n[1] * l[1] + n[2] * l[2]) / len).max(0.0);
-    // Tô hai tông kiểu hoạt hình: phía sáng giữ màu lông, phía khuất sẫm một bậc,
-    // ranh giới hẹp nhưng mềm. Giữ chút chuyển sắc để khối vẫn tròn.
-    let band = smoothstep(0.22, 0.34, diffuse);
-    let k = (0.82 + 0.14 * band + 0.06 * diffuse) * light;
-    [base[0] * k, base[1] * k, base[2] * k]
+    // Khối mềm như đồ chơi nhựa dẻo: chuyển sắc mượt, mép khuất tối dần (bóng tiếp xúc),
+    // thêm vệt sáng bóng phía trên và ánh hắt nhẹ ở mép dưới để khối tách khỏi nền.
+    let wrap = ((diffuse + 0.35) / 1.35).clamp(0.0, 1.0);
+    let occl = 0.82 + 0.18 * smoothstep(0.0, 0.55, inside);
+    let k = (0.70 + 0.36 * wrap) * occl * light;
+    let h = [l[0] / len, l[1] / len, l[2] / len + 1.0];
+    let hl = (h[0] * h[0] + h[1] * h[1] + h[2] * h[2]).sqrt();
+    let spec = ((n[0] * h[0] + n[1] * h[1] + n[2] * h[2]) / hl)
+        .max(0.0)
+        .powf(28.0)
+        * 0.32;
+    let rim = smoothstep(0.55, 0.95, side) * smoothstep(0.1, 0.6, normal.y) * 0.10;
+    let lift = (spec + rim) * light;
+    [
+        base[0] * k + (255.0 - base[0] * k) * lift,
+        base[1] * k + (255.0 - base[1] * k) * lift,
+        base[2] * k + (255.0 - base[2] * k) * lift,
+    ]
 }
 
 /// Viền sticker: dải trắng dày quanh cả hình bóng nhân vật, ngoài cùng là quầng màu
 /// lông nhạt mờ dần. Tính khoảng cách nhỏ nhất qua mọi lớp để chỗ các lớp chồng nhau
 /// không bị đậm lên.
 pub fn sticker(canvas: &mut Canvas, layers: &[Layer], surf: &Surface) {
-    let grow = 3.6 * surf.scale;
-    let soft = 2.2 * surf.scale;
+    let grow = 5.0 * surf.scale;
+    let soft = 3.0 * surf.scale;
     let pad = grow + soft;
     let mut area: Option<(usize, usize, usize, usize)> = None;
     for layer in layers {
@@ -470,7 +484,8 @@ pub fn draw_layer(canvas: &mut Canvas, layer: &Layer, surf: &Surface) {
                         let inside = (-sm.d / layer.thickness).clamp(0.0, 1.0);
                         let mut col = shade(base, sm.normal, inside, layer.light);
                         // Viền là màu lông sẫm đi, pha chút màu viền chung: mềm như tranh chibi.
-                        let outline = mix([base[0] * 0.5, base[1] * 0.5, base[2] * 0.5], ink, 0.35);
+                        let outline =
+                            mix([base[0] * 0.62, base[1] * 0.58, base[2] * 0.56], ink, 0.22);
                         // Đường gấp: mép chân gần vẽ mờ lên thân.
                         for &g in &sm.groups[1..] {
                             if g.is_finite() && sm.groups[0] < -1.0 {

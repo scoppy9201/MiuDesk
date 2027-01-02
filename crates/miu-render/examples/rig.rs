@@ -154,6 +154,7 @@ fn main() {
     let dir = std::env::args().nth(1).unwrap_or_else(|| "preview".into());
     std::fs::create_dir_all(&dir).expect("tạo thư mục xuất ảnh");
     let dt = 1.0 / 120.0;
+    closeup(&dir);
     let mut r = CatRenderer::new(SCALE, Palette::default());
     let (cw, ch) = r.size();
     let mut timer = CatRenderer::new(1.0, Palette::default());
@@ -245,6 +246,39 @@ fn coats(dir: &str, r: &mut CatRenderer) {
     let path = format!("{dir}/rig-coats.png");
     sheet.save_png(&path).expect("ghi ảnh");
     println!("{path}");
+}
+
+/// Vài nhân vật vẽ cỡ lớn để soi chất lượng tô khối và viền.
+fn closeup(dir: &str) {
+    let mut r = CatRenderer::new(5.0, Palette::default());
+    let picks = [0usize, 3, 8, 10, 11, 90];
+    let all = Appearance::characters();
+    let (cw, ch) = r.size();
+    let mut sheet = Pixmap::new(cw * 3, ch * 2).expect("kích thước ảnh");
+    sheet.fill(Color::from_rgba8(200, 236, 228, 255));
+    for (slot, &i) in picks.iter().enumerate() {
+        let Some((_, look)) = all.get(i).cloned() else {
+            continue;
+        };
+        r.set_appearance(look);
+        let pose = Pose {
+            heading: miu_render::PORTRAIT_HEADING,
+            ..Pose::default()
+        };
+        let skel = miu_core::rig::target_skeleton(&pose);
+        let pm = r.render_rig(&skel, &pose, 0.0, 0.0);
+        sheet.draw_pixmap(
+            (cw * (slot % 3) as u32) as i32,
+            (ch * (slot / 3) as u32) as i32,
+            pm.as_ref(),
+            &PixmapPaint::default(),
+            Transform::identity(),
+            None,
+        );
+    }
+    sheet
+        .save_png(format!("{dir}/rig-closeup.png"))
+        .expect("ghi ảnh");
 }
 
 /// Bộ nhân vật dựng sẵn, mỗi con quay mặt ba phần tư, xếp 7 cột.

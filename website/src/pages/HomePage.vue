@@ -10,7 +10,7 @@ import FaqSection from '../components/FaqSection.vue'
 </script>
 
 <template>
-    <main>
+    <main id="main">
         <HeroSection />
         <GallerySection />
         <BehaviorSection />

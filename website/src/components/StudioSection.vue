@@ -19,7 +19,7 @@ const points = [
         />
 
         <div class="mt-10 grid items-start gap-8 lg:grid-cols-[1.6fr_1fr]">
-            <figure class="overflow-hidden rounded-xl border border-black/10 bg-paper shadow-[0_12px_40px_#2b1e1626]">
+            <figure class="overflow-hidden rounded-[2rem] border-[3px] border-ink bg-paper shadow-[8px_8px_0_var(--c-text)]">
                 <img
                     :src="`${base}studio.png`"
                     width="1040"
@@ -33,14 +33,14 @@ const points = [
             <div>
                 <ol class="grid gap-5">
                     <li v-for="(p, i) in points" :key="p.title" class="flex gap-4">
-                        <span class="flex size-8 flex-none items-center justify-center rounded-full bg-sky text-sm font-semibold text-ginger-deep">{{ i + 1 }}</span>
+                        <span class="flex size-11 flex-none items-center justify-center rounded-full border-2 border-ink bg-[#fde5d3] text-[18px] font-black">{{ i + 1 }}</span>
                         <span>
-                            <span class="block text-[16px] font-semibold">{{ p.title }}</span>
-                            <span class="mt-1 block text-[14.5px] leading-relaxed text-muted">{{ p.body }}</span>
+                            <span class="block text-[20px] font-black">{{ p.title }}</span>
+                            <span class="mt-1 block text-[16.5px] leading-relaxed text-muted">{{ p.body }}</span>
                         </span>
                     </li>
                 </ol>
-                <a :href="`${DOCS}/guide/usage`" class="mt-8 inline-block rounded-md border border-line bg-paper px-4 py-2 text-sm font-semibold hover:bg-sky">Xem hướng dẫn cài đặt</a>
+                <a :href="`${DOCS}/guide/usage`" class="btn mt-8">Xem hướng dẫn cài đặt</a>
             </div>
         </div>
     </section>

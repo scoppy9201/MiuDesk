@@ -7,8 +7,8 @@
  * bo góc 6 px (nút, ô nhập), 8 px (hàng, menu), 12 px (thẻ, cửa sổ). Không dải màu trang trí.
  */
 @theme {
-    --font-sans: 'Segoe UI Variable Text', 'Segoe UI', 'Be Vietnam Pro', system-ui, sans-serif;
-    --font-display: 'Segoe UI Variable Display', 'Segoe UI', 'Be Vietnam Pro', system-ui, sans-serif;
+    --font-sans: 'Nunito Variable', 'Segoe UI', system-ui, sans-serif;
+    --font-display: 'Nunito Variable', 'Segoe UI', system-ui, sans-serif;
     --font-mono: 'Cascadia Code', 'Cascadia Mono', Consolas, ui-monospace, monospace;
 
     --color-cream: var(--c-page);
@@ -27,16 +27,16 @@
 
 :root {
     /* Màu thương hiệu kem và cam của MiuDesk. */
-    --c-page: #fbf5ec;
-    --c-surface: #fffaf3;
-    --c-subtle: #f6ecdf;
-    --c-line: #eadfcf;
-    --c-line-strong: #d9c8b2;
-    --c-text: #2b1e16;
-    --c-muted: #7a665a;
-    --c-accent: #ef8f3c;
-    --c-accent-fg: #c9651f;
-    --c-on-accent: #2b1e16;
+    --c-page: #fff8ef;
+    --c-surface: #ffffff;
+    --c-subtle: #fbefe1;
+    --c-line: #efdfcc;
+    --c-line-strong: #dcc6ad;
+    --c-text: #2a1c13;
+    --c-muted: #6e5a4d;
+    --c-accent: #e8692a;
+    --c-accent-fg: #b84a17;
+    --c-on-accent: #ffffff;
     --c-code: #2b1e16;
 }
 
@@ -46,15 +46,86 @@ html {
 
 body {
     @apply bg-cream text-ink font-sans antialiased;
-    font-size: 15px;
+    font-size: 17px;
+    font-weight: 500;
 }
 
 h1,
 h2,
 h3 {
     font-family: var(--font-display);
-    font-weight: 600;
-    letter-spacing: -0.015em;
+    font-weight: 900;
+    letter-spacing: -0.02em;
+}
+
+/* Bộ phần tử dùng chung: nút dày có gờ như bấm được, viên lọc, thẻ bo tròn to. */
+@layer components {
+    .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.5rem;
+        border-radius: 1rem;
+        padding: 0.8rem 1.4rem;
+        font-weight: 800;
+        line-height: 1.1;
+        border: 2px solid var(--c-text);
+        background: var(--c-surface);
+        color: var(--c-text);
+        box-shadow: 0 4px 0 var(--c-text);
+        transition: transform 0.08s, box-shadow 0.08s, background 0.15s;
+        cursor: pointer;
+    }
+    .btn:hover {
+        background: var(--c-subtle);
+    }
+    .btn:active {
+        transform: translateY(3px);
+        box-shadow: 0 1px 0 var(--c-text);
+    }
+    .btn-primary {
+        background: var(--c-accent);
+        color: var(--c-on-accent);
+        border-color: var(--c-accent-fg);
+        box-shadow: 0 4px 0 var(--c-accent-fg);
+    }
+    .btn-primary:hover {
+        background: #f07a3a;
+    }
+    .btn-primary:active {
+        box-shadow: 0 1px 0 var(--c-accent-fg);
+    }
+    .btn-sm {
+        padding: 0.55rem 1rem;
+        border-radius: 0.85rem;
+        font-size: 15px;
+    }
+    .pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4rem;
+        border-radius: 999px;
+        border: 2px solid var(--c-line);
+        background: var(--c-surface);
+        padding: 0.5rem 1.1rem;
+        font-weight: 800;
+        font-size: 16px;
+        transition: background 0.15s, border-color 0.15s;
+    }
+    .pill:hover {
+        border-color: var(--c-line-strong);
+    }
+    .pill[aria-pressed='true'],
+    .pill-on {
+        background: var(--c-text);
+        border-color: var(--c-text);
+        color: var(--c-page);
+    }
+    .panel {
+        border-radius: 2rem;
+        border: 2px solid var(--c-line);
+        background: var(--c-surface);
+    }
 }
 
 ::selection {
@@ -62,9 +133,9 @@ h3 {
 }
 
 :focus-visible {
-    outline: 2px solid var(--c-text);
-    outline-offset: 2px;
-    border-radius: 6px;
+    outline: 3px solid var(--c-accent);
+    outline-offset: 3px;
+    border-radius: 10px;
 }
 
 /* Mèo đi dọc thanh tác vụ ở màn hình đầu trang. */

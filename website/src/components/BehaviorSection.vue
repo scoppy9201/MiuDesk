@@ -29,23 +29,22 @@ const who = computed(() => active.value.who ?? (petName.value.trim() || 'Miu'))
             body="Thỏ nhảy cẫng, gấu đứng hai chân gãi lưng, heo cúi mõm đánh hơi, ong nhảy lắc hình số 8. Bạn nhỏ tự quyết làm gì theo cách bạn dùng chuột, không theo kịch bản. Chọn một nết để xem."
         />
 
-        <div class="mt-10 grid overflow-hidden rounded-xl border border-line bg-paper lg:grid-cols-[17rem_1fr]">
-            <div class="border-b border-line bg-sky p-2 lg:max-h-[30rem] lg:overflow-y-auto lg:border-r lg:border-b-0">
+        <div class="mt-12 grid overflow-hidden rounded-[2.5rem] border-[3px] border-ink bg-paper shadow-[8px_8px_0_var(--c-text)] lg:grid-cols-[19rem_1fr]">
+            <div class="border-b-2 border-line bg-sky p-3 lg:max-h-[34rem] lg:overflow-y-auto lg:border-r-2 lg:border-b-0">
                 <div v-for="g in groups" :key="g.label" class="mb-2 last:mb-0">
-                    <p class="px-3.5 pt-2 pb-1 text-xs font-semibold text-muted">{{ g.label }}</p>
+                    <p class="px-4 pt-3 pb-1.5 text-[14px] font-black text-muted">{{ g.label }}</p>
                     <ul class="grid grid-cols-2 gap-0.5 sm:grid-cols-3 lg:grid-cols-1" role="tablist" :aria-label="g.label">
                         <li v-for="b in g.items" :key="b.title">
                             <button
                                 type="button"
                                 role="tab"
                                 :aria-selected="active === b"
-                                class="relative flex w-full items-baseline justify-between gap-2 rounded-md px-3.5 py-2 text-left text-sm"
-                                :class="active === b ? 'bg-ink/[0.06] font-semibold' : 'text-muted hover:bg-ink/[0.04] hover:text-ink'"
+                                class="relative flex w-full items-baseline justify-between gap-2 rounded-2xl px-4 py-2.5 text-left text-[16px] font-bold"
+                                :class="active === b ? 'bg-ink text-cream' : 'text-muted hover:bg-ink/[0.05] hover:text-ink'"
                                 @click="active = b"
                             >
-                                <span v-if="active === b" class="absolute top-1/2 left-0 h-4 w-[3px] -translate-y-1/2 rounded-full bg-ginger" />
-                                <span>{{ b.title }}</span>
-                                <span v-if="b.who" class="hidden truncate text-xs font-normal text-muted lg:inline">{{ b.who }}</span>
+                                                                <span>{{ b.title }}</span>
+                                <span v-if="b.who" class="hidden truncate text-[13px] font-semibold opacity-70 lg:inline">{{ b.who }}</span>
                             </button>
                         </li>
                     </ul>
@@ -53,16 +52,16 @@ const who = computed(() => active.value.who ?? (petName.value.trim() || 'Miu'))
             </div>
 
             <div role="tabpanel" class="flex flex-col">
-                <div class="flex h-80 flex-1 items-end justify-center md:h-[24rem]">
+                <div class="flex h-80 flex-1 items-end justify-center bg-[#c8ece4] [background-image:radial-gradient(#00000014_1.5px,transparent_1.5px)] [background-size:22px_22px] md:h-[26rem]">
                     <div class="-mb-5"><CatPortrait :name="who" :kind="active.kind" :size="1.6" /></div>
                 </div>
-                <div class="flex flex-wrap items-end justify-between gap-3 border-t border-line px-6 py-4">
+                <div class="flex flex-wrap items-end justify-between gap-3 border-t-2 border-line px-7 py-5">
                     <div class="max-w-xl">
-                        <p class="text-base font-semibold">{{ active.title }}<span class="font-normal text-muted">, {{ who }} làm mẫu</span></p>
-                        <p class="mt-0.5 text-sm text-muted">{{ active.body }}</p>
-                        <p v-if="active.species" class="mt-1.5 text-xs text-muted">Loài làm được: {{ active.species }}</p>
+                        <p class="text-[22px] font-black">{{ active.title }}<span class="text-[17px] font-semibold text-muted">, {{ who }} làm mẫu</span></p>
+                        <p class="mt-1 text-[17px] text-muted">{{ active.body }}</p>
+                        <p v-if="active.species" class="mt-2 text-[14px] font-semibold text-muted">Loài làm được: {{ active.species }}</p>
                     </div>
-                    <a :href="`${DOCS}/guide/behaviors`" class="rounded-md px-3 py-1.5 text-sm text-ginger-deep hover:bg-ink/5">Khi nào làm vậy</a>
+                    <a :href="`${DOCS}/guide/behaviors`" class="btn btn-sm">Khi nào làm vậy</a>
                 </div>
             </div>
         </div>

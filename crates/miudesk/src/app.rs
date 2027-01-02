@@ -6,7 +6,7 @@ use miu_audio::{Player, Sound, Voice};
 use miu_config::{Config, Watcher};
 use miu_core::{Button, Event, Input, Pet, State, Trick, Vec2};
 use miu_platform::{MouseButton, Overlay};
-use miu_render::{Appearance, CatRenderer, Palette, Species};
+use miu_render::{CatRenderer, Palette, Species};
 
 use crate::pacing;
 use crate::presence::Presence;
@@ -34,7 +34,7 @@ impl Look {
         player: &mut Option<Player>,
         tray: &Tray,
     ) -> Result<(), Box<dyn Error>> {
-        renderer.set_appearance(Appearance::from_name(&self.cfg.name));
+        renderer.set_appearance(miu_settings::appearance(&self.cfg));
         renderer.set_scale(self.cfg.render_scale(self.dpi));
         let (w, h) = renderer.size();
         overlay.resize(w, h)?;

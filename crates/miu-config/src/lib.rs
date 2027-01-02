@@ -37,7 +37,51 @@ pub struct Config {
     pub typing_opacity: f32,
     /// Nhóm tiếng đang tắt riêng, theo mã trong `SOUND_GROUPS`. Tắt tiếng hẳn thì dùng `muted`.
     pub quiet: Vec<String>,
+    /// Nhân vật tự tạo. `name` trùng tên một kiểu ở đây thì dùng kiểu đó.
+    pub styles: Vec<SavedStyle>,
 }
+
+/// Một nhân vật tự tạo, lưu dạng dữ liệu thô; `miu-settings` đổi sang `Style` để vẽ.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct SavedStyle {
+    pub name: String,
+    pub species: String,
+    pub pattern: String,
+    pub fur: [u8; 3],
+    pub trim: [u8; 3],
+    pub eye: [u8; 3],
+    pub odd_eye: Option<[u8; 3]>,
+    pub accessory: String,
+    pub accessory_color: [u8; 3],
+    pub chubby: f32,
+    pub ear_size: f32,
+    pub eye_size: f32,
+    pub tail_length: f32,
+}
+
+impl Default for SavedStyle {
+    fn default() -> Self {
+        Self {
+            name: String::new(),
+            species: "cat".into(),
+            pattern: "tabby".into(),
+            fur: [246, 166, 86],
+            trim: [214, 116, 48],
+            eye: [112, 186, 96],
+            odd_eye: None,
+            accessory: "none".into(),
+            accessory_color: [226, 72, 80],
+            chubby: 1.0,
+            ear_size: 1.0,
+            eye_size: 1.0,
+            tail_length: 1.0,
+        }
+    }
+}
+
+/// Số nhân vật tự tạo tối đa.
+pub const MAX_STYLES: usize = 24;
 
 impl Default for Config {
     fn default() -> Self {
@@ -55,6 +99,7 @@ impl Default for Config {
             hide_after: 0,
             typing_opacity: 0.3,
             quiet: Vec::new(),
+            styles: Vec::new(),
         }
     }
 }
@@ -127,7 +172,40 @@ impl Config {
         if !THEMES.iter().any(|(id, _)| *id == self.theme) {
             self.theme = Config::default().theme;
         }
+        let mut seen = Vec::new();
+        self.styles.retain_mut(|st| {
+            st.name = st.name.trim().chars().take(40).collect();
+            let key = st.name.to_lowercase();
+            let keep = !key.is_empty() && !seen.contains(&key);
+            seen.push(key);
+            keep
+        });
+        self.styles.truncate(MAX_STYLES);
         self
+    }
+
+    /// Kiểu tự tạo ứng với tên đang dùng, nếu có.
+    pub fn custom(&self) -> Option<&SavedStyle> {
+        let wanted = self.name.trim().to_lowercase();
+        self.styles.iter().find(|s| s.name.to_lowercase() == wanted)
+    }
+
+    /// Lưu kiểu tự tạo: trùng tên (không phân biệt hoa thường) thì thay kiểu cũ.
+    pub fn put_style(&mut self, style: SavedStyle) {
+        let key = style.name.trim().to_lowercase();
+        match self
+            .styles
+            .iter_mut()
+            .find(|s| s.name.to_lowercase() == key)
+        {
+            Some(old) => *old = style,
+            None => self.styles.push(style),
+        }
+    }
+
+    pub fn remove_style(&mut self, name: &str) {
+        let key = name.trim().to_lowercase();
+        self.styles.retain(|s| s.name.to_lowercase() != key);
     }
 
     /// Nhóm tiếng `group` có đang bật không.
@@ -248,6 +326,42 @@ fn modified(path: &Path) -> Option<SystemTime> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn saved_styles_are_found_by_name_and_replaced_not_duplicated() {
+        let mut c = Config::default();
+        let st = |name: &str, fur| SavedStyle {
+            name: name.into(),
+            fur,
+            ..SavedStyle::default()
+        };
+        c.put_style(st("Bông", [1, 2, 3]));
+        c.put_style(st("bông", [9, 9, 9]));
+        assert_eq!(c.styles.len(), 1);
+        c.name = " BÔNG ".into();
+        assert_eq!(c.custom().map(|s| s.fur), Some([9, 9, 9]));
+        c.remove_style("Bông");
+        assert!(c.custom().is_none());
+    }
+
+    #[test]
+    fn clamping_drops_nameless_and_duplicate_styles() {
+        let mut c = Config::default();
+        for name in ["", "  ", "Mây", "mây", "Gió"] {
+            c.styles.push(SavedStyle {
+                name: name.into(),
+                ..SavedStyle::default()
+            });
+        }
+        let names: Vec<_> = c.clamped().styles.into_iter().map(|s| s.name).collect();
+        assert_eq!(names, ["Mây", "Gió"]);
+    }
+
+    #[test]
+    fn old_files_without_styles_still_load() {
+        let c: Config = serde_json::from_str(r#"{"name":"Mun"}"#).unwrap();
+        assert!(c.styles.is_empty());
+    }
 
     #[test]
     fn sound_groups_turn_off_one_by_one() {

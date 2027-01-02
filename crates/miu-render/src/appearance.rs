@@ -20,6 +20,53 @@ pub enum Pattern {
     Points,
 }
 
+impl Pattern {
+    pub const ALL: [Pattern; 5] = [
+        Pattern::Tabby,
+        Pattern::Solid,
+        Pattern::Tuxedo,
+        Pattern::Calico,
+        Pattern::Points,
+    ];
+
+    /// Mã lưu trong tệp cấu hình.
+    pub fn id(self) -> &'static str {
+        match self {
+            Pattern::Tabby => "tabby",
+            Pattern::Solid => "solid",
+            Pattern::Tuxedo => "tuxedo",
+            Pattern::Calico => "calico",
+            Pattern::Points => "points",
+        }
+    }
+
+    pub fn from_id(id: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|p| p.id() == id)
+    }
+
+    /// Tên tiếng Việt.
+    pub fn name(self) -> &'static str {
+        match self {
+            Pattern::Tabby => "Mướp",
+            Pattern::Solid => "Trơn",
+            Pattern::Tuxedo => "Tuxedo",
+            Pattern::Calico => "Tam thể",
+            Pattern::Points => "Xiêm",
+        }
+    }
+
+    /// Màu phụ dùng vào việc gì với kiểu lông này; `None` là kiểu không có màu phụ.
+    pub fn trim_label(self) -> Option<&'static str> {
+        match self {
+            Pattern::Tabby => Some("Màu vằn"),
+            Pattern::Solid => None,
+            Pattern::Tuxedo => Some("Màu yếm và bàn chân"),
+            Pattern::Calico => Some("Màu mảng loang"),
+            Pattern::Points => Some("Màu tai, mặt và đuôi"),
+        }
+    }
+}
+
 /// Loài vật. Cùng một bộ xương bốn chân, khác nhau ở tai, mõm, đuôi và dáng người.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Default)]
 pub enum Species {
@@ -52,6 +99,24 @@ impl Species {
         Species::Tiger,
         Species::Hamster,
     ];
+
+    /// Mã lưu trong tệp cấu hình.
+    pub fn id(self) -> &'static str {
+        match self {
+            Species::Cat => "cat",
+            Species::Fox => "fox",
+            Species::Bunny => "bunny",
+            Species::Bear => "bear",
+            Species::Puppy => "puppy",
+            Species::Panda => "panda",
+            Species::Tiger => "tiger",
+            Species::Hamster => "hamster",
+        }
+    }
+
+    pub fn from_id(id: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|s| s.id() == id)
+    }
 
     /// Tên tiếng Việt.
     pub fn name(self) -> &'static str {
@@ -94,6 +159,42 @@ pub enum Accessory {
     Bow,
     Flower,
     Scarf,
+}
+
+impl Accessory {
+    pub const ALL: [Accessory; 5] = [
+        Accessory::None,
+        Accessory::Bell,
+        Accessory::Bow,
+        Accessory::Flower,
+        Accessory::Scarf,
+    ];
+
+    /// Mã lưu trong tệp cấu hình.
+    pub fn id(self) -> &'static str {
+        match self {
+            Accessory::None => "none",
+            Accessory::Bell => "bell",
+            Accessory::Bow => "bow",
+            Accessory::Flower => "flower",
+            Accessory::Scarf => "scarf",
+        }
+    }
+
+    pub fn from_id(id: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|a| a.id() == id)
+    }
+
+    /// Tên tiếng Việt.
+    pub fn name(self) -> &'static str {
+        match self {
+            Accessory::None => "Không",
+            Accessory::Bell => "Chuông",
+            Accessory::Bow => "Nơ",
+            Accessory::Flower => "Hoa",
+            Accessory::Scarf => "Khăn",
+        }
+    }
 }
 
 /// Một mảng màu của mèo tam thể, toạ độ tương đối trong hình elip của thân hoặc đầu.
@@ -484,6 +585,20 @@ impl Appearance {
 mod tests {
     use super::*;
     use std::collections::HashSet;
+
+    #[test]
+    fn ids_round_trip() {
+        for s in Species::ALL {
+            assert_eq!(Species::from_id(s.id()), Some(s));
+        }
+        for p in Pattern::ALL {
+            assert_eq!(Pattern::from_id(p.id()), Some(p));
+        }
+        for a in Accessory::ALL {
+            assert_eq!(Accessory::from_id(a.id()), Some(a));
+        }
+        assert_eq!(Species::from_id("dragon"), None);
+    }
 
     #[test]
     fn same_name_gives_the_same_cat() {

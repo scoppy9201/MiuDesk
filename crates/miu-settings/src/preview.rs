@@ -52,8 +52,13 @@ fn sitting() -> Pose {
 
 /// Vẽ nhân vật ứng với `name` ở tỉ lệ `scale`, chừa `pad` pixel quanh hình.
 pub fn portrait(name: &str, scale: f32, pad: u32) -> Portrait {
+    portrait_of(Appearance::from_name(name), scale, pad)
+}
+
+/// Vẽ một ngoại hình bất kỳ, như nhân vật tự tạo.
+pub fn portrait_of(look: Appearance, scale: f32, pad: u32) -> Portrait {
     let mut r = CatRenderer::new(scale, Palette::default());
-    r.set_appearance(Appearance::from_name(name));
+    r.set_appearance(look);
     let pm = r.render(&sitting());
     crop(pm.width(), pm.height(), pm.data(), pad).0
 }

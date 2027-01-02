@@ -234,6 +234,8 @@ fn tail_layer(s: &Skeleton, look: &Appearance, f: &Frame) -> Layer {
         Species::Deer => Some(3.4),
         // Koala gần như không có đuôi: một chỏm bé xíu giấu sau hông.
         Species::Koala => Some(1.5),
+        // Ong: đuôi là một chóp ngòi bé xíu.
+        Species::Bee => Some(2.2),
         _ => None,
     };
     if let Some(r) = pom {
@@ -431,6 +433,13 @@ fn ear_shape(
             let c = (up * 0.55 + left * (0.86 * side)) * HEAD_R;
             (c, c, 9.6, 9.6)
         }
+        // Ong: râu mảnh vươn cao, chóp phình thành núm tròn.
+        Species::Bee => (
+            dir * (HEAD_R * 0.8),
+            (dir * 1.0 + fwd * 0.25) * (HEAD_R * 1.75),
+            0.7,
+            2.2,
+        ),
         // Rồng: tai vây nhỏ vểnh ra sau.
         Species::Dragon => (
             (up * 0.5 + left * (0.66 * side)) * HEAD_R,

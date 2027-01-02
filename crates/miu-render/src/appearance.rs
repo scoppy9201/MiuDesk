@@ -104,10 +104,12 @@ pub enum Species {
     Deer,
     /// Koala: tai tròn thật to xù lông, mũi to sẫm hình bầu dục, không đuôi.
     Koala,
+    /// Ong: bay lơ lửng, thân vàng sọc đen, râu có núm, cánh trong suốt vỗ liên tục.
+    Bee,
 }
 
 impl Species {
-    pub const ALL: [Species; 17] = [
+    pub const ALL: [Species; 18] = [
         Species::Cat,
         Species::Fox,
         Species::Bunny,
@@ -125,6 +127,7 @@ impl Species {
         Species::Pig,
         Species::Deer,
         Species::Koala,
+        Species::Bee,
     ];
 
     /// Mã lưu trong tệp cấu hình.
@@ -147,6 +150,7 @@ impl Species {
             Species::Pig => "pig",
             Species::Deer => "deer",
             Species::Koala => "koala",
+            Species::Bee => "bee",
         }
     }
 
@@ -174,6 +178,7 @@ impl Species {
             Species::Pig => "Heo con",
             Species::Deer => "Hươu con",
             Species::Koala => "Koala",
+            Species::Bee => "Ong",
         }
     }
 
@@ -234,7 +239,7 @@ impl Species {
             | Species::Goat
             | Species::Cow
             | Species::Deer => Food::Carrot,
-            Species::Bear => Food::Honey,
+            Species::Bear | Species::Bee => Food::Honey,
             // Koala nhai lá; gần nhất trong các món là cành tre lá xanh.
             Species::Panda | Species::RedPanda | Species::Koala => Food::Bamboo,
             Species::Fox | Species::Raccoon | Species::Pig => Food::Berry,

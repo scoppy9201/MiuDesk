@@ -196,7 +196,8 @@ impl Species {
     pub fn tune(self, c: &mut miu_core::PetConfig) {
         c.food = self.food();
         c.snack_chance = self.snack_chance();
-        c.hop_gait = self == Species::Bunny;
+        c.hop_gait = matches!(self, Species::Bunny | Species::Squirrel);
+        self.pace(c);
         c.happy_wag = self == Species::Puppy;
         c.dive_pounce = self == Species::Fox;
         c.rears_up = matches!(self, Species::Bear | Species::Panda);
@@ -209,12 +210,16 @@ impl Species {
         }
         c.chases_tail = matches!(
             self,
-            Species::Cat | Species::Puppy | Species::Tiger | Species::Dragon
+            Species::Cat | Species::Puppy | Species::Tiger | Species::Dragon | Species::Lion
         );
         c.kneads = matches!(self, Species::Cat | Species::Tiger);
         c.washes_face = matches!(
             self,
-            Species::Bunny | Species::Hamster | Species::Raccoon | Species::Mouse
+            Species::Bunny
+                | Species::Hamster
+                | Species::Raccoon
+                | Species::Mouse
+                | Species::Squirrel
         );
         c.scratches_back = matches!(
             self,
@@ -228,6 +233,7 @@ impl Species {
                 | Species::Goat
                 | Species::Cow
                 | Species::Deer
+                | Species::Squirrel
         );
         // Heo con hay dụi mõm xuống đất đánh hơi như đang tìm đồ ăn.
         if self == Species::Pig {
@@ -253,6 +259,35 @@ impl Species {
             // Koala nhai lá; gần nhất trong các món là cành tre lá xanh.
             Species::Panda | Species::RedPanda | Species::Koala => Food::Bamboo,
             Species::Fox | Species::Raccoon | Species::Pig | Species::Squirrel => Food::Berry,
+        }
+    }
+
+    /// Nhịp di chuyển riêng: koala lững thững, bò và gấu chậm rãi nặng nề, hươu, chuột
+    /// và sóc lanh lẹ. Koala buồn ngủ sớm, sóc hiếu động ít chịu ngủ.
+    fn pace(self, c: &mut miu_core::PetConfig) {
+        let (speed, accel) = match self {
+            Species::Koala => (0.55, 0.6),
+            Species::Cow => (0.7, 0.7),
+            Species::Bear | Species::Panda => (0.8, 0.75),
+            Species::Pig => (0.85, 0.9),
+            Species::Dragon | Species::Lion => (0.95, 0.9),
+            Species::Fox | Species::Deer => (1.12, 1.15),
+            Species::Mouse | Species::Squirrel => (1.18, 1.4),
+            Species::Hamster => (0.9, 1.3),
+            _ => (1.0, 1.0),
+        };
+        c.max_speed *= speed;
+        c.run_speed *= speed;
+        c.accel *= accel;
+        let (sit, sleep) = match self {
+            Species::Koala => (1.5, 12.0),
+            Species::Bear | Species::Panda | Species::Lion => (2.2, 18.0),
+            Species::Squirrel | Species::Mouse => (3.5, 40.0),
+            _ => (1.0, 1.0),
+        };
+        if sit != 1.0 {
+            c.sit_after = sit;
+            c.sleep_after = sleep;
         }
     }
 
@@ -765,6 +800,27 @@ mod tests {
         assert_eq!(food(Species::Fox), Food::Berry);
         let used: HashSet<Food> = Species::ALL.into_iter().map(food).collect();
         assert_eq!(used.len(), Food::ALL.len(), "món nào cũng có loài ăn");
+    }
+
+    #[test]
+    fn each_species_moves_at_its_own_pace() {
+        use miu_core::PetConfig;
+        let tuned = |sp: Species| {
+            let mut c = PetConfig::default();
+            sp.tune(&mut c);
+            c
+        };
+        let (cat, koala, squirrel) = (
+            tuned(Species::Cat),
+            tuned(Species::Koala),
+            tuned(Species::Squirrel),
+        );
+        assert!(koala.max_speed < cat.max_speed * 0.7);
+        assert!(squirrel.max_speed > cat.max_speed);
+        assert!(koala.sleep_after < cat.sleep_after);
+        assert!(squirrel.hop_gait && !cat.hop_gait);
+        // Ngưỡng chạy co theo tốc độ tối đa: loài chậm vẫn chuyển sang chạy được.
+        assert!(koala.run_speed < koala.max_speed);
     }
 
     #[test]

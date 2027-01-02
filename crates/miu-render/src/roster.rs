@@ -1,9 +1,132 @@
 //! Bộ nhân vật dựng sẵn: mèo nhiều kiểu lông và các loài khác trên cùng bộ xương.
 //!
-//! Mỗi nhân vật có tên tiếng Việt riêng. Màu do MiuDesk tự chọn.
+//! Mỗi nhân vật có tên tiếng Việt riêng, một nhóm để lọc và một câu giới thiệu ngắn.
+//! Màu do MiuDesk tự chọn.
+
+mod more;
 
 use crate::appearance::{Accessory, Appearance, Pattern, Species};
 use crate::palette::{Palette, Rgb};
+
+/// Nhóm nhân vật trong phần chọn nhân vật.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum Group {
+    Cat,
+    /// Các loài khác mèo.
+    Friend,
+    /// Nhân vật mặc đồ lễ hội: Noel, Tết, Trung thu, Halloween.
+    Festive,
+}
+
+impl Group {
+    pub const ALL: [Group; 3] = [Group::Cat, Group::Friend, Group::Festive];
+
+    /// Tên tiếng Việt.
+    pub fn name(self) -> &'static str {
+        match self {
+            Group::Cat => "Mèo",
+            Group::Friend => "Bạn thú",
+            Group::Festive => "Lễ hội",
+        }
+    }
+}
+
+/// Một nhân vật dựng sẵn.
+#[derive(Clone, Debug)]
+pub struct Character {
+    pub name: &'static str,
+    pub group: Group,
+    /// Một câu giới thiệu ngắn.
+    pub note: &'static str,
+    pub look: Appearance,
+}
+
+/// Nhóm và lời giới thiệu của bộ nhân vật đầu tiên, theo đúng thứ tự trong `classic`.
+const CLASSIC_INFO: [(Group, &str); 18] = [
+    (
+        Group::Cat,
+        "Mèo mướp cam mắt xanh, linh vật đầu tiên của MiuDesk.",
+    ),
+    (Group::Cat, "Mèo mun đeo chuông đỏ, đi đâu cũng leng keng."),
+    (
+        Group::Cat,
+        "Tuxedo đen yếm trắng thắt nơ, lịch sự như đi dự tiệc.",
+    ),
+    (
+        Group::Cat,
+        "Mèo tam thể cài hoa hồng, mang may mắn tới bàn làm việc.",
+    ),
+    (Group::Cat, "Mèo Xiêm thân kem mặt sẫm, đôi mắt xanh biếc."),
+    (Group::Cat, "Mèo mướp xám hay lảng vảng như làn khói."),
+    (
+        Group::Friend,
+        "Cáo cam đuôi xù chóp trắng, thích vồ con trỏ.",
+    ),
+    (Group::Friend, "Thỏ trắng tai dài, nhảy cóc khắp màn hình."),
+    (
+        Group::Friend,
+        "Gấu nâu mũm mĩm, hay đứng hai chân vươn vai.",
+    ),
+    (Group::Friend, "Cún vàng tai cụp, vui là vẫy đuôi tít."),
+    (Group::Friend, "Gấu trúc quầng mắt đen, ăn xong là ngủ."),
+    (Group::Friend, "Hổ con vằn đậm, gầm thì nhỏ mà oai thì to."),
+    (Group::Friend, "Cún nâu yếm trắng quàng khăn vàng."),
+    (Group::Friend, "Cáo trắng như tuyết, đeo chuông xanh."),
+    (Group::Friend, "Thỏ nâu yếm trắng, gặm cà rốt cả ngày."),
+    (
+        Group::Cat,
+        "Mèo trắng hai màu mắt, một bên xanh một bên vàng.",
+    ),
+    (
+        Group::Friend,
+        "Cún corgi chân ngắn đuôi cụt, quàng khăn xanh.",
+    ),
+    (
+        Group::Friend,
+        "Hamster vàng cam má phúng phính, thắt nơ đỏ.",
+    ),
+];
+
+/// Toàn bộ nhân vật dựng sẵn: bộ đầu tiên rồi tới các nhân vật thêm sau.
+pub fn entries() -> Vec<Character> {
+    let mut list: Vec<Character> = classic()
+        .into_iter()
+        .zip(CLASSIC_INFO)
+        .map(|((name, look), (group, note))| Character {
+            name,
+            group,
+            note,
+            look,
+        })
+        .collect();
+    list.extend(more::SPECS.iter().map(|s| Character {
+        name: s.name,
+        group: s.group,
+        note: s.note,
+        look: from_spec(s),
+    }));
+    list
+}
+
+pub fn all() -> Vec<(&'static str, Appearance)> {
+    entries().into_iter().map(|c| (c.name, c.look)).collect()
+}
+
+fn from_spec(s: &more::Spec) -> Appearance {
+    let [fur, shade, stripe, cream, outline] = s.coat;
+    let [tail, paw, ear] = s.trims;
+    let [chubby, ears, eyes, tail_len] = s.shape;
+    Appearance::preset(
+        s.species,
+        s.pattern,
+        pal(fur, shade, stripe, cream, outline, s.eye.1),
+        s.fur_name,
+        s.eye.0,
+        s.wear,
+        (tail, paw, ear),
+        (chubby, ears, eyes, tail_len),
+    )
+}
 
 const RED: (Accessory, &str, Rgb) = (Accessory::None, "đỏ", [226, 72, 80]);
 
@@ -23,7 +146,8 @@ fn wear(kind: Accessory, name: &'static str, color: Rgb) -> (Accessory, &'static
     (kind, name, color)
 }
 
-pub fn all() -> Vec<(&'static str, Appearance)> {
+/// Bộ nhân vật đầu tiên.
+fn classic() -> Vec<(&'static str, Appearance)> {
     use Pattern::*;
     use Species::*;
     let white: Rgb = [252, 250, 246];
@@ -409,4 +533,14 @@ pub fn all() -> Vec<(&'static str, Appearance)> {
         ),
     ));
     list
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn every_classic_character_has_a_group_and_a_note() {
+        assert_eq!(classic().len(), CLASSIC_INFO.len());
+    }
 }

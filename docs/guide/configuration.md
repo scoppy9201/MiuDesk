@@ -31,6 +31,7 @@ Tệp chưa tồn tại thì MiuDesk dùng giá trị mặc định và tạo t�
 | `toy` | chữ | `"yarn"` | `yarn`, `mouse`, `feather`, `fish`, `surprise`, `none` | Đồ chơi khi rảnh: cuộn len, chuột đồ chơi, lông vũ, cá bông, bất ngờ (mỗi lần một món), hoặc không chơi |
 | `theme` | chữ | `"ginger"` | `ginger`, `matcha` | Màu nhấn của cửa sổ cài đặt: Gừng hoặc Trà xanh |
 | `polite` | đúng/sai | `true` | | Con trỏ đứng yên trên nhân vật một lúc thì nhân vật bước sang bên nhường chỗ |
+| `max_fps` | số | `60` | `30`, `60`, `120` | Số khung hình mỗi giây tối đa khi nhân vật đang chạy nhảy; màn hình 144 Hz cũng không vẽ nhanh hơn mức này. Thấp hơn thì nhẹ máy hơn. Số khác được đưa về mức gần nhất |
 | `hide_after` | số | `0` | 0 tới 86400 | Không đụng tới chuột, phím bấy nhiêu giây thì ẩn nhân vật (cửa sổ cài đặt có 1, 5, 15 phút); động vào máy là hiện lại. 0 là không tự ẩn |
 | `quiet` | danh sách | `[]` | `calls`, `play`, `yawn`, `purr` | Nhóm tiếng tắt riêng: tiếng kêu khi thức dậy, giật mình; tiếng khi vồ, vả, lăn; tiếng ngáp; gừ gừ và tiếng vui. Ví dụ `["calls", "yawn"]` chỉ giữ tiếng chơi và gừ gừ |
 | `styles` | danh sách | `[]` | tối đa 24, tên không trùng | Nhân vật tự tạo (xem bên dưới) |

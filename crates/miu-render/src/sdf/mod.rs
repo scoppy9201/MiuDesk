@@ -5,11 +5,14 @@
 //! nhau và có viền đều ở mọi tỉ lệ. Mặt và phụ kiện vẽ bằng hình vector đặt theo trục đầu.
 
 mod face;
+mod food;
 mod fx;
 mod geom;
 mod raster;
 mod shapes;
+mod species;
 pub(crate) mod toy;
+mod wear;
 
 use crate::Appearance;
 use geom::V2;
@@ -57,6 +60,9 @@ pub fn draw(
     for layer in &shapes.layers {
         if layer.kind == LayerKind::Head {
             face::draw_neckwear(pm, skel, look, &frame);
+        }
+        if layer.kind == LayerKind::Body {
+            species::draw_back(pm, skel, look, &frame);
         }
         {
             let mut canvas = Canvas {

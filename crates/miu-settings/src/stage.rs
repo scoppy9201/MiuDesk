@@ -73,6 +73,11 @@ impl Stage {
         self.pet.set_config(pet_config(cfg, species));
     }
 
+    /// Thông số hành vi của nhân vật đang đứng trên sân khấu.
+    pub fn config(&self) -> &PetConfig {
+        self.pet.config()
+    }
+
     pub fn perform(&mut self, trick: Trick) {
         self.pet.perform(trick);
     }

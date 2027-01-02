@@ -24,7 +24,7 @@ fn paint(c: Rgb, alpha: f32) -> Paint<'static> {
     p
 }
 
-pub(super) fn fill(pm: &mut Pixmap, path: &Path, c: Rgb, alpha: f32) {
+pub(crate) fn fill(pm: &mut Pixmap, path: &Path, c: Rgb, alpha: f32) {
     pm.fill_path(
         path,
         &paint(c, alpha),
@@ -34,7 +34,7 @@ pub(super) fn fill(pm: &mut Pixmap, path: &Path, c: Rgb, alpha: f32) {
     );
 }
 
-pub(super) fn stroke(pm: &mut Pixmap, path: &Path, c: Rgb, alpha: f32, width: f32) {
+pub(crate) fn stroke(pm: &mut Pixmap, path: &Path, c: Rgb, alpha: f32, width: f32) {
     let st = Stroke {
         width,
         line_cap: LineCap::Round,
@@ -45,13 +45,13 @@ pub(super) fn stroke(pm: &mut Pixmap, path: &Path, c: Rgb, alpha: f32, width: f3
 }
 
 /// Hình elip xoay một góc, tâm `c`, hai bán trục `rx`, `ry`.
-pub(super) fn ellipse(c: V2, rx: f32, ry: f32, angle: f32) -> Option<Path> {
+pub(crate) fn ellipse(c: V2, rx: f32, ry: f32, angle: f32) -> Option<Path> {
     let rect = Rect::from_xywh(-rx, -ry, rx * 2.0, ry * 2.0)?;
     let path = PathBuilder::from_oval(rect)?;
     path.transform(Transform::from_rotate(angle.to_degrees()).post_translate(c.x, c.y))
 }
 
-pub(super) fn line(points: &[V2]) -> Option<Path> {
+pub(crate) fn line(points: &[V2]) -> Option<Path> {
     let mut pb = PathBuilder::new();
     pb.move_to(points[0].x, points[0].y);
     for p in &points[1..] {
@@ -61,14 +61,14 @@ pub(super) fn line(points: &[V2]) -> Option<Path> {
 }
 
 /// Đường cong bậc hai từ `a` qua điểm điều khiển `c` tới `b`.
-fn curve(a: V2, c: V2, b: V2) -> Option<Path> {
+pub(super) fn curve(a: V2, c: V2, b: V2) -> Option<Path> {
     let mut pb = PathBuilder::new();
     pb.move_to(a.x, a.y);
     pb.quad_to(c.x, c.y, b.x, b.y);
     pb.finish()
 }
 
-fn darken(c: Rgb, k: f32) -> Rgb {
+pub(super) fn darken(c: Rgb, k: f32) -> Rgb {
     [
         (c[0] as f32 * k) as u8,
         (c[1] as f32 * k) as u8,
@@ -77,23 +77,23 @@ fn darken(c: Rgb, k: f32) -> Rgb {
 }
 
 /// Một điểm trên mặt cầu của đầu.
-struct Spot {
-    pos: V2,
+pub(super) struct Spot {
+    pub(super) pos: V2,
     /// Mức quay về người xem, 1 là nhìn thẳng, ≤0 là khuất.
-    vis: f32,
+    pub(super) vis: f32,
 }
 
-struct Head<'a> {
-    s: &'a Skeleton,
-    f: &'a Frame,
-    fwd: Vec3,
-    left: Vec3,
-    up: Vec3,
-    viewer: Vec3,
+pub(super) struct Head<'a> {
+    pub(super) s: &'a Skeleton,
+    pub(super) f: &'a Frame,
+    pub(super) fwd: Vec3,
+    pub(super) left: Vec3,
+    pub(super) up: Vec3,
+    pub(super) viewer: Vec3,
 }
 
 impl Head<'_> {
-    fn spot(&self, fwd: f32, left: f32, up: f32, lift: f32) -> Spot {
+    pub(super) fn spot(&self, fwd: f32, left: f32, up: f32, lift: f32) -> Spot {
         let dir = (self.fwd * fwd + self.left * left + self.up * up).normalize_or(self.fwd);
         Spot {
             pos: self.f.at(self.s.head, dir * (HEAD_R + lift)),
@@ -102,7 +102,7 @@ impl Head<'_> {
     }
 
     /// Trục dọc và trục ngang của đầu trên màn hình (độ dài 1).
-    fn screen_axes(&self) -> (V2, V2) {
+    pub(super) fn screen_axes(&self) -> (V2, V2) {
         let o = self.f.at(self.s.head, Vec3::ZERO);
         let up = (self.f.at(self.s.head, self.up) - o).normalize_or(V2::new(0.0, -1.0));
         (up, V2::new(-up.y, up.x))
@@ -175,11 +175,15 @@ pub fn draw(pm: &mut Pixmap, s: &Skeleton, pose: &Pose, look: &Appearance, f: &F
             }
         }
     }
+    super::species::draw_face_marks(pm, &h, look, roll);
     draw_eyes(pm, &h, pose, look, roll);
     draw_mouth(pm, &h, pose, look);
-    draw_accessory(pm, &h, look);
+    super::species::draw_head_extras(pm, &h, look);
+    if !super::wear::draw(pm, &h, look, roll) {
+        draw_accessory(pm, &h, look);
+    }
     if pose.eat > 0.05 {
-        draw_carrot(pm, &h, pose, look);
+        draw_food(pm, &h, pose, look);
     }
 }
 
@@ -187,65 +191,30 @@ pub fn draw(pm: &mut Pixmap, s: &Skeleton, pose: &Pose, look: &Appearance, f: &F
 fn nose_spot(h: &Head, look: &Appearance) -> Spot {
     match look.species {
         Species::Fox => h.spot(0.97, 0.0, -0.24, 4.2),
-        Species::Bear | Species::Panda | Species::Puppy => h.spot(0.95, 0.0, -0.22, 2.6),
+        Species::Bear | Species::Panda | Species::Puppy | Species::Dragon => {
+            h.spot(0.95, 0.0, -0.22, 2.6)
+        }
+        Species::Raccoon | Species::Mouse => h.spot(0.97, 0.0, -0.24, 2.4),
+        Species::Goat => h.spot(0.93, 0.0, -0.34, 2.4),
         _ => h.spot(0.93, 0.0, -0.3, 0.2),
     }
 }
 
-const CARROT: Rgb = [242, 132, 44];
-const CARROT_DARK: Rgb = [200, 94, 30];
-const CARROT_LEAF: Rgb = [96, 168, 72];
-
-/// Củ cà rốt ngậm ở miệng: chóp nhọn chạm miệng, bị gặm ngắn dần, đuôi lá xanh.
-fn draw_carrot(pm: &mut Pixmap, h: &Head, pose: &Pose, look: &Appearance) {
-    let k = h.f.scale;
+/// Món ăn vặt ngậm ở miệng, vẽ theo `pose.food` (xem `food`).
+fn draw_food(pm: &mut Pixmap, h: &Head, pose: &Pose, look: &Appearance) {
     let nose = nose_spot(h, look);
     if nose.vis <= 0.0 {
         return;
     }
-    let (up2, _) = h.screen_axes();
-    let a = smoothstep(0.05, 0.5, pose.eat) * smoothstep(0.0, 0.3, nose.vis);
-    let tip = nose.pos - up2 * (2.6 * k);
-    let forward = V2::new(pose.facing.signum(), 0.0);
-    let dir = (forward * 0.35 - up2 * 0.9).normalize_or(V2::new(0.0, 1.0));
-    let across = V2::new(-dir.y, dir.x);
-    let len = 19.0 * k * (1.0 - 0.8 * pose.bite);
-    let base = tip + dir * len;
-    // Đầu bị cắn thì cụt, không còn nhọn.
-    let bitten = (pose.bite * 6.0).min(1.0);
-    let w_tip = (0.5 + 1.3 * bitten) * k;
-    let w_base = 3.6 * k;
-    let Some(body) = line(&[
-        tip + across * w_tip,
-        base + across * w_base,
-        base + dir * (1.2 * k),
-        base - across * w_base,
-        tip - across * w_tip,
-    ]) else {
-        return;
+    let (up, _) = h.screen_axes();
+    let mouth = super::food::Mouth {
+        tip: nose.pos,
+        up,
+        forward: V2::new(pose.facing.signum(), 0.0),
+        k: h.f.scale,
+        a: smoothstep(0.05, 0.5, pose.eat) * smoothstep(0.0, 0.3, nose.vis),
     };
-    // Lá vẽ trước để thân cà rốt đè lên gốc lá.
-    for (i, spread) in [-0.55f32, 0.0, 0.55].into_iter().enumerate() {
-        let out = (dir + across * spread).normalize_or(dir);
-        let reach = if i == 1 { 7.0 } else { 5.5 } * k;
-        if let Some(leaf) = curve(
-            base,
-            base + out * (reach * 0.6) + across * (spread * 2.0 * k),
-            base + out * reach,
-        ) {
-            stroke(pm, &leaf, CARROT_LEAF, a, 1.8 * k.sqrt());
-        }
-    }
-    fill(pm, &body, CARROT, a);
-    // Vài khía ngang cho ra vỏ cà rốt.
-    for t in [0.35f32, 0.6, 0.82] {
-        let c = tip.lerp(base, t);
-        let w = (w_tip + (w_base - w_tip) * t) * 0.6;
-        if let Some(mark) = line(&[c + across * w, c + across * (w * 0.2) + dir * (0.6 * k)]) {
-            stroke(pm, &mark, CARROT_DARK, a * 0.8, 0.8 * k.sqrt());
-        }
-    }
-    stroke(pm, &body, darken(CARROT_DARK, 0.8), a, 1.0 * k.sqrt());
+    super::food::draw(pm, &mouth, pose);
 }
 
 fn draw_eyes(pm: &mut Pixmap, h: &Head, pose: &Pose, look: &Appearance, roll: f32) {
@@ -354,9 +323,12 @@ fn draw_mouth(pm: &mut Pixmap, h: &Head, pose: &Pose, look: &Appearance) {
     let nose = nose_spot(h, look);
     let big = !matches!(
         look.species,
-        Species::Cat | Species::Bunny | Species::Tiger | Species::Hamster
+        Species::Cat | Species::Bunny | Species::Tiger | Species::Hamster | Species::Mouse
     );
-    let rodent = matches!(look.species, Species::Bunny | Species::Hamster);
+    let rodent = matches!(
+        look.species,
+        Species::Bunny | Species::Hamster | Species::Mouse
+    );
     let nose_color = if big { pal.pupil } else { pal.nose };
     if nose.vis <= -0.1 {
         return;
@@ -462,6 +434,8 @@ fn draw_accessory(pm: &mut Pixmap, h: &Head, look: &Appearance) {
     let at = |d: Vec3| h.f.at(h.s.head, d);
     match look.accessory {
         Accessory::None => {}
+        // Đồ đội đầu và kính: xem `wear`.
+        Accessory::SantaHat | Accessory::Glasses | Accessory::FlowerCrown | Accessory::EarBow => {}
         // Vòng cổ, chuông, khăn vẽ quanh cổ trước lớp đầu: xem `draw_neckwear`.
         Accessory::Bell | Accessory::Scarf => {}
         Accessory::Bow | Accessory::Flower => {

@@ -1,3 +1,4 @@
+use crate::food::Food;
 use crate::math::Vec2;
 use crate::toy::Toy;
 
@@ -50,10 +51,12 @@ pub struct Pose {
     pub dizzy: f32,
     /// Vươn vai kiểu chổng mông, 0..1.
     pub stretch: f32,
-    /// Mức ngồi ôm cà rốt, 0..1.
+    /// Mức ngồi ôm món ăn vặt, 0..1.
     pub eat: f32,
-    /// Phần cà rốt đã gặm, 0..1.
+    /// Phần món ăn đã gặm, 0..1.
     pub bite: f32,
+    /// Món đang ăn, quyết định hình vẽ và dáng gặm.
+    pub food: Food,
     /// Mức đi kiểu nhảy cóc của thỏ, 0..1: hai chân sau cùng đạp, cả người bật lên.
     pub bound: f32,
     /// Tiến trình cú nhảy cẫng, 0..1; 0 là không nhảy.
@@ -66,6 +69,16 @@ pub struct Pose {
     pub dive: f32,
     /// Mức đứng thẳng trên hai chân sau, 0..1.
     pub rear: f32,
+    /// Mức xoay vòng đuổi đuôi, 0..1: đầu ngoái về sau, đuôi cong ra trước.
+    pub chase_tail: f32,
+    /// Mức ngồi nhồi bột, 0..1: hai chân trước thay nhau ấn xuống.
+    pub knead: f32,
+    /// Mức ngồi xoa mặt bằng hai chân trước, 0..1.
+    pub wash: f32,
+    /// Mức đứng ngoáy hông gãi lưng, 0..1.
+    pub scratch: f32,
+    /// Mức đứng im nghe ngóng, 0..1: nghiêng đầu qua lại, dỏng tai.
+    pub listen: f32,
     /// Mức vui, 0..1: mắt cong hình ^ ^, má hồng đậm hơn.
     pub happy: f32,
     /// Mức tò mò, 0..1: mắt mở to tròn, con ngươi to.
@@ -116,12 +129,18 @@ impl Default for Pose {
             stretch: 0.0,
             eat: 0.0,
             bite: 0.0,
+            food: Food::Carrot,
             bound: 0.0,
             binky: 0.0,
             wag: 0.0,
             pant: 0.0,
             dive: 0.0,
             rear: 0.0,
+            chase_tail: 0.0,
+            knead: 0.0,
+            wash: 0.0,
+            scratch: 0.0,
+            listen: 0.0,
             happy: 0.0,
             curious: 0.0,
             sleepy: 0.0,

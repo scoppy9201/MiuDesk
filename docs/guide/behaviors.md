@@ -29,10 +29,17 @@ order: 7
 | Giữ chuột trái trên mèo rồi kéo | Bị xách gáy, chân và đuôi buông thõng, đu đưa theo tay. Thả ra thì mèo rơi xuống chỗ đó, tiếp đất bằng bốn chân và nhún một cái. |
 | Đang xách mà lắc mạnh qua lại | Thả ra thì mèo chóng mặt: mắt xoáy ốc, đầu lắc vòng tròn |
 | Bấm bất kỳ nút nào khi mèo đang ngủ | Giật mình thức dậy |
-| Bấm "Ăn cà rốt" trong cửa sổ cài đặt hoặc "Cho ăn cà rốt" trên trang web | Ngồi xuống ôm củ cà rốt gặm từng miếng, củ ngắn dần tới hết. Thỏ còn tự lôi cà rốt ra gặm lúc rảnh. |
+| Bấm nút ăn trong cửa sổ cài đặt, mục "Cho ăn…" trên menu khay hoặc trên trang web | Ngồi xuống ôm món ăn vặt của loài gặm từng miếng, món vơi dần tới hết: mèo và hổ con nhai cá khô (giật đầu xé miếng), cún gặm xương (vừa gặm vừa vẫy đuôi), gấu liếm hũ mật ong, gấu trúc ngả người nhai cành tre, cáo ăn từng quả mọng, thỏ và hamster gặm cà rốt. Thỏ và hamster còn tự lôi đồ ăn ra gặm lúc rảnh. |
 | Vuốt ve thỏ, hoặc để thỏ rảnh một lúc | Nhảy cẫng lên, vặn người giữa không trung rồi đáp bằng bốn chân. |
 | Để gấu hoặc gấu trúc rảnh một lúc | Đứng thẳng trên hai chân sau, ngó sang hai bên rồi hạ xuống. |
-| Để chuột yên vài giây | Thỉnh thoảng hứng lên chạy vòng vòng quanh con trỏ chừng ba giây; động chuột là thôi ngay. Nút "Chạy vòng" trong cửa sổ cài đặt cho chạy luôn. |
+| Để chuột yên vài giây | Thỉnh thoảng hứng lên chạy vòng vòng quanh con trỏ chừng ba giây; động chuột là thôi ngay. Nút "Chạy vòng" trong cửa sổ cài đặt cho chạy luôn. Gấu, gấu trúc và thỏ không chạy vòng. |
+| Để mèo, cún hoặc hổ con rảnh một lúc | Xoay vòng tại chỗ đuổi theo đuôi mình hơn hai vòng, rồi loạng choạng chóng mặt một chút. |
+| Để mèo hoặc hổ con rảnh một lúc | Ngồi nhồi bột: hai chân trước thay nhau ấn xuống, mắt lim dim, gừ gừ. |
+| Để thỏ hoặc hamster rảnh một lúc | Ngồi dựng lên, hai chân trước xoa mặt, mắt nhắm. |
+| Để gấu hoặc gấu trúc rảnh một lúc | Đứng hai chân, ngả lưng ra sau và ngoáy hông gãi lưng. |
+| Để cáo hoặc thỏ rảnh một lúc | Đứng im nghe ngóng: dỏng tai, nghiêng đầu sang trái rồi sang phải. |
+
+Cửa sổ cài đặt chỉ hiện các nút động tác hợp với nhân vật đang chọn: thỏ mới có "Nhảy cẫng", gấu mới có "Đứng hai chân" và "Gãi lưng"…
 
 Chỉ khi con trỏ nằm đúng trên hình mèo thì cú bấm mới tới mèo. Bấm ở chỗ khác vẫn đi xuyên qua như bình thường.
 

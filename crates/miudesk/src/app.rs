@@ -8,12 +8,11 @@ use miu_core::{Button, Event, Input, Pet, State, Trick, Vec2};
 use miu_platform::{MouseButton, Overlay};
 use miu_render::{CatRenderer, Palette, Species};
 
-use crate::pacing;
+use crate::pacing::{self, Pacer, Wait};
 use crate::presence::Presence;
 use crate::screens::roam_area;
 use crate::tray::{Action, Tray};
 
-const FRAME: Duration = Duration::from_micros(16_667);
 const RAISE_EVERY: Duration = Duration::from_secs(2);
 const CONFIG_POLL: Duration = Duration::from_millis(500);
 /// Bao lâu hỏi lại một lần xem có ứng dụng toàn màn hình không.
@@ -46,6 +45,7 @@ impl Look {
             p.set_volume(self.cfg.volume);
             p.set_muted(self.cfg.muted);
         }
+        tray.set_food(renderer.appearance().species.food());
         tray.set_muted(self.cfg.muted);
         tray.set_size(self.cfg.size);
         Ok(())
@@ -82,9 +82,9 @@ fn open_player(volume: f32, tray: &Tray) -> Option<Player> {
 fn voice_of(species: Species) -> Voice {
     match species {
         Species::Cat => Voice::Cat,
-        Species::Tiger => Voice::Tiger,
-        Species::Fox => Voice::Fox,
-        Species::Bunny | Species::Hamster => Voice::Bunny,
+        Species::Tiger | Species::Goat | Species::Dragon => Voice::Tiger,
+        Species::Fox | Species::Raccoon | Species::RedPanda => Voice::Fox,
+        Species::Bunny | Species::Hamster | Species::Mouse => Voice::Bunny,
         Species::Bear | Species::Panda => Voice::Bear,
         Species::Puppy => Voice::Dog,
     }
@@ -118,6 +118,7 @@ pub fn run() -> Result<(), Box<dyn Error>> {
     let mut frame = FrameState::new(overlay.cursor());
     let mut guard = Guard::new(last);
     let mut trimmer = crate::trim::Trimmer::new(last);
+    let mut pacer = Pacer::default();
 
     if !overlay.register_toggle_hotkey() {
         eprintln!("Phím tắt Ctrl+Alt+Shift+M đang bị ứng dụng khác dùng.");
@@ -195,15 +196,8 @@ pub fn run() -> Result<(), Box<dyn Error>> {
             overlay.raise();
             last_raise = now;
         }
-        match pacing::frame_interval(pet.state(), frame.cursor_speed, frame.hovered) {
-            Some(interval) => sleep(interval.saturating_sub(now.elapsed())),
-            // Bám nhịp màn hình (60/120/144 Hz); không có DWM thì tự ngủ cho đủ 60 Hz.
-            None => {
-                if !overlay.wait_vsync() {
-                    sleep(FRAME.saturating_sub(now.elapsed()));
-                }
-            }
-        }
+        let interval = pacing::frame_interval(pet.state(), frame.cursor_speed, frame.hovered);
+        wait_next_frame(&overlay, &mut pacer, interval, look.cfg.max_fps, now);
     }
     Ok(())
 }
@@ -337,6 +331,27 @@ fn step(overlay: &mut Overlay, pet: &mut Pet, frame: &mut FrameState, dt: f32) {
 }
 
 /// Im tiếng khi nhân vật bị ẩn; im đủ lâu thì đóng thiết bị âm thanh.
+/// Chờ tới khung hình sau, không nhanh hơn `max_fps`.
+fn wait_next_frame(
+    overlay: &Overlay,
+    pacer: &mut Pacer,
+    interval: Option<Duration>,
+    max_fps: u32,
+    started: Instant,
+) {
+    match pacer.plan(interval, max_fps, started, Instant::now()) {
+        Wait::Sleep(d) => sleep(d),
+        // Bám nhịp màn hình; không có DWM thì tự ngủ cho đủ khoảng giới hạn.
+        Wait::Vsync => {
+            if overlay.wait_vsync() {
+                pacer.vsynced(Instant::now());
+            } else {
+                sleep(pacing::budget(max_fps).saturating_sub(started.elapsed()));
+            }
+        }
+    }
+}
+
 fn hush(player: &Option<Player>) {
     if let Some(p) = player {
         p.set_purring(false);
@@ -349,6 +364,7 @@ fn play_sounds(pet: &mut Pet, player: &Option<Player>, cfg: &Config) {
         pet.drain_events().for_each(drop);
         return;
     };
+    let bite = Sound::bite_of(pet.config().food);
     for event in pet.drain_events() {
         let (group, sound) = match event {
             Event::Woke => ("calls", Sound::Meow),
@@ -357,7 +373,7 @@ fn play_sounds(pet: &mut Pet, player: &Option<Player>, cfg: &Config) {
             Event::Yawned => ("yawn", Sound::Yawn),
             // Vuốt ve thì gừ gừ (qua `is_purring`), thả xuống thì im lặng.
             Event::Petted | Event::Ate => ("purr", Sound::Happy),
-            Event::Munched => ("purr", Sound::Munch),
+            Event::Munched => ("purr", bite),
             Event::Dropped => continue,
         };
         if cfg.sound_on(group) {

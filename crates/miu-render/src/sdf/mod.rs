@@ -30,10 +30,16 @@ pub fn draw(
     origin: (f32, f32),
     scale: f32,
 ) {
-    let frame = Frame {
+    let ground = Frame {
         cam: Camera::default(),
         origin: V2::new(origin.0, origin.1),
         scale,
+    };
+    // Loài biết bay lơ lửng trên bóng của mình, nhấp nhô nhẹ theo nhịp vỗ cánh.
+    let hover = hover_height(look, pose);
+    let frame = Frame {
+        origin: V2::new(origin.0, origin.1 - hover * scale),
+        ..ground
     };
     let shapes = shapes::build(skel, look, &frame);
     let (fwd, _, _) = skel.head_basis();
@@ -51,9 +57,9 @@ pub fn draw(
             width: w,
             height: h,
         };
-        ground_shadow(&mut canvas, skel, &frame, shapes.body_radius);
+        ground_shadow(&mut canvas, skel, &ground, shapes.body_radius, hover);
         if let Some(t) = &pose.toy {
-            toy::shadow(&mut canvas, t, frame.origin, scale);
+            toy::shadow(&mut canvas, t, ground.origin, scale);
         }
         raster::sticker(&mut canvas, &shapes.layers, &surf);
     }
@@ -62,7 +68,7 @@ pub fn draw(
             face::draw_neckwear(pm, skel, look, &frame);
         }
         if layer.kind == LayerKind::Body {
-            species::draw_back(pm, skel, look, &frame);
+            species::draw_back(pm, skel, look, &frame, pose.time);
         }
         {
             let mut canvas = Canvas {
@@ -78,17 +84,27 @@ pub fn draw(
     }
     // Đồ chơi luôn nằm trước nhân vật: nó bị vả về phía người xem.
     if let Some(t) = &pose.toy {
-        toy::draw(pm, t, frame.origin, scale);
+        toy::draw(pm, t, ground.origin, scale);
     }
     fx::draw(pm, skel, pose, &frame);
 }
 
+/// Độ cao bay lơ lửng (đơn vị thiết kế): ong bay cách mặt đất, nhấp nhô theo thời gian;
+/// ngủ thì đáp xuống.
+fn hover_height(look: &Appearance, pose: &Pose) -> f32 {
+    if look.species != crate::Species::Bee {
+        return 0.0;
+    }
+    let awake = 1.0 - pose.sleep.clamp(0.0, 1.0);
+    (15.0 + (pose.time * 2.6).sin() * 2.5) * awake
+}
+
 /// Bóng mềm dưới thân, nhạt và nhỏ lại khi mèo nhảy lên cao.
-fn ground_shadow(canvas: &mut Canvas, s: &Skeleton, f: &Frame, body_r: f32) {
+fn ground_shadow(canvas: &mut Canvas, s: &Skeleton, f: &Frame, body_r: f32, hover: f32) {
     let ground = |p: Vec3| f.to_screen(Vec3::new(p.x, p.y, 0.0));
     let (a, b) = (ground(s.hips), ground(s.chest));
     let center = a.lerp(b, 0.5);
-    let lift = (s.hips.z.min(s.chest.z) - 30.0).max(0.0);
+    let lift = (s.hips.z.min(s.chest.z) - 30.0).max(0.0) + hover * 1.6;
     let fade = (1.0 - lift / 60.0).clamp(0.3, 1.0);
     let half = (b - a).length() * 0.5;
     let rx = (half + body_r * 1.5) * fade;
@@ -96,7 +112,7 @@ fn ground_shadow(canvas: &mut Canvas, s: &Skeleton, f: &Frame, body_r: f32) {
     raster::shadow(canvas, center, rx, ry.max(3.0 * f.scale), 0.22 * fade);
     // Bóng nhỏ đậm hơn dưới từng bàn chân đang chạm đất.
     for leg in &s.legs {
-        if leg.paw.z < 3.0 {
+        if hover <= 0.0 && leg.paw.z < 3.0 {
             let c = ground(leg.paw);
             let a = 0.16 * (1.0 - leg.paw.z / 3.0);
             raster::shadow(canvas, c, 4.2 * f.scale, 1.6 * f.scale, a);

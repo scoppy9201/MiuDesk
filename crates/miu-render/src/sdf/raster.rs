@@ -202,7 +202,12 @@ fn base_color(pr: &Prim, t: f32, p: V2, s: &Surface) -> [f32; 3] {
             if s.facing <= 0.05
                 || matches!(
                     look.species,
-                    Species::Puppy | Species::Goat | Species::Dragon | Species::Cow | Species::Deer
+                    Species::Puppy
+                        | Species::Goat
+                        | Species::Dragon
+                        | Species::Cow
+                        | Species::Deer
+                        | Species::Bee
                 )
             {
                 return ear;

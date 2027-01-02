@@ -147,7 +147,32 @@ fn draw_beard(pm: &mut Pixmap, h: &Head, look: &Appearance) {
 }
 
 /// Gai lưng và cánh non của rồng, vẽ trước lớp thân: thân che phần gốc, chỉ chóp lộ ra.
-pub fn draw_back(pm: &mut Pixmap, s: &Skeleton, look: &Appearance, f: &Frame) {
+/// Đôi cánh ong trong suốt trên vai, vỗ thật nhanh: cánh co dãn theo nhịp nên trông như
+/// đang rung.
+fn draw_bee_wings(pm: &mut Pixmap, s: &Skeleton, look: &Appearance, f: &Frame, time: f32) {
+    let k = f.scale;
+    let up = V2::new(0.0, -1.0);
+    let shoulder =
+        f.to_screen(s.spine.lerp(s.chest, 0.5)) + up * ((CHEST_R * look.chubby - 3.0) * k);
+    let back = (f.to_screen(s.hips) - f.to_screen(s.chest)).normalize_or(V2::new(-1.0, 0.0));
+    let flap = (time * 38.0).sin();
+    for (lean, size) in [(0.9f32, 0.85f32), (0.35, 1.0)] {
+        let dir = (up + back * lean).normalize_or(up);
+        let reach = (13.0 + 2.5 * flap) * size * k;
+        let c = shoulder + dir * reach;
+        let angle = dir.y.atan2(dir.x);
+        if let Some(path) = ellipse(c, reach * 1.02, (5.6 - 1.2 * flap.abs()) * size * k, angle) {
+            fill(pm, &path, [236, 246, 255], 0.6);
+            stroke(pm, &path, look.palette.outline, 0.55, 0.9 * k.sqrt());
+        }
+    }
+}
+
+pub fn draw_back(pm: &mut Pixmap, s: &Skeleton, look: &Appearance, f: &Frame, time: f32) {
+    if look.species == Species::Bee {
+        draw_bee_wings(pm, s, look, f, time);
+        return;
+    }
     if look.species != Species::Dragon {
         return;
     }

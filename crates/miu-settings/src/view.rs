@@ -289,9 +289,23 @@ impl SettingsView {
         self.look_thumb(miu_render::appearance(&cfg))
     }
 
+    /// Ảnh to cho thẻ nhân vật.
+    fn card_thumb(&mut self, name: &str) -> Option<Arc<RenderImage>> {
+        let cfg = Config {
+            name: name.to_string(),
+            styles: self.cfg.styles.clone(),
+            ..Config::default()
+        };
+        self.scaled_thumb(miu_render::appearance(&cfg), 1.5)
+    }
+
     /// Ảnh của một ngoại hình, vẽ một lần rồi giữ lại theo chính ngoại hình đó.
     fn look_thumb(&mut self, look: Appearance) -> Option<Arc<RenderImage>> {
-        let key = format!("{look:?}");
+        self.scaled_thumb(look, 1.0)
+    }
+
+    fn scaled_thumb(&mut self, look: Appearance, scale: f32) -> Option<Arc<RenderImage>> {
+        let key = format!("{scale}:{look:?}");
         if let Some(t) = self.thumbs.get(&key) {
             return Some(t.clone());
         }
@@ -299,7 +313,7 @@ impl SettingsView {
         if self.thumbs.len() > 240 {
             self.thumbs.clear();
         }
-        let t = to_image(&portrait_of(look, 1.0, 2))?;
+        let t = to_image(&portrait_of(look, scale, 2))?;
         self.thumbs.insert(key, t.clone());
         Some(t)
     }
@@ -324,6 +338,9 @@ impl SettingsView {
 const COMPACT_BELOW: f32 = 720.0;
 
 /// Bán kính nhóm dòng và sân khấu, theo ZEXA.
+/// Nền nhạt của thẻ nhân vật: hồng, bạc hà, trời, bơ, đào, oải hương.
+const CARD_BACKDROPS: [u32; 6] = [0xfbe4ea, 0xdcf1e8, 0xdfe9fa, 0xfaf0cf, 0xfde5d3, 0xebe3f7];
+
 const CARD_RADIUS: f32 = 12.0;
 
 /// Một nút trong nhóm nút phân đoạn; `picked` là đang chọn.
@@ -955,7 +972,7 @@ impl SettingsView {
         let roster = Appearance::roster();
         let total = roster.len();
         let filter = self.char_group;
-        let mut grid = div().flex().flex_wrap().gap(px(8.));
+        let mut grid = div().flex().flex_wrap().gap(px(12.));
         for c in roster
             .into_iter()
             .filter(|c| filter.is_none_or(|g| g == c.group))
@@ -1010,7 +1027,8 @@ impl SettingsView {
             .into_any_element()
     }
 
-    /// Một thẻ nhân vật: ảnh bên trái, tên, loài và một câu giới thiệu bên phải.
+    /// Một thẻ nhân vật: nền màu nhạt có ảnh to ở trên, tên, loài và một câu giới thiệu ở
+    /// dưới. Mỗi nhân vật giữ một màu nền cố định theo tên để lưới đỡ đơn điệu.
     fn character_card(
         &mut self,
         p: &Palette,
@@ -1019,62 +1037,72 @@ impl SettingsView {
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let name = c.name;
-        let thumb = self.thumb(name);
-        let compact = self.compact;
-        tile(p, format!("char-{name}"), picked)
-            .when(compact, |d| d.w_full())
-            .when(!compact, |d| d.w(px(252.)))
-            .h(px(84.))
+        let thumb = self.card_thumb(name);
+        let backdrop =
+            CARD_BACKDROPS[name.bytes().map(usize::from).sum::<usize>() % CARD_BACKDROPS.len()];
+        let width = if self.compact { 190. } else { 208. };
+        let (accent, line, soft) = (p.accent, p.line, p.soft);
+        v_flex()
+            .id(SharedString::from(format!("char-{name}")))
+            .w(px(width))
+            .rounded(px(14.))
+            .overflow_hidden()
+            .bg(hsla(p.card))
+            .border_2()
+            .border_color(hsla(if picked { accent } else { line }))
+            .when(!picked, move |d| {
+                d.hover(move |s| s.border_color(hsla(soft)))
+            })
+            .cursor_pointer()
             .child(
-                h_flex()
-                    .size_full()
-                    .gap(px(10.))
-                    .px(px(8.))
+                div()
+                    .h(px(122.))
+                    .w_full()
+                    .flex()
                     .items_center()
+                    .justify_center()
+                    .bg(hsla(backdrop))
+                    .children(thumb.map(|im| {
+                        img(im)
+                            .max_h(px(112.))
+                            .max_w(px(width - 24.))
+                            .object_fit(ObjectFit::Contain)
+                    })),
+            )
+            .child(
+                v_flex()
+                    .gap(px(3.))
+                    .px(px(12.))
+                    .pt(px(9.))
+                    .pb(px(11.))
                     .child(
-                        div()
-                            .w(px(68.))
-                            .h(px(68.))
-                            .flex_none()
-                            .flex()
-                            .items_end()
-                            .justify_center()
-                            .children(thumb.map(|im| {
-                                img(im)
-                                    .max_h(px(66.))
-                                    .max_w(px(68.))
-                                    .object_fit(ObjectFit::Contain)
-                            })),
-                    )
-                    .child(
-                        v_flex()
-                            .flex_1()
-                            .min_w(px(0.))
-                            .gap(px(1.))
+                        h_flex()
+                            .justify_between()
+                            .items_baseline()
+                            .gap(px(6.))
                             .child(
-                                h_flex()
-                                    .gap(px(6.))
-                                    .items_baseline()
-                                    .child(
-                                        div()
-                                            .text_size(px(13.5))
-                                            .font_weight(FontWeight::SEMIBOLD)
-                                            .child(name),
-                                    )
-                                    .child(
-                                        div()
-                                            .text_size(px(11.5))
-                                            .text_color(hsla(p.muted))
-                                            .child(c.look.species.name()),
-                                    ),
+                                div()
+                                    .text_size(px(14.5))
+                                    .font_weight(FontWeight::BOLD)
+                                    .truncate()
+                                    .child(name),
                             )
                             .child(
                                 div()
+                                    .flex_none()
                                     .text_size(px(11.5))
-                                    .line_height(px(15.))
                                     .text_color(hsla(p.muted))
-                                    .child(c.note),
+                                    .child(c.look.species.name()),
                             ),
+                    )
+                    .child(
+                        div()
+                            .h(px(32.))
+                            .overflow_hidden()
+                            .text_size(px(11.5))
+                            .line_height(px(16.))
+                            .text_color(hsla(p.muted))
+                            .child(c.note),
                     ),
             )
             .on_click(cx.listener(move |this, _, window, cx| {

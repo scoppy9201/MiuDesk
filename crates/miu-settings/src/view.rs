@@ -735,10 +735,15 @@ impl SettingsView {
                 div()
                     .text_size(px(12.))
                     .text_color(hsla(p.muted))
-                    .child(format!("{} · bấm vào để vuốt ve", look.describe())),
+                    .child(format!("{} · kéo để xoay", look.describe())),
             )
             .child(stage)
             .child(tricks)
+            .child(
+                seg_track(p).child(seg(p, "reset-view", "Đặt lại góc nhìn", false).on_click(
+                    cx.listener(|this, _, _, cx| this.stage.update(cx, |s, cx| s.reset_view(cx))),
+                )),
+            )
             .into_any_element()
     }
 

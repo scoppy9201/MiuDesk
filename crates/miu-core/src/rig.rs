@@ -92,6 +92,11 @@ impl Skeleton {
         .chain(self.tail.iter().copied())
     }
 
+    /// Cả bộ xương xoay thêm `yaw` quanh trục đứng qua gốc toạ độ, như đổi góc nhìn.
+    pub fn turned(&self, yaw: f32) -> Skeleton {
+        self.map(|q| q.rotate_z(yaw))
+    }
+
     fn map(&self, f: impl Fn(Vec3) -> Vec3) -> Skeleton {
         let leg = |l: &Leg| Leg {
             root: f(l.root),

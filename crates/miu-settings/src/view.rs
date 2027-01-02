@@ -1,7 +1,8 @@
 //! Nội dung cửa sổ cài đặt.
 //!
-//! Bố cục: thanh trên cùng (tên app, giao diện), sân khấu có nhân vật sống ở bên trái,
-//! bảng thẻ cài đặt ở bên phải, dải chọn nhân vật ở dưới.
+//! Bố cục như hộp Thiết lập của ZEXA: thanh danh mục bên trái, bên phải là tiêu đề mục
+//! và các nhóm dòng (tên, mô tả ở trái; công tắc, thanh trượt ở phải). Mục Nhân vật và
+//! Hiển thị có sân khấu với nhân vật sống ở trên cùng để thấy ngay thay đổi.
 //!
 //! Mọi thay đổi được ghi ngay vào tệp cấu hình; app nhân vật theo dõi tệp và áp dụng
 //! liền. Thanh trượt chỉ ghi khi thả tay để khỏi ghi tệp liên tục lúc kéo.
@@ -55,9 +56,19 @@ enum Tab {
 }
 
 impl Tab {
+    fn hint(self) -> &'static str {
+        match self {
+            Tab::Look => "Chọn bạn đồng hành, hoặc đặt tên để có một chú mèo riêng.",
+            Tab::Display => "Cỡ, tốc độ và cách nhân vật đi theo con trỏ.",
+            Tab::Sound => "Âm lượng và từng loại tiếng kêu.",
+            Tab::Toys => "Để yên một lúc, nhân vật lấy đồ chơi ra chơi; động chuột là cất.",
+            Tab::System => "Khởi động cùng hệ điều hành.",
+        }
+    }
+
     fn label(self) -> &'static str {
         match self {
-            Tab::Look => "Tên",
+            Tab::Look => "Nhân vật",
             Tab::Display => "Hiển thị",
             Tab::Sound => "Âm thanh",
             Tab::Toys => "Đồ chơi",
@@ -278,25 +289,42 @@ impl SettingsView {
     }
 }
 
-/// Nút nhỏ bo tròn; `picked` là đang chọn.
-fn chip(p: &Palette, id: &str, label: &str, picked: bool) -> Stateful<Div> {
-    let (bg, fg) = if picked {
-        (p.accent, p.on_accent)
-    } else {
-        (p.card, p.text)
-    };
+/// Bán kính nhóm dòng và sân khấu, theo ZEXA.
+const CARD_RADIUS: f32 = 12.0;
+
+/// Một nút trong nhóm nút phân đoạn; `picked` là đang chọn.
+fn seg(p: &Palette, id: &str, label: &str, picked: bool) -> Stateful<Div> {
     let soft = p.soft;
     div()
-        .id(SharedString::from(format!("chip-{id}")))
-        .px_3()
-        .py(px(5.))
-        .text_sm()
-        .rounded_full()
-        .bg(hsla(bg))
-        .text_color(hsla(fg))
-        .when(!picked, |d| d.hover(move |s| s.bg(hsla(soft))))
+        .id(SharedString::from(format!("seg-{id}")))
+        .h(px(28.))
+        .px(px(10.))
+        .flex()
+        .items_center()
+        .rounded(px(6.))
+        .text_size(px(12.5))
+        .when(picked, |d| {
+            d.bg(hsla(p.accent))
+                .text_color(hsla(p.on_accent))
+                .font_weight(FontWeight::MEDIUM)
+        })
+        .when(!picked, |d| {
+            d.text_color(hsla(p.text)).hover(move |s| s.bg(hsla(soft)))
+        })
         .cursor_pointer()
         .child(label.to_string())
+}
+
+/// Rãnh chứa các nút phân đoạn.
+fn seg_track(p: &Palette) -> Div {
+    h_flex()
+        .flex_wrap()
+        .gap(px(2.))
+        .p(px(3.))
+        .rounded(px(8.))
+        .bg(hsla(p.page))
+        .border_1()
+        .border_color(hsla(p.line))
 }
 
 /// Ô chọn có ảnh và nhãn, dùng cho nhân vật và đồ chơi.
@@ -309,28 +337,91 @@ fn tile(p: &Palette, id: String, picked: bool) -> Stateful<Div> {
         .gap_1()
         .p_1()
         .rounded(px(10.))
-        .bg(hsla(if picked { p.accent } else { p.card }))
-        .text_color(hsla(if picked { p.on_accent } else { p.text }))
-        .when(!picked, |d| d.hover(move |s| s.bg(hsla(soft))))
+        .border_2()
+        .border_color(hsla(if picked { p.accent } else { p.card }))
+        .bg(hsla(p.card))
+        .text_color(hsla(p.text))
+        .when(!picked, |d| {
+            d.hover(move |s| s.bg(hsla(soft)).border_color(hsla(soft)))
+        })
         .cursor_pointer()
 }
 
-/// Một hàng nhãn bên trên, điều khiển bên dưới.
-fn field(p: &Palette, label: &str, value: Option<String>, control: impl IntoElement) -> Div {
+/// Một nhóm dòng cài đặt có tiêu đề nhỏ phía trên.
+fn group(p: &Palette, title: Option<&str>, rows: Vec<AnyElement>) -> Div {
+    let mut card = v_flex()
+        .rounded(px(CARD_RADIUS))
+        .bg(hsla(p.card))
+        .border_1()
+        .border_color(hsla(p.line))
+        .overflow_hidden();
+    for (i, row) in rows.into_iter().enumerate() {
+        card = card.child(
+            div()
+                .when(i > 0, |d| d.border_t_1().border_color(hsla(p.line)))
+                .child(row),
+        );
+    }
     v_flex()
-        .gap_2()
+        .gap(px(8.))
+        .children(title.map(|t| {
+            div()
+                .px(px(4.))
+                .text_size(px(12.5))
+                .font_weight(FontWeight::SEMIBOLD)
+                .text_color(hsla(p.muted))
+                .child(t.to_string())
+        }))
+        .child(card)
+}
+
+/// Dòng cài đặt: tên và mô tả bên trái, điều khiển bên phải.
+fn row(p: &Palette, label: &str, hint: Option<&str>, control: impl IntoElement) -> AnyElement {
+    h_flex()
+        .min_h(px(56.))
+        .px(px(16.))
+        .py(px(10.))
+        .gap(px(16.))
+        .items_center()
+        .justify_between()
         .child(
-            h_flex()
-                .justify_between()
+            v_flex()
+                .flex_1()
+                .min_w(px(0.))
+                .gap(px(2.))
                 .child(
                     div()
-                        .text_sm()
+                        .text_size(px(13.5))
                         .font_weight(FontWeight::MEDIUM)
                         .child(label.to_string()),
                 )
-                .children(value.map(|v| div().text_xs().text_color(hsla(p.muted)).child(v))),
+                .children(hint.map(|h| {
+                    div()
+                        .text_size(px(12.))
+                        .text_color(hsla(p.muted))
+                        .child(h.to_string())
+                })),
         )
         .child(control)
+        .into_any_element()
+}
+
+/// Thanh trượt có số phần trăm đứng trước, rộng cố định cho các dòng thẳng hàng.
+fn slider_control(p: &Palette, state: &Entity<SliderState>, value: f32, off: bool) -> Div {
+    h_flex()
+        .w(px(260.))
+        .flex_none()
+        .gap(px(12.))
+        .items_center()
+        .child(
+            div()
+                .w(px(40.))
+                .text_size(px(12.5))
+                .text_color(hsla(p.muted))
+                .text_right()
+                .child(percent(value)),
+        )
+        .child(div().flex_1().child(Slider::new(state).disabled(off)))
 }
 
 fn percent(v: f32) -> String {
@@ -338,241 +429,236 @@ fn percent(v: f32) -> String {
 }
 
 impl SettingsView {
-    fn top_bar(&mut self, cx: &mut Context<Self>) -> AnyElement {
+    /// Thanh danh mục bên trái: nhân vật hiện tại, các mục, giao diện ở dưới.
+    fn rail(&mut self, cx: &mut Context<Self>) -> AnyElement {
         let p = self.pal();
         let current = self.cfg.name.trim().to_string();
         let icon = self.thumb(&current).or_else(|| self.thumb("Miu"));
-        let mut themes = h_flex().gap_1().p_1().rounded_full().bg(hsla(p.card));
-        for (id, label) in THEMES {
-            let picked = self.cfg.theme == id;
-            let sw = theme::palette(id);
-            themes = themes.child(
-                h_flex()
-                    .id(SharedString::from(format!("theme-{id}")))
-                    .gap_2()
-                    .items_center()
-                    .px_3()
-                    .py(px(4.))
-                    .rounded_full()
-                    .text_sm()
-                    .when(picked, |d| d.bg(hsla(p.soft)))
-                    .cursor_pointer()
-                    .child(div().size(px(12.)).rounded_full().bg(hsla(sw.accent)))
-                    .child(label)
-                    .on_click(cx.listener(move |this, _, _, cx| {
-                        this.cfg.theme = id.to_string();
-                        this.save(cx);
-                    })),
-            );
-        }
-        h_flex()
-            .justify_between()
-            .items_center()
-            .child(
-                h_flex()
-                    .gap_2()
-                    .items_center()
-                    .child(
-                        div()
-                            .size(px(34.))
-                            .rounded_full()
-                            .overflow_hidden()
-                            .bg(hsla(p.card))
-                            .flex()
-                            .items_center()
-                            .justify_center()
-                            .children(
-                                icon.map(|im| img(im).size(px(30.)).object_fit(ObjectFit::Contain)),
-                            ),
-                    )
-                    .child(
-                        div()
-                            .text_lg()
-                            .font_weight(FontWeight::BOLD)
-                            .child("MiuDesk"),
-                    ),
-            )
-            .child(themes)
-            .into_any_element()
-    }
-
-    fn stage_panel(&mut self, cx: &mut Context<Self>) -> AnyElement {
-        let p = self.pal();
-        let stage = self.stage.clone();
-        let mut tricks = div().flex().flex_wrap().gap_1().justify_center();
-        tricks =
-            tricks
-                .child(chip(p, "walk", "Đi dạo", false).on_click(
-                    cx.listener(|this, _, _, cx| this.stage.update(cx, |s, _| s.walk())),
-                ));
-        for trick in Trick::ALL {
-            tricks = tricks.child(chip(p, trick.label(), trick.label(), false).on_click(
-                cx.listener(move |this, _, _, cx| this.stage.update(cx, |s, _| s.perform(trick))),
-            ));
-        }
         let look = Appearance::from_name(&self.cfg.name);
-        v_flex()
-            .flex_1()
-            .items_center()
-            .gap_2()
-            .child(
-                v_flex()
-                    .items_center()
-                    .child(
-                        div()
-                            .text_xl()
-                            .font_weight(FontWeight::BOLD)
-                            .child(self.cfg.name.trim().to_string()),
-                    )
-                    .child(
-                        div()
-                            .text_xs()
-                            .text_color(hsla(p.muted))
-                            .child(look.describe()),
-                    ),
-            )
-            .child(stage)
-            .child(
-                div()
-                    .text_xs()
-                    .text_color(hsla(p.muted))
-                    .child("Bấm vào nhân vật để vuốt ve, hoặc bảo nó làm một động tác:"),
-            )
-            .child(tricks)
-            .into_any_element()
-    }
-
-    fn tab_bar(&mut self, cx: &mut Context<Self>) -> AnyElement {
-        let p = self.pal();
-        let mut bar = h_flex().gap_1().flex_wrap();
         let tabs: &[Tab] = if self.hooks.autostart_set.is_some() {
             &[Tab::Look, Tab::Display, Tab::Sound, Tab::Toys, Tab::System]
         } else {
             &[Tab::Look, Tab::Display, Tab::Sound, Tab::Toys]
         };
+        let mut nav = v_flex().gap(px(2.)).px(px(10.));
         for &tab in tabs {
-            bar = bar.child(chip(p, tab.label(), tab.label(), self.tab == tab).on_click(
-                cx.listener(move |this, _, _, cx| {
-                    this.tab = tab;
-                    cx.notify();
-                }),
-            ));
+            let on = self.tab == tab;
+            let soft = p.soft;
+            nav = nav.child(
+                h_flex()
+                    .id(SharedString::from(format!("tab-{}", tab.label())))
+                    .h(px(36.))
+                    .px(px(10.))
+                    .gap(px(10.))
+                    .items_center()
+                    .rounded(px(8.))
+                    .text_size(px(13.5))
+                    .child(
+                        div()
+                            .w(px(3.))
+                            .h(px(16.))
+                            .rounded_full()
+                            .when(on, |d| d.bg(hsla(p.accent))),
+                    )
+                    .child(tab.label())
+                    .when(on, |d| d.bg(hsla(soft)).font_weight(FontWeight::MEDIUM))
+                    .when(!on, |d| d.hover(move |s| s.bg(hsla(soft).opacity(0.6))))
+                    .cursor_pointer()
+                    .on_click(cx.listener(move |this, _, _, cx| {
+                        this.tab = tab;
+                        cx.notify();
+                    })),
+            );
         }
-        bar.into_any_element()
+        let mut themes = seg_track(p);
+        for (id, label) in THEMES {
+            themes = themes.child(
+                seg(p, &format!("theme-{id}"), label, self.cfg.theme == id).on_click(cx.listener(
+                    move |this, _, _, cx| {
+                        this.cfg.theme = id.to_string();
+                        this.save(cx);
+                    },
+                )),
+            );
+        }
+        v_flex()
+            .w(px(220.))
+            .flex_none()
+            .h_full()
+            .bg(hsla(p.panel))
+            .border_r_1()
+            .border_color(hsla(p.line))
+            .child(
+                h_flex()
+                    .gap(px(10.))
+                    .items_center()
+                    .px(px(16.))
+                    .pt(px(18.))
+                    .pb(px(14.))
+                    .child(
+                        div()
+                            .size(px(40.))
+                            .flex_none()
+                            .rounded(px(10.))
+                            .bg(hsla(p.card))
+                            .border_1()
+                            .border_color(hsla(p.line))
+                            .flex()
+                            .items_center()
+                            .justify_center()
+                            .children(
+                                icon.map(|im| img(im).size(px(34.)).object_fit(ObjectFit::Contain)),
+                            ),
+                    )
+                    .child(
+                        v_flex()
+                            .min_w(px(0.))
+                            .child(
+                                div()
+                                    .text_size(px(14.))
+                                    .font_weight(FontWeight::SEMIBOLD)
+                                    .child(if current.is_empty() {
+                                        "Miu".to_string()
+                                    } else {
+                                        current
+                                    }),
+                            )
+                            .child(
+                                div()
+                                    .text_size(px(11.5))
+                                    .text_color(hsla(p.muted))
+                                    .truncate()
+                                    .child(look.species.name().to_string()),
+                            ),
+                    ),
+            )
+            .child(nav)
+            .child(div().flex_1())
+            .child(
+                v_flex()
+                    .gap(px(8.))
+                    .p(px(16.))
+                    .child(
+                        div()
+                            .text_size(px(12.))
+                            .text_color(hsla(p.muted))
+                            .child("Màu nhấn"),
+                    )
+                    .child(themes),
+            )
+            .into_any_element()
     }
 
-    fn tab_body(&mut self, cx: &mut Context<Self>) -> AnyElement {
+    /// Sân khấu có nhân vật sống và các động tác để thử.
+    fn stage_card(&mut self, cx: &mut Context<Self>) -> AnyElement {
         let p = self.pal();
+        let stage = self.stage.clone();
+        let mut tricks = seg_track(p).justify_center();
+        tricks =
+            tricks
+                .child(seg(p, "walk", "Đi dạo", false).on_click(
+                    cx.listener(|this, _, _, cx| this.stage.update(cx, |s, _| s.walk())),
+                ));
+        for trick in Trick::ALL {
+            tricks = tricks.child(seg(p, trick.label(), trick.label(), false).on_click(
+                cx.listener(move |this, _, _, cx| this.stage.update(cx, |s, _| s.perform(trick))),
+            ));
+        }
+        let look = Appearance::from_name(&self.cfg.name);
+        v_flex()
+            .items_center()
+            .gap(px(10.))
+            .p(px(16.))
+            .rounded(px(CARD_RADIUS))
+            .bg(hsla(p.card))
+            .border_1()
+            .border_color(hsla(p.line))
+            .child(
+                div()
+                    .text_size(px(12.))
+                    .text_color(hsla(p.muted))
+                    .child(format!("{} · bấm vào để vuốt ve", look.describe())),
+            )
+            .child(stage)
+            .child(tricks)
+            .into_any_element()
+    }
+
+    fn page_body(&mut self, cx: &mut Context<Self>) -> Vec<AnyElement> {
         match self.tab {
-            Tab::Look => v_flex()
-                .gap_3()
-                .child(field(p, "Tên nhân vật", None, Input::new(&self.name)))
-                .child(div().text_xs().text_color(hsla(p.muted)).child(
-                    "Tên trong danh sách bên dưới cho đúng nhân vật đó. \
-                     Tên khác sẽ cho một chú mèo có bộ lông riêng theo tên.",
-                ))
-                .into_any_element(),
-            Tab::Display => v_flex()
-                .gap_5()
-                .child(field(
+            Tab::Look => vec![self.stage_card(cx), self.name_group(), self.characters(cx)],
+            Tab::Display => vec![
+                self.stage_card(cx),
+                self.display_group(cx),
+                self.calm_group(cx),
+            ],
+            Tab::Sound => vec![self.sound_group(cx), self.sound_groups(cx)],
+            Tab::Toys => vec![self.toys(cx)],
+            Tab::System => vec![self.system_group(cx)],
+        }
+    }
+
+    fn name_group(&mut self) -> AnyElement {
+        let p = self.pal();
+        group(
+            p,
+            None,
+            vec![row(
+                p,
+                "Tên nhân vật",
+                Some("Tên trong danh sách cho đúng nhân vật đó; tên khác cho một bộ lông riêng."),
+                div().w(px(220.)).child(Input::new(&self.name)),
+            )],
+        )
+        .into_any_element()
+    }
+
+    fn display_group(&mut self, cx: &mut Context<Self>) -> AnyElement {
+        let p = self.pal();
+        group(
+            p,
+            Some("Kích thước và chuyển động"),
+            vec![
+                row(
                     p,
                     "Kích thước",
-                    Some(percent(self.cfg.size)),
-                    Slider::new(&self.size),
-                ))
-                .child(field(
+                    None,
+                    slider_control(p, &self.size, self.cfg.size, false),
+                ),
+                row(
                     p,
                     "Tốc độ chạy",
-                    Some(percent(self.cfg.speed)),
-                    Slider::new(&self.speed),
-                ))
-                .child(field(
+                    None,
+                    slider_control(p, &self.speed, self.cfg.speed, false),
+                ),
+                row(
                     p,
                     "Khoảng cách tới con trỏ",
-                    Some(percent(self.cfg.distance)),
-                    Slider::new(&self.distance),
-                ))
-                .child(
+                    Some("Xa hơn thì nhân vật đứng chờ cách con trỏ một quãng."),
+                    slider_control(p, &self.distance, self.cfg.distance, false),
+                ),
+                row(
+                    p,
+                    "Nhường chỗ cho con trỏ",
+                    Some("Để con trỏ yên trên nhân vật một lúc, nó bước sang bên."),
                     Switch::new("polite")
                         .checked(self.cfg.polite)
-                        .label("Nhường chỗ cho con trỏ")
                         .on_click(cx.listener(|this, on: &bool, _, cx| {
                             this.cfg.polite = *on;
                             this.save(cx);
                         })),
-                )
-                .child(field(
-                    p,
-                    "Độ rõ khi gõ phím",
-                    Some(percent(self.cfg.typing_opacity)),
-                    Slider::new(&self.typing),
-                ))
-                .child(self.hide_after_row(cx))
-                .child(div().text_xs().text_color(hsla(p.muted)).child(
-                    "Để con trỏ yên trên nhân vật một lúc, nó sẽ bước sang bên \
-                     cho bạn thấy chỗ đang trỏ.",
-                ))
-                .into_any_element(),
-            Tab::Sound => {
-                let muted = self.cfg.muted;
-                v_flex()
-                    .gap_5()
-                    .child(field(
-                        p,
-                        "Âm lượng",
-                        Some(percent(self.cfg.volume)),
-                        Slider::new(&self.volume).disabled(muted),
-                    ))
-                    .child(
-                        Switch::new("muted")
-                            .checked(muted)
-                            .label("Tắt tiếng")
-                            .on_click(cx.listener(|this, on: &bool, _, cx| {
-                                this.cfg.muted = *on;
-                                this.save(cx);
-                            })),
-                    )
-                    .child(self.sound_groups(muted, cx))
-                    .into_any_element()
-            }
-            Tab::Toys => self.toys(cx),
-            Tab::System => Switch::new("autostart")
-                .checked(self.cfg.autostart)
-                .label("Chạy MiuDesk cùng Windows")
-                .on_click(cx.listener(|this, on: &bool, _, cx| {
-                    this.cfg.autostart = *on;
-                    this.save(cx);
-                }))
-                .into_any_element(),
-        }
+                ),
+            ],
+        )
+        .into_any_element()
     }
 
-    /// Bật tắt riêng từng nhóm tiếng, như chỉ giữ tiếng gừ gừ.
-    fn sound_groups(&mut self, muted: bool, cx: &mut Context<Self>) -> AnyElement {
+    fn calm_group(&mut self, cx: &mut Context<Self>) -> AnyElement {
         let p = self.pal();
-        let mut list = v_flex().gap_2();
-        for (id, label) in SOUND_GROUPS {
-            list = list.child(
-                Switch::new(SharedString::from(format!("sound-{id}")))
-                    .checked(self.cfg.sound_on(id))
-                    .disabled(muted)
-                    .label(label)
-                    .on_click(cx.listener(move |this, on: &bool, _, cx| {
-                        this.cfg.set_sound(id, *on);
-                        this.save(cx);
-                    })),
-            );
-        }
-        field(p, "Từng loại tiếng", None, list).into_any_element()
-    }
-
-    /// Chọn tự ẩn sau bao lâu không đụng tới máy.
-    fn hide_after_row(&mut self, cx: &mut Context<Self>) -> AnyElement {
-        let p = self.pal();
-        let mut row = h_flex().gap_1().flex_wrap();
+        let mut hide = seg_track(p);
         for (secs, label) in HIDE_AFTER {
-            row = row.child(
-                chip(
+            hide = hide.child(
+                seg(
                     p,
                     &format!("hide-{secs}"),
                     label,
@@ -584,7 +670,93 @@ impl SettingsView {
                 })),
             );
         }
-        field(p, "Tự ẩn khi để yên", None, row).into_any_element()
+        group(
+            p,
+            Some("Khi bạn đang làm việc"),
+            vec![
+                row(
+                    p,
+                    "Độ rõ khi gõ phím",
+                    Some("Nhân vật mờ đi để không che chữ."),
+                    slider_control(p, &self.typing, self.cfg.typing_opacity, false),
+                ),
+                row(p, "Tự ẩn khi để yên", None, hide),
+            ],
+        )
+        .into_any_element()
+    }
+
+    fn sound_group(&mut self, cx: &mut Context<Self>) -> AnyElement {
+        let p = self.pal();
+        let muted = self.cfg.muted;
+        group(
+            p,
+            None,
+            vec![
+                row(
+                    p,
+                    "Tắt tiếng",
+                    None,
+                    Switch::new("muted").checked(muted).on_click(cx.listener(
+                        |this, on: &bool, _, cx| {
+                            this.cfg.muted = *on;
+                            this.save(cx);
+                        },
+                    )),
+                ),
+                row(
+                    p,
+                    "Âm lượng",
+                    None,
+                    slider_control(p, &self.volume, self.cfg.volume, muted),
+                ),
+            ],
+        )
+        .into_any_element()
+    }
+
+    /// Bật tắt riêng từng nhóm tiếng, như chỉ giữ tiếng gừ gừ.
+    fn sound_groups(&mut self, cx: &mut Context<Self>) -> AnyElement {
+        let p = self.pal();
+        let muted = self.cfg.muted;
+        let rows = SOUND_GROUPS
+            .into_iter()
+            .map(|(id, label)| {
+                row(
+                    p,
+                    label,
+                    None,
+                    Switch::new(SharedString::from(format!("sound-{id}")))
+                        .checked(self.cfg.sound_on(id))
+                        .disabled(muted)
+                        .on_click(cx.listener(move |this, on: &bool, _, cx| {
+                            this.cfg.set_sound(id, *on);
+                            this.save(cx);
+                        })),
+                )
+            })
+            .collect();
+        group(p, Some("Từng loại tiếng"), rows).into_any_element()
+    }
+
+    fn system_group(&mut self, cx: &mut Context<Self>) -> AnyElement {
+        let p = self.pal();
+        group(
+            p,
+            None,
+            vec![row(
+                p,
+                "Chạy MiuDesk cùng Windows",
+                Some("Nhân vật có mặt ngay khi bạn đăng nhập."),
+                Switch::new("autostart")
+                    .checked(self.cfg.autostart)
+                    .on_click(cx.listener(|this, on: &bool, _, cx| {
+                        this.cfg.autostart = *on;
+                        this.save(cx);
+                    })),
+            )],
+        )
+        .into_any_element()
     }
 
     fn toys(&mut self, cx: &mut Context<Self>) -> AnyElement {
@@ -609,89 +781,37 @@ impl SettingsView {
                     .size(px(26.))
                     .rounded_full()
                     .border_2()
-                    .border_color(hsla(if picked { p.on_accent } else { p.muted }))
+                    .border_color(hsla(p.muted))
                     .into_any_element(),
             };
             grid = grid.child(
                 tile(p, format!("toy-{id}"), picked)
                     .w(px(134.))
-                    .h(px(84.))
+                    .h(px(88.))
                     .justify_center()
                     .child(div().h(px(46.)).flex().items_center().child(art))
-                    .child(div().text_xs().child(label))
+                    .child(div().text_size(px(12.)).child(label))
                     .on_click(cx.listener(move |this, _, _, cx| {
                         this.cfg.toy = id.to_string();
                         this.save(cx);
                     })),
             );
         }
-        v_flex()
-            .gap_3()
-            .child(
-                div()
-                    .text_sm()
-                    .text_color(hsla(p.muted))
-                    .child("Để yên một lúc, nhân vật lấy đồ chơi ra chơi; động chuột là cất."),
-            )
-            .child(grid)
-            .into_any_element()
-    }
-
-    fn side_panel(&mut self, cx: &mut Context<Self>) -> AnyElement {
-        let p = self.pal();
-        let tabs = self.tab_bar(cx);
-        let body = self.tab_body(cx);
-        v_flex()
-            .w(px(340.))
-            .flex_none()
-            .gap_3()
-            .child(tabs)
-            .child(
-                v_flex()
-                    .flex_1()
-                    .p_4()
-                    .gap_3()
-                    .rounded(px(14.))
-                    .bg(hsla(p.card))
-                    .child(
-                        div()
-                            .text_base()
-                            .font_weight(FontWeight::BOLD)
-                            .child(self.tab.label()),
-                    )
-                    .child(body),
-            )
-            .child(
-                h_flex()
-                    .justify_between()
-                    .items_center()
-                    .child(
-                        div()
-                            .text_xs()
-                            .text_color(hsla(p.muted))
-                            .children(self.status.clone()),
-                    )
-                    .child(
-                        chip(p, "reset", "Đặt lại mặc định", false)
-                            .on_click(cx.listener(|this, _, window, cx| this.reset(window, cx))),
-                    ),
-            )
-            .into_any_element()
+        grid.into_any_element()
     }
 
     fn characters(&mut self, cx: &mut Context<Self>) -> AnyElement {
         let p = self.pal();
         let current = self.cfg.name.trim().to_lowercase();
-        let mut strip = h_flex().id("characters").gap_2().pb_2().overflow_x_scroll();
+        let mut grid = div().flex().flex_wrap().gap(px(8.));
         for (name, look) in Appearance::characters() {
             let picked = current == name.to_lowercase();
             let thumb = self.thumb(name);
             let label = format!("{name}, {}", look.species.name().to_lowercase());
-            strip = strip.child(
+            grid = grid.child(
                 tile(p, format!("char-{name}"), picked)
-                    .w(px(84.))
-                    .h(px(96.))
-                    .flex_none()
+                    .w(px(88.))
+                    .h(px(100.))
                     .child(
                         div()
                             .h(px(66.))
@@ -705,7 +825,7 @@ impl SettingsView {
                                     .object_fit(ObjectFit::Contain)
                             })),
                     )
-                    .child(div().text_xs().child(name))
+                    .child(div().text_size(px(12.)).child(name))
                     .on_click(cx.listener(move |this, _, window, cx| {
                         this.pick_name(name, window, cx);
                     }))
@@ -715,23 +835,89 @@ impl SettingsView {
             );
         }
         v_flex()
-            .gap_2()
+            .gap(px(8.))
             .child(
                 h_flex()
+                    .px(px(4.))
                     .justify_between()
                     .items_center()
                     .child(
                         div()
-                            .text_base()
-                            .font_weight(FontWeight::BOLD)
-                            .child("Nhân vật"),
+                            .text_size(px(12.5))
+                            .font_weight(FontWeight::SEMIBOLD)
+                            .text_color(hsla(p.muted))
+                            .child(format!(
+                                "Nhân vật dựng sẵn ({})",
+                                Appearance::characters().len()
+                            )),
                     )
                     .child(
-                        chip(p, "surprise", "Ngẫu nhiên", false)
-                            .on_click(cx.listener(|this, _, window, cx| this.surprise(window, cx))),
+                        seg_track(p).child(seg(p, "surprise", "Ngẫu nhiên", false).on_click(
+                            cx.listener(|this, _, window, cx| this.surprise(window, cx)),
+                        )),
                     ),
             )
-            .child(strip)
+            .child(grid)
+            .into_any_element()
+    }
+
+    /// Tiêu đề mục, nội dung cuộn được, dòng trạng thái và nút đặt lại ở dưới.
+    fn page(&mut self, cx: &mut Context<Self>) -> AnyElement {
+        let p = self.pal();
+        let body = self.page_body(cx);
+        v_flex()
+            .flex_1()
+            .min_w(px(0.))
+            .h_full()
+            .child(
+                v_flex()
+                    .id("page")
+                    .flex_1()
+                    .overflow_y_scroll()
+                    .px(px(28.))
+                    .pt(px(22.))
+                    .pb(px(20.))
+                    .gap(px(18.))
+                    .child(
+                        v_flex()
+                            .gap(px(4.))
+                            .child(
+                                div()
+                                    .text_size(px(20.))
+                                    .font_weight(FontWeight::SEMIBOLD)
+                                    .child(self.tab.label()),
+                            )
+                            .child(
+                                div()
+                                    .text_size(px(13.))
+                                    .text_color(hsla(p.muted))
+                                    .child(self.tab.hint()),
+                            ),
+                    )
+                    .children(body),
+            )
+            .child(
+                h_flex()
+                    .h(px(52.))
+                    .px(px(28.))
+                    .justify_between()
+                    .items_center()
+                    .border_t_1()
+                    .border_color(hsla(p.line))
+                    .child(
+                        div()
+                            .text_size(px(12.))
+                            .text_color(hsla(p.muted))
+                            .children(self.status.clone()),
+                    )
+                    .child(
+                        seg_track(p).child(
+                            seg(p, "reset", "Đặt lại mặc định", false).on_click(
+                                cx.listener(|this, _, window, cx| this.reset(window, cx)),
+                            ),
+                        ),
+                    ),
+            )
             .into_any_element()
     }
 }
@@ -739,40 +925,13 @@ impl SettingsView {
 impl Render for SettingsView {
     fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let p = self.pal();
-        let top = self.top_bar(cx);
-        let stage = self.stage_panel(cx);
-        let side = self.side_panel(cx);
-        let characters = self.characters(cx);
-        v_flex()
-            .id("settings")
+        let rail = self.rail(cx);
+        let page = self.page(cx);
+        h_flex()
             .size_full()
-            .overflow_y_scroll()
             .bg(hsla(p.page))
             .text_color(hsla(p.text))
-            .p_5()
-            .gap_4()
-            .child(top)
-            .child(
-                h_flex()
-                    .gap_4()
-                    .items_stretch()
-                    .child(
-                        div()
-                            .flex_1()
-                            .flex()
-                            .p_4()
-                            .rounded(px(18.))
-                            .bg(hsla(p.panel))
-                            .child(stage),
-                    )
-                    .child(side),
-            )
-            .child(
-                div()
-                    .p_4()
-                    .rounded(px(18.))
-                    .bg(hsla(p.panel))
-                    .child(characters),
-            )
+            .child(rail)
+            .child(page)
     }
 }

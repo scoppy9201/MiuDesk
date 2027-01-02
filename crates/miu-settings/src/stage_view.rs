@@ -14,7 +14,6 @@ use miu_config::Config;
 use miu_core::Trick;
 
 use crate::stage::{self, Stage};
-use crate::theme::{self, hsla};
 use crate::view::to_image;
 
 pub struct StageView {
@@ -24,7 +23,6 @@ pub struct StageView {
     /// Vùng sân khấu trên cửa sổ, để đổi toạ độ chuột.
     bounds: Rc<Cell<Option<Bounds<Pixels>>>>,
     last_tick: Instant,
-    floor: u32,
 }
 
 impl StageView {
@@ -55,13 +53,11 @@ impl StageView {
             frame: None,
             bounds: Rc::default(),
             last_tick: Instant::now(),
-            floor: theme::palette(&cfg.theme).floor,
         }
     }
 
     pub fn configure(&mut self, cfg: &Config, cx: &mut Context<Self>) {
         self.stage.configure(cfg);
-        self.floor = theme::palette(&cfg.theme).floor;
         cx.notify();
     }
 
@@ -91,8 +87,6 @@ impl StageView {
 impl Render for StageView {
     fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let bounds = self.bounds.clone();
-        let floor_w = 300.0;
-        let core_w = 190.0;
         div()
             .id("stage")
             .relative()
@@ -105,27 +99,6 @@ impl Render for StageView {
                 canvas(move |b, _, _| bounds.set(Some(b)), |_, _, _, _| {})
                     .absolute()
                     .size_full(),
-            )
-            // Bệ sàn bầu dục dẹt: vòng ngoài nhạt, lõi đậm hơn cho cảm giác bóng mềm.
-            .child(
-                div()
-                    .absolute()
-                    .left(px((stage::WIDTH - floor_w) * 0.5))
-                    .top(px(stage::GROUND - 30.0))
-                    .w(px(floor_w))
-                    .h(px(60.))
-                    .rounded_full()
-                    .bg(hsla(self.floor).opacity(0.55)),
-            )
-            .child(
-                div()
-                    .absolute()
-                    .left(px((stage::WIDTH - core_w) * 0.5))
-                    .top(px(stage::GROUND - 19.0))
-                    .w(px(core_w))
-                    .h(px(38.))
-                    .rounded_full()
-                    .bg(hsla(self.floor)),
             )
             .children(
                 self.frame

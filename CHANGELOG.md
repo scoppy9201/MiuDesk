@@ -2,6 +2,8 @@
 
 ## Chưa phát hành
 
+- Cửa sổ cài đặt làm lại theo kiểu ứng dụng Windows: thanh danh mục bên trái, các nhóm dòng cài đặt có mô tả, nền xám trung tính; Gừng và Trà xanh giờ là màu nhấn. Bỏ bệ sàn dưới chân nhân vật trên sân khấu.
+
 - Loài mới: chuột hamster, nhân vật "Su Su" (vàng cam, bụng trắng, má phúng phính). Hamster có răng cửa, mũi nhúc nhích, kêu "chít" và thích gặm đồ ăn lúc rảnh. Tổng cộng 18 nhân vật.
 
 - Gấu và gấu trúc thỉnh thoảng đứng thẳng trên hai chân sau, ngó sang hai bên rồi hạ xuống. Có nút "Đứng hai chân" trong danh sách động tác.

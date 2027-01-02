@@ -1284,6 +1284,7 @@ impl Pet {
         let dive = f32::from(c.dive_pounce);
         let rear = f32::from(self.state == State::Rear);
         let p = &mut self.pose;
+        p.food = c.food;
         p.dive = dive;
         p.rear = approach(p.rear, rear, 5.0, dt);
         p.wag = approach(p.wag, wag, 4.0, dt);
@@ -1372,7 +1373,6 @@ impl Pet {
             0.0
         };
         p.stretch = approach(p.stretch, stretch_target, 6.0, dt);
-        p.food = c.food;
         chew(p, (state == State::Eat).then_some(t / c.eat_time), dt);
         p.bound = approach(p.bound, f32::from(c.hop_gait), 4.0, dt);
         p.crouch = approach(

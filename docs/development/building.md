@@ -15,7 +15,7 @@ order: 3
 | Việc | Lệnh |
 |---|---|
 | Chạy app | `cargo run -p miudesk` |
-| Chạy cửa sổ cài đặt | `cargo run -p miudesk -- --settings` |
+| Chạy cửa sổ cài đặt | `cargo run -p miudesk-settings` (chạy được cả trong WSL) |
 | Xuất ảnh các tư thế | `cargo run -p miu-render --example preview -- preview` |
 | Xem mèo 3D chuyển động, nhiều bộ lông và thời gian vẽ | `cargo run --release -p miu-render --example rig -- preview` |
 | Xuất tiếng mèo ra WAV | `cargo run -p miu-audio --example export_wav -- preview` |

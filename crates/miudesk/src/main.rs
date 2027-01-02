@@ -10,8 +10,6 @@ mod presence;
 #[cfg(any(windows, test))]
 mod screens;
 #[cfg(windows)]
-mod settings;
-#[cfg(windows)]
 mod tray;
 #[cfg(any(windows, test))]
 mod trim;
@@ -19,8 +17,9 @@ mod trim;
 fn main() {
     #[cfg(windows)]
     {
+        // `--settings` giữ cho lối tắt cũ: giờ chỉ mở tệp cài đặt nằm cạnh rồi thoát.
         let result = if std::env::args().any(|a| a == "--settings") {
-            settings::run().map_err(Into::into)
+            app::open_settings().map_err(Into::into)
         } else {
             app::run()
         };

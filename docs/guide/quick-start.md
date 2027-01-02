@@ -9,7 +9,7 @@ Ba bước để có mèo trên màn hình. Mất chừng một phút.
 
 ## 1. Tải về
 
-Vào trang [Releases](https://github.com/scoppy9201/MiuDesk/releases), tải `miudesk.exe` ở bản mới nhất. Tệp chạy luôn, không cần cài đặt.
+Vào trang [Releases](https://github.com/scoppy9201/MiuDesk/releases), tải `miudesk-windows-x64.zip` ở bản mới nhất rồi giải nén. Không cần cài đặt; giữ `miudesk.exe` và `miudesk-settings.exe` ở chung thư mục.
 
 > **Lưu ý:** tệp chưa được ký số nên Windows có thể cảnh báo. Xem [Khắc phục sự cố](troubleshooting.md#windows-chan-tep) nếu bị chặn.
 

@@ -1,6 +1,6 @@
 use std::f32::consts::{PI, TAU};
 
-use crate::math::{Vec2, approach};
+use crate::math::{Vec2, approach, ease};
 use crate::math3::{Vec3, angle_diff};
 use crate::pose::Pose;
 use crate::rig::Rig;
@@ -1360,7 +1360,8 @@ impl Pet {
         ) || (state == State::Groom && p.sit > 0.5);
         p.sit = approach(p.sit, f32::from(sitting), 5.0, dt);
         p.sleep = approach(p.sleep, f32::from(state == State::Sleep), 2.5, dt);
-        p.startle = approach(p.startle, f32::from(startle_on), 18.0, dt);
+        // Giật mình bật lên tức thì nhưng hạ xuống từ tốn (khoảng 0,2 giây).
+        p.startle = ease(p.startle, f32::from(startle_on), 18.0, 9.0, dt);
         p.yawn = approach(p.yawn, yawn_target, 12.0, dt);
         p.groom = approach(p.groom, f32::from(state == State::Groom), 6.0, dt);
         // Vươn: duỗi ra, giữ một nhịp, rồi thu về.
@@ -1372,10 +1373,12 @@ impl Pet {
         p.stretch = approach(p.stretch, stretch_target, 6.0, dt);
         chew(p, (state == State::Eat).then_some(t / c.eat_time), dt);
         p.bound = approach(p.bound, f32::from(c.hop_gait), 4.0, dt);
-        p.crouch = approach(
+        let release = if landing { 14.0 } else { 8.0 };
+        p.crouch = ease(
             p.crouch,
             f32::from(state == State::Crouch).max(land),
             14.0,
+            release,
             dt,
         );
         p.hop = hop;

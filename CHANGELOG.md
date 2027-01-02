@@ -2,6 +2,8 @@
 
 ## Chưa phát hành
 
+- Nhân vật tự tạo lưu trong `styles` của tệp cấu hình: loài, kiểu lông, màu lông, màu phụ, mắt (cả hai mắt khác màu), phụ kiện và dáng người. Màu bóng, bụng, viền tự suy ra từ màu lông.
+
 - Cửa sổ cài đặt làm lại theo kiểu ứng dụng Windows: thanh danh mục bên trái, các nhóm dòng cài đặt có mô tả, nền xám trung tính; Gừng và Trà xanh giờ là màu nhấn. Bỏ bệ sàn dưới chân nhân vật trên sân khấu.
 
 - Loài mới: chuột hamster, nhân vật "Su Su" (vàng cam, bụng trắng, má phúng phính). Hamster có răng cửa, mũi nhúc nhích, kêu "chít" và thích gặm đồ ăn lúc rảnh. Tổng cộng 18 nhân vật.

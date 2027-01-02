@@ -5,7 +5,7 @@
 
 use miu_config::Config;
 use miu_core::{Button, Input, Pet, PetConfig, State, Trick, Vec2};
-use miu_render::{Appearance, CatRenderer, Palette};
+use miu_render::{CatRenderer, Palette};
 
 use std::time::Duration;
 
@@ -39,7 +39,7 @@ fn pet_config(cfg: &Config) -> PetConfig {
     let mut c = PetConfig::default().scaled(SCALE);
     cfg.tune(&mut c);
     c.toy = cfg.toy_kind();
-    Appearance::from_name(&cfg.name).species.tune(&mut c);
+    crate::look::appearance(cfg).species.tune(&mut c);
     c
 }
 
@@ -47,7 +47,7 @@ impl Stage {
     pub fn new(cfg: &Config) -> Self {
         let home = Vec2::new(WIDTH * 0.5, GROUND);
         let mut renderer = CatRenderer::new(SCALE, Palette::default());
-        renderer.set_appearance(Appearance::from_name(&cfg.name));
+        renderer.set_appearance(crate::look::appearance(cfg));
         Self {
             pet: Pet::new(pet_config(cfg), home),
             renderer,
@@ -58,8 +58,7 @@ impl Stage {
 
     /// Áp dụng cấu hình mới: ngoại hình, tốc độ, đồ chơi.
     pub fn configure(&mut self, cfg: &Config) {
-        self.renderer
-            .set_appearance(Appearance::from_name(&cfg.name));
+        self.renderer.set_appearance(crate::look::appearance(cfg));
         self.pet.set_config(pet_config(cfg));
     }
 

@@ -434,7 +434,7 @@ impl SettingsView {
         let p = self.pal();
         let current = self.cfg.name.trim().to_string();
         let icon = self.thumb(&current).or_else(|| self.thumb("Miu"));
-        let look = Appearance::from_name(&self.cfg.name);
+        let look = crate::look::appearance(&self.cfg);
         let tabs: &[Tab] = if self.hooks.autostart_set.is_some() {
             &[Tab::Look, Tab::Display, Tab::Sound, Tab::Toys, Tab::System]
         } else {
@@ -564,7 +564,7 @@ impl SettingsView {
                 cx.listener(move |this, _, _, cx| this.stage.update(cx, |s, _| s.perform(trick))),
             ));
         }
-        let look = Appearance::from_name(&self.cfg.name);
+        let look = crate::look::appearance(&self.cfg);
         v_flex()
             .items_center()
             .gap(px(10.))

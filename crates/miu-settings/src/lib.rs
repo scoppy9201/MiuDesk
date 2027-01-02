@@ -3,6 +3,7 @@
 //! Chạy được trên Windows, Linux và macOS. Phần riêng của từng hệ điều hành (chạy cùng
 //! Windows) được truyền vào qua `Hooks`, nên crate này không phụ thuộc `miu-platform`.
 
+mod look;
 mod preview;
 mod stage;
 mod stage_view;
@@ -12,7 +13,8 @@ mod view;
 use gpui::{App, AppContext as _, Bounds, TitlebarOptions, WindowBounds, WindowOptions, px, size};
 use gpui_component::Root;
 
-pub use preview::{Portrait, portrait};
+pub use look::{appearance, to_saved, to_style};
+pub use preview::{Portrait, portrait, portrait_of};
 
 /// Những việc phụ thuộc hệ điều hành, do app truyền vào.
 #[derive(Clone, Copy, Default)]

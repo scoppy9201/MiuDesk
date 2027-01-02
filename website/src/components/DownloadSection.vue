@@ -8,9 +8,9 @@ import { petName } from '../composables/usePet'
     <section id="download" class="mx-auto max-w-7xl scroll-mt-16 px-4 sm:px-6">
         <div class="relative grid items-center gap-8 overflow-hidden rounded-xl border border-line bg-paper p-8 md:grid-cols-[1fr_auto] md:p-12">
             <div class="max-w-xl">
-                <h2 class="text-3xl md:text-[2.75rem]">Đón mèo về máy</h2>
+                <h2 class="text-3xl md:text-[2.75rem]">Đón bạn nhỏ về máy</h2>
                 <p class="mt-3 text-[17px] leading-relaxed text-muted">
-                    Windows 10 hoặc 11, 64-bit. Mở tệp là mèo xuất hiện; biểu tượng ở khay hệ thống để tạm ẩn, tắt tiếng hoặc mở cài đặt.
+                    Windows 10 hoặc 11, 64-bit. Giải nén, mở miudesk.exe là bạn nhỏ xuất hiện; biểu tượng ở khay hệ thống để tạm ẩn, tắt tiếng hoặc mở cài đặt.
                 </p>
                 <div class="mt-6 flex flex-wrap gap-2">
                     <a :href="RELEASES" class="rounded-md bg-ginger px-5 py-2.5 text-sm font-semibold text-on-accent hover:brightness-105">Tải bản mới nhất</a>

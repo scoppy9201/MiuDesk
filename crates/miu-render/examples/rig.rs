@@ -46,6 +46,21 @@ const SCENARIOS: &[Scenario] = &[
         shots: &[0.95, 1.05, 1.12, 1.2, 1.3, 1.5],
     },
     Scenario {
+        // Chạy, phanh, quay đầu: tai và đuôi trễ nhịp, nảy quá rồi lặng.
+        name: "springs",
+        input: |t| {
+            let x = if t < 1.0 {
+                900.0
+            } else if t < 1.8 {
+                300.0
+            } else {
+                -600.0
+            };
+            Input::at(Vec2::new(x, 0.0))
+        },
+        shots: &[0.9, 1.15, 1.25, 1.35, 1.45, 1.55, 1.7, 2.0],
+    },
+    Scenario {
         name: "rest",
         input: |_| Input::at(Vec2::new(60.0, -40.0)),
         shots: &[0.2, 0.6, 1.2, 3.0, 8.0, 30.0],
@@ -143,6 +158,7 @@ fn main() {
     let (cw, ch) = r.size();
     let mut timer = CatRenderer::new(1.0, Palette::default());
     let mut times = Vec::new();
+    let mut updates = Vec::new();
     for sc in SCENARIOS {
         let mut pet = Pet::new(PetConfig::default(), Vec2::ZERO);
         let cols = sc.shots.len() as u32;
@@ -151,7 +167,9 @@ fn main() {
         let mut t = 0.0_f32;
         let mut next = 0;
         while next < sc.shots.len() {
+            let start = Instant::now();
             pet.update(dt, (sc.input)(t));
+            updates.push(start.elapsed().as_secs_f64() * 1e6);
             t += dt;
             let start = Instant::now();
             timer.render_rig(pet.rig().skeleton(), pet.pose(), 0.0, 0.0);
@@ -178,11 +196,14 @@ fn main() {
     toys(&dir, &mut r);
     toy_icons(&dir);
     carrot(&dir, &mut r);
+    foods(&dir, &mut r);
     hop(&dir, &mut r);
     pant(&dir, &mut r);
     dive(&dir, &mut r);
+    moods(&dir);
     let rear = [0.0, 0.3, 0.8, 1.4, 2.0, 2.6, 3.0, 3.4];
     trick_sheet(&dir, &mut r, "rig-rear.png", "Gấu Mật", Trick::Rear, &rear);
+    species_tricks(&dir, &mut r);
     times.sort_by(f64::total_cmp);
     let avg = times.iter().sum::<f64>() / times.len() as f64;
     let p95 = times[times.len() * 95 / 100];
@@ -191,6 +212,8 @@ fn main() {
         times[times.len() - 1],
         times.len()
     );
+    let update = updates.iter().sum::<f64>() / updates.len() as f64;
+    println!("cập nhật hành vi và bộ xương: trung bình {update:.1} µs mỗi khung");
 }
 
 /// Một hàng mèo theo tên, đứng nghiêng và quay mặt ra.
@@ -323,7 +346,6 @@ fn toy_icons(dir: &str) {
     println!("{path}");
 }
 
-/// Thỏ và mèo gặm cà rốt: hàng trên nhìn nghiêng, hàng dưới quay mặt ra.
 /// Thỏ nhảy cóc: hàng trên đi chậm, hàng giữa chạy, hàng dưới nhảy cẫng.
 fn hop(dir: &str, r: &mut CatRenderer) {
     let shots: Vec<f32> = (0..8).map(|i| 1.2 + i as f32 * 0.05).collect();
@@ -460,6 +482,49 @@ fn dive(dir: &str, r: &mut CatRenderer) {
 }
 
 /// Bảo một nhân vật làm động tác `trick` rồi chụp các khung tại `shots` giây.
+/// Dải ảnh cho từng động tác riêng của loài.
+fn species_tricks(dir: &str, r: &mut CatRenderer) {
+    let chase = [0.1, 0.35, 0.6, 0.85, 1.1, 1.6, 2.4, 2.9];
+    trick_sheet(
+        dir,
+        r,
+        "rig-chase-tail.png",
+        "Miu",
+        Trick::ChaseTail,
+        &chase,
+    );
+    let knead = [0.2, 0.6, 0.75, 0.9, 1.05, 1.2, 2.0, 3.4];
+    trick_sheet(dir, r, "rig-knead.png", "Hổ Con", Trick::Knead, &knead);
+    let wash = [0.2, 0.5, 0.65, 0.8, 0.95, 1.4, 2.2, 3.0];
+    trick_sheet(
+        dir,
+        r,
+        "rig-face-wash.png",
+        "Bánh Bao",
+        Trick::FaceWash,
+        &wash,
+    );
+    trick_sheet(
+        dir,
+        r,
+        "rig-face-wash-hamster.png",
+        "Su Su",
+        Trick::FaceWash,
+        &wash,
+    );
+    let scratch = [0.2, 0.6, 0.9, 1.0, 1.1, 1.2, 2.2, 3.4];
+    trick_sheet(
+        dir,
+        r,
+        "rig-back-scratch.png",
+        "Trúc",
+        Trick::BackScratch,
+        &scratch,
+    );
+    let listen = [0.2, 0.5, 0.8, 1.1, 1.4, 1.8, 2.4, 3.0];
+    trick_sheet(dir, r, "rig-listen.png", "Cam Cam", Trick::Listen, &listen);
+}
+
 fn trick_sheet(
     dir: &str,
     r: &mut CatRenderer,
@@ -503,17 +568,40 @@ fn trick_sheet(
     println!("{path}");
 }
 
+/// Thỏ, cáo, mèo gặm cà rốt (món mặc định): hàng giữa quay mặt sang trái.
 fn carrot(dir: &str, r: &mut CatRenderer) {
+    let looks = ["Bánh Bao", "Hạt Dẻ", "Miu"].map(|n| (Appearance::from_name(n), false));
+    eat_sheet(dir, r, &looks, "rig-carrot.png");
+}
+
+/// Mỗi loài gặm món của mình: mỗi hàng một loài, hàng lẻ quay mặt sang trái.
+fn foods(dir: &str, r: &mut CatRenderer) {
+    let mut looks: Vec<(Appearance, bool)> = Vec::new();
+    for (_, look) in Appearance::characters() {
+        if !looks.iter().any(|(l, _)| l.species == look.species) {
+            looks.push((look, true));
+        }
+    }
+    eat_sheet(dir, r, &looks, "rig-foods.png");
+}
+
+/// Bảng ảnh ăn vặt theo thời gian cho từng dáng `looks`; `true` là chọn món theo loài.
+fn eat_sheet(dir: &str, r: &mut CatRenderer, looks: &[(Appearance, bool)], file: &str) {
     let shots = [0.4, 1.2, 2.0, 3.0, 4.0, 4.8];
     let (cw, ch) = r.size();
-    let looks = ["Bánh Bao", "Hạt Dẻ", "Miu"];
     let mut sheet =
         Pixmap::new(cw * shots.len() as u32, ch * looks.len() as u32).expect("kích thước ảnh");
     sheet.fill(Color::from_rgba8(251, 245, 236, 255));
-    for (row, name) in looks.into_iter().enumerate() {
-        r.set_appearance(Appearance::from_name(name));
-        let mut pet = Pet::new(PetConfig::default(), Vec2::ZERO);
-        let cursor = Vec2::new(if row == 2 { -60.0 } else { 60.0 }, -20.0);
+    for (row, (look, tune)) in looks.iter().enumerate() {
+        let mut cfg = PetConfig::default();
+        if *tune {
+            look.species.tune(&mut cfg);
+        }
+        cfg.snack_chance = 0.0;
+        cfg.toy = None;
+        r.set_appearance(look.clone());
+        let mut pet = Pet::new(cfg, Vec2::ZERO);
+        let cursor = Vec2::new(if row % 2 == 1 { -60.0 } else { 60.0 }, -20.0);
         for _ in 0..240 {
             pet.update(1.0 / 120.0, Input::at(cursor));
         }
@@ -535,7 +623,75 @@ fn carrot(dir: &str, r: &mut CatRenderer) {
             );
         }
     }
-    let path = format!("{dir}/rig-carrot.png");
+    let path = format!("{dir}/{file}");
     sheet.save_png(&path).expect("ghi ảnh");
     println!("{path}");
+}
+
+/// Tên cột và cách đặt tư thế cho cột đó.
+type Mood = (&'static str, fn(&mut Pose));
+
+/// Bảng biểu cảm: mỗi cột một cảm xúc hoặc bong bóng, hàng trên mèo, hàng dưới thỏ.
+fn moods(dir: &str) {
+    // Vẽ to gấp đôi để soi rõ nét mặt.
+    let r = &mut CatRenderer::new(SCALE * 2.0, Palette::default());
+    let cols: [Mood; 8] = [
+        ("thường", |_| {}),
+        ("vui", |p| p.happy = 1.0),
+        ("tò mò", |p| p.curious = 1.0),
+        ("buồn ngủ", |p| p.sleepy = 1.0),
+        ("mồ hôi", |p| {
+            p.sweat = 1.0;
+            p.dangle = 1.0;
+        }),
+        ("được ăn", |p| {
+            p.fed = 1.0;
+            p.happy = 1.0;
+        }),
+        ("nốt nhạc", |p| {
+            p.note = 1.0;
+            p.happy = 1.0;
+        }),
+        ("dấu hỏi", |p| {
+            p.wonder = 1.0;
+            p.curious = 1.0;
+        }),
+    ];
+    let cat = Appearance::from_name("Miu");
+    let bunny = Appearance::characters()
+        .into_iter()
+        .map(|(_, look)| look)
+        .find(|l| l.species == miu_render::Species::Bunny)
+        .expect("có nhân vật thỏ");
+    let (cw, ch) = r.size();
+    let mut sheet = Pixmap::new(cw * cols.len() as u32, ch * 2).expect("kích thước ảnh");
+    sheet.fill(Color::from_rgba8(251, 245, 236, 255));
+    for (row, look) in [cat, bunny].into_iter().enumerate() {
+        r.set_appearance(look);
+        for (col, (label, set)) in cols.iter().enumerate() {
+            let mut pose = Pose {
+                heading: -0.82,
+                sit: 1.0,
+                time: 0.3,
+                ..Pose::default()
+            };
+            set(&mut pose);
+            let skel = miu_core::rig::target_skeleton(&pose);
+            let pm = r.render_rig(&skel, &pose, 0.0, 0.0);
+            sheet.draw_pixmap(
+                (cw * col as u32) as i32,
+                (ch * row as u32) as i32,
+                pm.as_ref(),
+                &PixmapPaint::default(),
+                Transform::identity(),
+                None,
+            );
+            if row == 0 {
+                print!("{label}  ");
+            }
+        }
+    }
+    let path = format!("{dir}/rig-moods.png");
+    sheet.save_png(&path).expect("ghi ảnh");
+    println!("\n{path}");
 }

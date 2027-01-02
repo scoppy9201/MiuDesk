@@ -1,6 +1,7 @@
 use tray_icon::menu::{CheckMenuItem, Menu, MenuEvent, MenuItem, PredefinedMenuItem, Submenu};
 use tray_icon::{Icon, TrayIcon, TrayIconBuilder};
 
+use miu_core::Food;
 use miu_render::Palette;
 
 /// Nhãn mục tạm ẩn, kèm phím tắt toàn hệ thống đăng ký ở `Overlay`.
@@ -35,7 +36,7 @@ impl Tray {
         let settings = MenuItem::new("Cài đặt…", true, None);
         let pause = MenuItem::new(PAUSE, true, None);
         let mute = MenuItem::new("Tắt tiếng", true, None);
-        let feed = MenuItem::new("Cho ăn cà rốt", true, None);
+        let feed = MenuItem::new(Food::default().feed_label(), true, None);
         let quit = MenuItem::new("Thoát MiuDesk", true, None);
         let sizes: Vec<_> = SIZES
             .iter()
@@ -101,6 +102,11 @@ impl Tray {
         for (i, item) in self.sizes.iter().enumerate() {
             item.set_checked(i == nearest);
         }
+    }
+
+    /// Đổi nhãn mục cho ăn theo món của loài: "Cho ăn cá khô", "Cho gặm xương"...
+    pub fn set_food(&self, food: Food) {
+        self.feed.set_text(food.feed_label());
     }
 
     pub fn set_muted(&self, muted: bool) {

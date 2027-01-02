@@ -12,7 +12,7 @@ Bấm chuột phải vào biểu tượng mèo ở góc dưới bên phải màn
 | Mục | Tác dụng |
 |---|---|
 | Cài đặt… | Mở cửa sổ cài đặt |
-| Cho ăn cà rốt | Nhân vật ngồi xuống gặm một củ cà rốt |
+| Cho ăn… | Nhân vật ngồi xuống gặm món ăn vặt của loài. Tên mục đổi theo loài: Cho ăn cá khô (mèo, hổ con), Cho gặm xương (cún), Cho ăn mật ong (gấu), Cho nhai tre (gấu trúc), Cho ăn quả mọng (cáo), Cho ăn cà rốt (thỏ, hamster) |
 | Kích thước | Đổi nhanh cỡ nhân vật: Nhỏ, Vừa, To, Rất to. Lưu luôn vào cấu hình |
 | Tạm ẩn / Hiện lại | Giấu mèo đi, ứng dụng vẫn chạy. Phím tắt ở mọi nơi: **Ctrl+Alt+Shift+M** |
 | Tắt tiếng / Bật tiếng | Bật tắt toàn bộ âm thanh |
@@ -20,13 +20,13 @@ Bấm chuột phải vào biểu tượng mèo ở góc dưới bên phải màn
 
 ## Cửa sổ cài đặt
 
-Thanh bên trái chia các mục. Mọi thay đổi được lưu và áp dụng ngay, không cần khởi động lại; riêng trình tạo nhân vật chỉ lưu khi bấm "Lưu và dùng".
+Cửa sổ mở ra là một hộp nhỏ ở góc phải dưới màn hình, các mục nằm thành hàng tab trên cùng; phóng to hoặc kéo rộng cửa sổ thì các mục chuyển sang thanh bên trái. Mọi thay đổi được lưu và áp dụng ngay, không cần khởi động lại; riêng trình tạo nhân vật chỉ lưu khi bấm "Lưu và dùng".
 
 | Mục | Ý nghĩa |
 |---|---|
 | Nhân vật | Chọn một trong các nhân vật dựng sẵn, hoặc gõ tên để có một chú mèo riêng. Xem [Tên và ngoại hình](cat-names.md). |
 | Tạo nhân vật | Tự phối nhân vật (xem bên dưới) |
-| Hiển thị | Kích thước, tốc độ chạy, khoảng cách tới con trỏ, nhường chỗ, độ rõ khi gõ phím, tự ẩn |
+| Hiển thị | Kích thước, tốc độ chạy, khoảng cách tới con trỏ, nhường chỗ, nhịp khung hình tối đa (30, 60, 120), độ rõ khi gõ phím, tự ẩn |
 | Âm thanh | Âm lượng, tắt tiếng, bật tắt từng loại tiếng |
 | Đồ chơi | Món nhân vật lấy ra chơi lúc rảnh |
 | Hệ thống | Chạy MiuDesk cùng Windows (chỉ cho tài khoản của bạn) |

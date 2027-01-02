@@ -18,11 +18,11 @@ use gpui::{
 use gpui_component::input::{Input, InputEvent, InputState};
 use gpui_component::slider::{Slider, SliderEvent, SliderState};
 use gpui_component::switch::Switch;
-use gpui_component::{Disableable, h_flex, v_flex};
+use gpui_component::{Disableable, TitleBar, h_flex, v_flex};
 use image::{Frame, RgbaImage};
 use miu_config::{
-    Config, DISTANCE_RANGE, HIDE_AFTER, SIZE_RANGE, SOUND_GROUPS, SPEED_RANGE, THEMES, TOYS,
-    TYPING_OPACITY_RANGE,
+    Config, DISTANCE_RANGE, HIDE_AFTER, MAX_FPS, SIZE_RANGE, SOUND_GROUPS, SPEED_RANGE, THEMES,
+    TOYS, TYPING_OPACITY_RANGE,
 };
 use miu_core::{ToyKind, Trick};
 use miu_render::Appearance;
@@ -106,6 +106,10 @@ pub struct SettingsView {
     thumbs: HashMap<String, Arc<RenderImage>>,
     stage: Entity<StageView>,
     editor: editor::Editor,
+    /// Đang là hộp nhỏ ở góc màn hình (tính lại mỗi lần vẽ theo bề rộng cửa sổ).
+    compact: bool,
+    /// Nhóm đang lọc ở trang nhân vật; `None` là tất cả.
+    char_group: Option<miu_render::Group>,
     status: Option<SharedString>,
     _subs: Vec<Subscription>,
 }
@@ -190,6 +194,8 @@ impl SettingsView {
             thumbs: HashMap::new(),
             stage,
             editor,
+            compact: true,
+            char_group: None,
             status: None,
             _subs: subs,
         }
@@ -314,6 +320,9 @@ impl SettingsView {
     }
 }
 
+/// Cửa sổ hẹp hơn mức này thì dùng bố cục hộp nhỏ.
+const COMPACT_BELOW: f32 = 720.0;
+
 /// Bán kính nhóm dòng và sân khấu, theo ZEXA.
 const CARD_RADIUS: f32 = 12.0;
 
@@ -402,7 +411,9 @@ fn group(p: &Palette, title: Option<&str>, rows: Vec<AnyElement>) -> Div {
 
 /// Dòng cài đặt: tên và mô tả bên trái, điều khiển bên phải.
 fn row(p: &Palette, label: &str, hint: Option<&str>, control: impl IntoElement) -> AnyElement {
+    // Cửa sổ hẹp thì điều khiển tự xuống dòng dưới tên.
     h_flex()
+        .flex_wrap()
         .min_h(px(56.))
         .px(px(16.))
         .py(px(10.))
@@ -412,7 +423,7 @@ fn row(p: &Palette, label: &str, hint: Option<&str>, control: impl IntoElement) 
         .child(
             v_flex()
                 .flex_1()
-                .min_w(px(0.))
+                .min_w(px(140.))
                 .gap(px(2.))
                 .child(
                     div()
@@ -432,9 +443,15 @@ fn row(p: &Palette, label: &str, hint: Option<&str>, control: impl IntoElement) 
 }
 
 /// Thanh trượt có số phần trăm đứng trước, rộng cố định cho các dòng thẳng hàng.
-fn slider_control(p: &Palette, state: &Entity<SliderState>, value: f32, off: bool) -> Div {
+fn slider_control(
+    p: &Palette,
+    state: &Entity<SliderState>,
+    value: f32,
+    off: bool,
+    width: f32,
+) -> Div {
     h_flex()
-        .w(px(260.))
+        .w(px(width))
         .flex_none()
         .gap(px(12.))
         .items_center()
@@ -471,13 +488,8 @@ impl SettingsView {
         themes
     }
 
-    /// Thanh danh mục bên trái: nhân vật hiện tại, các mục, giao diện ở dưới.
-    fn rail(&mut self, cx: &mut Context<Self>) -> AnyElement {
-        let p = self.pal();
-        let current = self.cfg.name.trim().to_string();
-        let icon = self.thumb(&current).or_else(|| self.thumb("Miu"));
-        let look = crate::look::appearance(&self.cfg);
-        let tabs: &[Tab] = if self.hooks.autostart_set.is_some() {
+    fn tabs(&self) -> &'static [Tab] {
+        if self.hooks.autostart_set.is_some() {
             &[
                 Tab::Look,
                 Tab::Create,
@@ -488,9 +500,19 @@ impl SettingsView {
             ]
         } else {
             &[Tab::Look, Tab::Create, Tab::Display, Tab::Sound, Tab::Toys]
-        };
-        let mut nav = v_flex().gap(px(2.)).px(px(10.));
-        for &tab in tabs {
+        }
+    }
+
+    /// Bề rộng thanh trượt: hẹp lại khi cửa sổ là hộp nhỏ ở góc màn hình.
+    fn slider_w(&self) -> f32 {
+        if self.compact { 190.0 } else { 260.0 }
+    }
+
+    /// Thanh danh mục bên trái khi cửa sổ rộng.
+    fn rail(&mut self, cx: &mut Context<Self>) -> AnyElement {
+        let p = self.pal();
+        let mut nav = v_flex().gap(px(2.)).px(px(10.)).pt(px(12.));
+        for &tab in self.tabs() {
             let on = self.tab == tab;
             let soft = p.soft;
             nav = nav.child(
@@ -516,71 +538,105 @@ impl SettingsView {
                     .on_click(cx.listener(move |this, _, _, cx| this.open_tab(tab, cx))),
             );
         }
-        let themes = self.accent_picker(cx);
         v_flex()
-            .w(px(220.))
+            .w(px(200.))
             .flex_none()
             .h_full()
             .bg(hsla(p.panel))
             .border_r_1()
             .border_color(hsla(p.line))
-            .child(
-                h_flex()
-                    .gap(px(10.))
+            .child(nav)
+            .into_any_element()
+    }
+
+    /// Hàng tab trên cùng khi cửa sổ là hộp nhỏ; cuộn ngang được nếu không vừa.
+    fn tab_strip(&mut self, cx: &mut Context<Self>) -> AnyElement {
+        let p = self.pal();
+        let mut strip = h_flex()
+            .id("tab-strip")
+            .gap(px(2.))
+            .px(px(10.))
+            .overflow_x_scroll()
+            .bg(hsla(p.panel))
+            .border_b_1()
+            .border_color(hsla(p.line));
+        for &tab in self.tabs() {
+            let on = self.tab == tab;
+            let soft = p.soft;
+            strip = strip.child(
+                v_flex()
+                    .id(SharedString::from(format!("strip-{}", tab.label())))
+                    .flex_none()
+                    .pt(px(9.))
+                    .px(px(9.))
+                    .gap(px(7.))
                     .items_center()
-                    .px(px(16.))
-                    .pt(px(18.))
-                    .pb(px(14.))
+                    .text_size(px(13.))
+                    .cursor_pointer()
+                    .when(on, |d| d.font_weight(FontWeight::MEDIUM))
+                    .when(!on, |d| {
+                        d.text_color(hsla(p.muted))
+                            .hover(move |s| s.bg(hsla(soft).opacity(0.6)))
+                    })
+                    .rounded_t(px(6.))
+                    .child(tab.label())
                     .child(
                         div()
-                            .size(px(40.))
+                            .h(px(3.))
+                            .w_full()
+                            .rounded_t(px(2.))
+                            .when(on, |d| d.bg(hsla(p.accent))),
+                    )
+                    .on_click(cx.listener(move |this, _, _, cx| this.open_tab(tab, cx))),
+            );
+        }
+        strip.into_any_element()
+    }
+
+    /// Thanh tiêu đề tự vẽ: ảnh và tên nhân vật đang dùng; nút thu nhỏ, phóng to, đóng
+    /// là của hệ điều hành (trên Windows rê vào nút phóng to có khung xếp cửa sổ).
+    fn title_bar(&mut self) -> AnyElement {
+        let p = self.pal();
+        let current = self.cfg.name.trim().to_string();
+        let icon = self.thumb(&current).or_else(|| self.thumb("Miu"));
+        let look = crate::look::appearance(&self.cfg);
+        let who = if current.is_empty() {
+            "Miu".to_string()
+        } else {
+            current
+        };
+        TitleBar::new()
+            .bg(hsla(p.panel))
+            .border_b_1()
+            .border_color(hsla(p.line))
+            .child(
+                h_flex()
+                    .gap(px(8.))
+                    .items_center()
+                    .child(
+                        div()
+                            .size(px(22.))
                             .flex_none()
-                            .rounded(px(10.))
-                            .bg(hsla(p.card))
-                            .border_1()
-                            .border_color(hsla(p.line))
                             .flex()
                             .items_center()
                             .justify_center()
                             .children(
-                                icon.map(|im| img(im).size(px(34.)).object_fit(ObjectFit::Contain)),
+                                icon.map(|im| img(im).size(px(22.)).object_fit(ObjectFit::Contain)),
                             ),
                     )
-                    .child(
-                        v_flex()
-                            .min_w(px(0.))
-                            .child(
-                                div()
-                                    .text_size(px(14.))
-                                    .font_weight(FontWeight::SEMIBOLD)
-                                    .child(if current.is_empty() {
-                                        "Miu".to_string()
-                                    } else {
-                                        current
-                                    }),
-                            )
-                            .child(
-                                div()
-                                    .text_size(px(11.5))
-                                    .text_color(hsla(p.muted))
-                                    .truncate()
-                                    .child(look.species.name().to_string()),
-                            ),
-                    ),
-            )
-            .child(nav)
-            .child(div().flex_1())
-            .child(
-                v_flex()
-                    .gap(px(8.))
-                    .p(px(16.))
                     .child(
                         div()
-                            .text_size(px(12.))
-                            .text_color(hsla(p.muted))
-                            .child("Màu nhấn"),
+                            .text_size(px(13.))
+                            .font_weight(FontWeight::SEMIBOLD)
+                            .child("MiuDesk"),
                     )
-                    .child(themes),
+                    .child(
+                        div()
+                            .text_size(px(12.5))
+                            .text_color(hsla(p.muted))
+                            .truncate()
+                            .child(format!("{who} · {}", look.species.name().to_lowercase())),
+                    ),
             )
             .into_any_element()
     }
@@ -595,20 +651,27 @@ impl SettingsView {
                 .child(seg(p, "walk", "Đi dạo", false).on_click(
                     cx.listener(|this, _, _, cx| this.stage.update(cx, |s, _| s.walk())),
                 ));
-        for trick in Trick::ALL {
-            tricks = tricks.child(seg(p, trick.label(), trick.label(), false).on_click(
-                cx.listener(move |this, _, _, cx| this.stage.update(cx, |s, _| s.perform(trick))),
-            ));
-        }
+        // Chỉ hiện động tác hợp loài: gấu không nhảy cẫng, thỏ không đuổi đuôi.
+        let cfg = stage.read(cx).config().clone();
         let look = if self.tab == Tab::Create {
             Appearance::from_style(&self.editor.draft)
         } else {
             crate::look::appearance(&self.cfg)
         };
+        for trick in Trick::ALL.into_iter().filter(|t| t.available(&cfg)) {
+            // Nút ăn gọi theo món của loài: "Ăn cá", "Gặm xương"...
+            let label = match trick {
+                Trick::Eat => look.species.food().action_label(),
+                _ => trick.label(),
+            };
+            tricks = tricks.child(seg(p, trick.label(), label, false).on_click(
+                cx.listener(move |this, _, _, cx| this.stage.update(cx, |s, _| s.perform(trick))),
+            ));
+        }
         v_flex()
             .items_center()
             .gap(px(10.))
-            .p(px(16.))
+            .p(px(if self.compact { 10. } else { 16. }))
             .rounded(px(CARD_RADIUS))
             .bg(hsla(p.card))
             .border_1()
@@ -632,11 +695,28 @@ impl SettingsView {
                 self.stage_card(cx),
                 self.display_group(cx),
                 self.calm_group(cx),
+                self.look_group(cx),
             ],
             Tab::Sound => vec![self.sound_group(cx), self.sound_groups(cx)],
             Tab::Toys => vec![self.toys(cx)],
             Tab::System => vec![self.system_group(cx)],
         }
+    }
+
+    fn look_group(&mut self, cx: &mut Context<Self>) -> AnyElement {
+        let p = self.pal();
+        let picker = self.accent_picker(cx);
+        group(
+            p,
+            Some("Cửa sổ cài đặt"),
+            vec![row(
+                p,
+                "Màu nhấn",
+                Some("Màu của mục đang chọn, công tắc, thanh trượt."),
+                picker,
+            )],
+        )
+        .into_any_element()
     }
 
     fn name_group(&mut self) -> AnyElement {
@@ -656,6 +736,21 @@ impl SettingsView {
 
     fn display_group(&mut self, cx: &mut Context<Self>) -> AnyElement {
         let p = self.pal();
+        let mut fps = seg_track(p);
+        for rate in MAX_FPS {
+            fps = fps.child(
+                seg(
+                    p,
+                    &format!("fps-{rate}"),
+                    &rate.to_string(),
+                    self.cfg.max_fps == rate,
+                )
+                .on_click(cx.listener(move |this, _, _, cx| {
+                    this.cfg.max_fps = rate;
+                    this.save(cx);
+                })),
+            );
+        }
         group(
             p,
             Some("Kích thước và chuyển động"),
@@ -664,19 +759,19 @@ impl SettingsView {
                     p,
                     "Kích thước",
                     None,
-                    slider_control(p, &self.size, self.cfg.size, false),
+                    slider_control(p, &self.size, self.cfg.size, false, self.slider_w()),
                 ),
                 row(
                     p,
                     "Tốc độ chạy",
                     None,
-                    slider_control(p, &self.speed, self.cfg.speed, false),
+                    slider_control(p, &self.speed, self.cfg.speed, false, self.slider_w()),
                 ),
                 row(
                     p,
                     "Khoảng cách tới con trỏ",
                     Some("Xa hơn thì nhân vật đứng chờ cách con trỏ một quãng."),
-                    slider_control(p, &self.distance, self.cfg.distance, false),
+                    slider_control(p, &self.distance, self.cfg.distance, false, self.slider_w()),
                 ),
                 row(
                     p,
@@ -688,6 +783,12 @@ impl SettingsView {
                             this.cfg.polite = *on;
                             this.save(cx);
                         })),
+                ),
+                row(
+                    p,
+                    "Nhịp khung hình tối đa",
+                    Some("Thấp hơn thì nhẹ máy hơn."),
+                    fps,
                 ),
             ],
         )
@@ -719,7 +820,13 @@ impl SettingsView {
                     p,
                     "Độ rõ khi gõ phím",
                     Some("Nhân vật mờ đi để không che chữ."),
-                    slider_control(p, &self.typing, self.cfg.typing_opacity, false),
+                    slider_control(
+                        p,
+                        &self.typing,
+                        self.cfg.typing_opacity,
+                        false,
+                        self.slider_w(),
+                    ),
                 ),
                 row(p, "Tự ẩn khi để yên", None, hide),
             ],
@@ -749,7 +856,7 @@ impl SettingsView {
                     p,
                     "Âm lượng",
                     None,
-                    slider_control(p, &self.volume, self.cfg.volume, muted),
+                    slider_control(p, &self.volume, self.cfg.volume, muted, self.slider_w()),
                 ),
             ],
         )
@@ -841,38 +948,41 @@ impl SettingsView {
         grid.into_any_element()
     }
 
+    /// Trang nhân vật: hàng lọc theo nhóm rồi lưới thẻ (ảnh, tên, loài, lời giới thiệu).
     fn characters(&mut self, cx: &mut Context<Self>) -> AnyElement {
         let p = self.pal();
         let current = self.cfg.name.trim().to_lowercase();
+        let roster = Appearance::roster();
+        let total = roster.len();
+        let filter = self.char_group;
         let mut grid = div().flex().flex_wrap().gap(px(8.));
-        for (name, look) in Appearance::characters() {
-            let picked = current == name.to_lowercase();
-            let thumb = self.thumb(name);
-            let label = format!("{name}, {}", look.species.name().to_lowercase());
-            grid = grid.child(
-                tile(p, format!("char-{name}"), picked)
-                    .w(px(88.))
-                    .h(px(100.))
-                    .child(
-                        div()
-                            .h(px(66.))
-                            .flex()
-                            .items_end()
-                            .justify_center()
-                            .children(thumb.map(|im| {
-                                img(im)
-                                    .max_h(px(64.))
-                                    .max_w(px(78.))
-                                    .object_fit(ObjectFit::Contain)
-                            })),
-                    )
-                    .child(div().text_size(px(12.)).child(name))
-                    .on_click(cx.listener(move |this, _, window, cx| {
-                        this.pick_name(name, window, cx);
-                    }))
-                    .tooltip(move |window, cx| {
-                        gpui_component::tooltip::Tooltip::new(label.clone()).build(window, cx)
-                    }),
+        for c in roster
+            .into_iter()
+            .filter(|c| filter.is_none_or(|g| g == c.group))
+        {
+            let picked = current == c.name.to_lowercase();
+            grid = grid.child(self.character_card(p, c, picked, cx));
+        }
+        let mut chips = seg_track(p).child(
+            seg(p, "group-all", "Tất cả", self.char_group.is_none()).on_click(cx.listener(
+                |this, _, _, cx| {
+                    this.char_group = None;
+                    cx.notify();
+                },
+            )),
+        );
+        for g in miu_render::Group::ALL {
+            chips = chips.child(
+                seg(
+                    p,
+                    &format!("group-{g:?}"),
+                    g.name(),
+                    self.char_group == Some(g),
+                )
+                .on_click(cx.listener(move |this, _, _, cx| {
+                    this.char_group = Some(g);
+                    cx.notify();
+                })),
             );
         }
         v_flex()
@@ -887,10 +997,7 @@ impl SettingsView {
                             .text_size(px(12.5))
                             .font_weight(FontWeight::SEMIBOLD)
                             .text_color(hsla(p.muted))
-                            .child(format!(
-                                "Nhân vật dựng sẵn ({})",
-                                Appearance::characters().len()
-                            )),
+                            .child(format!("Nhân vật dựng sẵn ({total})")),
                     )
                     .child(
                         seg_track(p).child(seg(p, "surprise", "Ngẫu nhiên", false).on_click(
@@ -898,7 +1005,81 @@ impl SettingsView {
                         )),
                     ),
             )
+            .child(chips)
             .child(grid)
+            .into_any_element()
+    }
+
+    /// Một thẻ nhân vật: ảnh bên trái, tên, loài và một câu giới thiệu bên phải.
+    fn character_card(
+        &mut self,
+        p: &Palette,
+        c: miu_render::Character,
+        picked: bool,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let name = c.name;
+        let thumb = self.thumb(name);
+        let compact = self.compact;
+        tile(p, format!("char-{name}"), picked)
+            .when(compact, |d| d.w_full())
+            .when(!compact, |d| d.w(px(252.)))
+            .h(px(84.))
+            .child(
+                h_flex()
+                    .size_full()
+                    .gap(px(10.))
+                    .px(px(8.))
+                    .items_center()
+                    .child(
+                        div()
+                            .w(px(68.))
+                            .h(px(68.))
+                            .flex_none()
+                            .flex()
+                            .items_end()
+                            .justify_center()
+                            .children(thumb.map(|im| {
+                                img(im)
+                                    .max_h(px(66.))
+                                    .max_w(px(68.))
+                                    .object_fit(ObjectFit::Contain)
+                            })),
+                    )
+                    .child(
+                        v_flex()
+                            .flex_1()
+                            .min_w(px(0.))
+                            .gap(px(1.))
+                            .child(
+                                h_flex()
+                                    .gap(px(6.))
+                                    .items_baseline()
+                                    .child(
+                                        div()
+                                            .text_size(px(13.5))
+                                            .font_weight(FontWeight::SEMIBOLD)
+                                            .child(name),
+                                    )
+                                    .child(
+                                        div()
+                                            .text_size(px(11.5))
+                                            .text_color(hsla(p.muted))
+                                            .child(c.look.species.name()),
+                                    ),
+                            )
+                            .child(
+                                div()
+                                    .text_size(px(11.5))
+                                    .line_height(px(15.))
+                                    .text_color(hsla(p.muted))
+                                    .child(c.note),
+                            ),
+                    ),
+            )
+            .on_click(cx.listener(move |this, _, window, cx| {
+                this.pick_name(name, window, cx);
+            }))
             .into_any_element()
     }
 
@@ -906,6 +1087,7 @@ impl SettingsView {
     fn page(&mut self, cx: &mut Context<Self>) -> AnyElement {
         let p = self.pal();
         let body = self.page_body(cx);
+        let pad = if self.compact { 14. } else { 28. };
         v_flex()
             .flex_1()
             .min_w(px(0.))
@@ -915,8 +1097,8 @@ impl SettingsView {
                     .id("page")
                     .flex_1()
                     .overflow_y_scroll()
-                    .px(px(28.))
-                    .pt(px(22.))
+                    .px(px(pad))
+                    .pt(px(if self.compact { 16. } else { 22. }))
                     .pb(px(20.))
                     .gap(px(18.))
                     .child(
@@ -924,7 +1106,7 @@ impl SettingsView {
                             .gap(px(4.))
                             .child(
                                 div()
-                                    .text_size(px(20.))
+                                    .text_size(px(if self.compact { 17. } else { 20. }))
                                     .font_weight(FontWeight::SEMIBOLD)
                                     .child(self.tab.label()),
                             )
@@ -940,7 +1122,7 @@ impl SettingsView {
             .child(
                 h_flex()
                     .h(px(52.))
-                    .px(px(28.))
+                    .px(px(pad))
                     .justify_between()
                     .items_center()
                     .border_t_1()
@@ -964,15 +1146,34 @@ impl SettingsView {
 }
 
 impl Render for SettingsView {
-    fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let p = self.pal();
-        let rail = self.rail(cx);
+        // Hộp nhỏ ở góc thì tab nằm trên cùng; phóng to hay kéo rộng thì có thanh bên trái.
+        self.compact = window.viewport_size().width < px(COMPACT_BELOW);
+        let title = self.title_bar();
         let page = self.page(cx);
-        h_flex()
+        let body = if self.compact {
+            let strip = self.tab_strip(cx);
+            v_flex()
+                .flex_1()
+                .min_h(px(0.))
+                .child(strip)
+                .child(page)
+                .into_any_element()
+        } else {
+            let rail = self.rail(cx);
+            h_flex()
+                .flex_1()
+                .min_h(px(0.))
+                .child(rail)
+                .child(page)
+                .into_any_element()
+        };
+        v_flex()
             .size_full()
             .bg(hsla(p.page))
             .text_color(hsla(p.text))
-            .child(rail)
-            .child(page)
+            .child(title)
+            .child(body)
     }
 }

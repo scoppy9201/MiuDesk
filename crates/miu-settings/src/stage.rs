@@ -12,7 +12,8 @@ use std::time::Duration;
 use crate::preview::{Portrait, crop};
 
 /// Kích thước sân khấu, pixel logic.
-pub const WIDTH: f32 = 440.0;
+/// Vừa hộp cài đặt nhỏ ở góc màn hình (460 px trừ lề).
+pub const WIDTH: f32 = 400.0;
 pub const HEIGHT: f32 = 250.0;
 /// Mặt đất cách đáy khung.
 pub const GROUND: f32 = HEIGHT - 44.0;
@@ -70,6 +71,11 @@ impl Stage {
             self.renderer.set_appearance(look);
         }
         self.pet.set_config(pet_config(cfg, species));
+    }
+
+    /// Thông số hành vi của nhân vật đang đứng trên sân khấu.
+    pub fn config(&self) -> &PetConfig {
+        self.pet.config()
     }
 
     pub fn perform(&mut self, trick: Trick) {
@@ -177,7 +183,9 @@ mod tests {
         let start = stage.pet.position().x;
         stage.walk();
         run(&mut stage, 5.0);
-        assert!((stage.pet.position().x - start).abs() > WIDTH * 0.3);
+        // Đi dạo là đi sang hẳn một bên (dừng cách đích một quãng như khi theo con trỏ).
+        let x = stage.pet.position().x;
+        assert!((x - start).abs() > WIDTH * 0.25, "từ {start} tới {x}");
     }
 
     #[test]

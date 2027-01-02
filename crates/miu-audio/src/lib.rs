@@ -25,19 +25,51 @@ pub enum Sound {
     Yawn,
     /// Tiếng vui khi được vuốt ve: mèo "mrrr", cún rên khe khẽ, cáo "kékéké".
     Happy,
-    /// Tiếng rộp khi cắn cà rốt, giống nhau ở mọi loài.
+    /// Tiếng rộp giòn khi cắn cà rốt hay quả mọng. Các tiếng ăn giống nhau ở mọi giọng.
     Munch,
+    /// Nhai cá khô nhóp nhép, ướt và mềm.
+    Nibble,
+    /// Gặm xương rộp rộp, trầm và chắc.
+    Gnaw,
+    /// Liếm mật ong chùn chụt.
+    Lick,
+    /// Nhai tre rắc rắc, giòn gắt.
+    Crack,
 }
 
 impl Sound {
-    pub const ALL: [Sound; 6] = [
+    pub const ALL: [Sound; 10] = [
         Sound::Meow,
         Sound::Mew,
         Sound::Chirp,
         Sound::Yawn,
         Sound::Happy,
         Sound::Munch,
+        Sound::Nibble,
+        Sound::Gnaw,
+        Sound::Lick,
+        Sound::Crack,
     ];
+
+    /// Tiếng cắn một miếng của món ăn vặt `food`.
+    pub fn bite_of(food: miu_core::Food) -> Sound {
+        use miu_core::Food;
+        match food {
+            Food::Carrot | Food::Berry => Sound::Munch,
+            Food::Fish => Sound::Nibble,
+            Food::Bone => Sound::Gnaw,
+            Food::Honey => Sound::Lick,
+            Food::Bamboo => Sound::Crack,
+        }
+    }
+
+    /// Có phải tiếng ăn (giống nhau ở mọi giọng) không.
+    pub fn is_eating(self) -> bool {
+        matches!(
+            self,
+            Sound::Munch | Sound::Nibble | Sound::Gnaw | Sound::Lick | Sound::Crack
+        )
+    }
 }
 
 /// Giọng theo loài. Mỗi giọng có đủ bốn tiếng trong `Sound`, chỉ khác âm sắc và nhịp.

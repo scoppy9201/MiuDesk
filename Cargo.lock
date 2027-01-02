@@ -4169,6 +4169,7 @@ dependencies = [
 name = "miu-audio"
 version = "0.1.0"
 dependencies = [
+ "miu-core",
  "rodio",
 ]
 

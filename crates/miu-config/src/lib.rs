@@ -39,6 +39,8 @@ pub struct Config {
     pub quiet: Vec<String>,
     /// Nhân vật tự tạo. `name` trùng tên một kiểu ở đây thì dùng kiểu đó.
     pub styles: Vec<SavedStyle>,
+    /// Số khung hình mỗi giây tối đa, một trong `MAX_FPS`. Thấp hơn thì nhẹ máy hơn.
+    pub max_fps: u32,
 }
 
 /// Một nhân vật tự tạo, lưu dạng dữ liệu thô; `miu-settings` đổi sang `Style` để vẽ.
@@ -100,6 +102,7 @@ impl Default for Config {
             typing_opacity: 0.3,
             quiet: Vec::new(),
             styles: Vec::new(),
+            max_fps: 60,
         }
     }
 }
@@ -109,10 +112,7 @@ pub const SOUND_GROUPS: [(&str, &str); 4] = [
     ("calls", "Tiếng kêu khi thức dậy, giật mình"),
     ("play", "Tiếng khi vồ, vả, lăn ngửa"),
     ("yawn", "Tiếng ngáp"),
-    (
-        "purr",
-        "Gừ gừ, tiếng vui khi được vuốt ve và tiếng gặm cà rốt",
-    ),
+    ("purr", "Gừ gừ, tiếng vui khi được vuốt ve và tiếng ăn"),
 ];
 
 pub const SIZE_RANGE: (f32, f32) = (0.6, 1.6);
@@ -142,6 +142,9 @@ pub const HIDE_AFTER: [(u32, &str); 4] = [
     (900, "15 phút"),
 ];
 
+/// Các mức nhịp khung hình tối đa cho phép.
+pub const MAX_FPS: [u32; 3] = [30, 60, 120];
+
 /// Các giao diện của cửa sổ cài đặt: mã lưu trong tệp, tên hiển thị.
 pub const THEMES: [(&str, &str); 2] = [("ginger", "Gừng"), ("matcha", "Trà xanh")];
 
@@ -165,6 +168,12 @@ impl Config {
             self.toy = Config::default().toy;
         }
         self.hide_after = self.hide_after.min(24 * 3600);
+        // Giá trị lạ thì lấy mức gần nhất trong danh sách.
+        let fps = self.max_fps;
+        self.max_fps = MAX_FPS
+            .into_iter()
+            .min_by_key(|m| m.abs_diff(fps))
+            .unwrap_or(60);
         self.quiet
             .retain(|id| SOUND_GROUPS.iter().any(|(g, _)| g == id));
         self.quiet.sort();
@@ -415,6 +424,19 @@ mod tests {
         assert_eq!(cfg.name, "Bơ");
         assert_eq!(cfg.size, SIZE_RANGE.1);
         assert_eq!(cfg.volume, Config::default().volume);
+    }
+
+    #[test]
+    fn max_fps_snaps_to_the_nearest_allowed_rate() {
+        assert_eq!(Config::default().max_fps, 60);
+        for (raw, want) in [(0, 30), (45, 30), (50, 60), (144, 120), (u32::MAX, 120)] {
+            let cfg = Config {
+                max_fps: raw,
+                ..Config::default()
+            }
+            .clamped();
+            assert_eq!(cfg.max_fps, want, "{raw}");
+        }
     }
 
     #[test]

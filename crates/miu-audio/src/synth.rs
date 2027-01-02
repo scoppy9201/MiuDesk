@@ -136,38 +136,126 @@ pub fn synth(sound: Sound) -> Vec<f32> {
     cat(sound, 1.0)
 }
 
-/// Tiếng cắn cà rốt: ba tiếng tách giòn ngắn rồi một tiếng nhai nhỏ, như nhiễu qua
-/// bộ cộng hưởng cao, tắt rất nhanh.
-fn crunch() -> Vec<f32> {
+/// Một loạt tiếng nhiễu ngắn qua bộ cộng hưởng: mỗi tiếng là (dài, tần số, độ rộng dải,
+/// mức), cách nhau `gap` giây, tắt theo luỹ thừa `decay`. Nền của các tiếng ăn.
+fn bursts(seed: u32, hits: &[(f32, f32, f32, f32)], gap: f32, decay: i32, gain: f32) -> Vec<f32> {
     let sr = SAMPLE_RATE as f32;
-    let mut noise = Noise(0x2468_ace1);
+    let mut noise = Noise(seed);
     let mut out = Vec::new();
-    for (i, (len, freq, level)) in [
-        (0.03, 2600.0, 1.0),
-        (0.025, 3400.0, 0.7),
-        (0.035, 2200.0, 0.85),
-        (0.05, 1500.0, 0.35),
-    ]
-    .into_iter()
-    .enumerate()
-    {
+    for (i, &(len, freq, bandwidth, level)) in hits.iter().enumerate() {
         if i > 0 {
-            out.extend(std::iter::repeat_n(0.0, (0.035 * sr) as usize));
+            out.extend(std::iter::repeat_n(0.0, (gap * sr) as usize));
         }
         let mut r = Resonator::default();
         let n = (len * sr) as usize;
         for k in 0..n {
             let t = k as f32 / n as f32;
-            let env = (1.0 - t).powi(3) * level;
-            out.push(r.step(noise.next(), freq, 900.0) * env);
+            let env = (1.0 - t).powi(decay) * level;
+            out.push(r.step(noise.next(), freq, bandwidth) * env);
         }
     }
-    normalize(&mut out, 0.45);
+    normalize(&mut out, gain);
     out
+}
+
+/// Tiếng cắn cà rốt: ba tiếng tách giòn ngắn rồi một tiếng nhai nhỏ, như nhiễu qua
+/// bộ cộng hưởng cao, tắt rất nhanh.
+fn crunch() -> Vec<f32> {
+    let hits = [
+        (0.03, 2600.0, 900.0, 1.0),
+        (0.025, 3400.0, 900.0, 0.7),
+        (0.035, 2200.0, 900.0, 0.85),
+        (0.05, 1500.0, 900.0, 0.35),
+    ];
+    bursts(0x2468_ace1, &hits, 0.035, 3, 0.45)
+}
+
+/// Nhai cá khô "nhóp nhép": tiếng ướt, dải rộng ở tần số giữa, nhịp chậm, tắt mềm.
+fn nibble() -> Vec<f32> {
+    let hits = [
+        (0.07, 1100.0, 500.0, 1.0),
+        (0.06, 800.0, 450.0, 0.8),
+        (0.08, 1300.0, 550.0, 0.9),
+        (0.07, 700.0, 400.0, 0.6),
+    ];
+    bursts(0x51ab_0f15, &hits, 0.055, 2, 0.4)
+}
+
+/// Gặm xương "rộp rộp": trầm hơn cà rốt, tiếng chắc, có độ vang của xương cứng.
+fn gnaw() -> Vec<f32> {
+    let hits = [
+        (0.05, 900.0, 350.0, 1.0),
+        (0.045, 650.0, 300.0, 0.85),
+        (0.06, 1100.0, 400.0, 0.9),
+    ];
+    let mut out = bursts(0x0b0e_5eed, &hits, 0.08, 3, 0.5);
+    // Một tiếng "cộc" trầm khi răng nghiến vào xương.
+    let sr = SAMPLE_RATE as f32;
+    let n = (0.05 * sr) as usize;
+    for k in 0..n.min(out.len()) {
+        let t = k as f32 / n as f32;
+        out[k] += (TAU * 180.0 * k as f32 / sr).sin() * (1.0 - t).powi(3) * 0.3;
+    }
+    normalize(&mut out, 0.5);
+    out
+}
+
+/// Liếm mật ong "chùn chụt": hai tiếng chụt, cao độ tụt nhanh, lẫn chút nhiễu ướt.
+fn lick() -> Vec<f32> {
+    let sr = SAMPLE_RATE as f32;
+    let smack = |seed: u32, from: f32, to: f32| {
+        let n = (0.06 * sr) as usize;
+        let mut noise = Noise(seed);
+        let mut r = Resonator::default();
+        let mut phase = 0.0f32;
+        (0..n)
+            .map(|k| {
+                let t = k as f32 / n as f32;
+                phase = (phase + (from + (to - from) * t.sqrt()) / sr).fract();
+                let wet = r.step(noise.next(), 1400.0, 700.0) * 2.0;
+                ((TAU * phase).sin() + wet) * (1.0 - t).powi(3) * (t * 40.0).min(1.0)
+            })
+            .collect::<Vec<f32>>()
+    };
+    let mut out = join(
+        &[
+            smack(0x11c4_0001, 1500.0, 500.0),
+            smack(0x11c4_0002, 1700.0, 600.0),
+        ],
+        0.09,
+    );
+    normalize(&mut out, 0.4);
+    out
+}
+
+/// Nhai tre "rắc rắc": tràng tiếng tách cao, gắt, sát nhau như thớ tre gãy.
+fn crack() -> Vec<f32> {
+    let hits = [
+        (0.015, 4200.0, 1500.0, 1.0),
+        (0.012, 3600.0, 1500.0, 0.8),
+        (0.018, 4600.0, 1600.0, 0.9),
+        (0.014, 3200.0, 1400.0, 0.7),
+        (0.04, 2400.0, 1200.0, 0.4),
+    ];
+    bursts(0x0ba3_b000, &hits, 0.03, 4, 0.5)
+}
+
+/// Tiếng ăn, giống nhau ở mọi giọng.
+fn eating(sound: Sound) -> Vec<f32> {
+    match sound {
+        Sound::Nibble => nibble(),
+        Sound::Gnaw => gnaw(),
+        Sound::Lick => lick(),
+        Sound::Crack => crack(),
+        _ => crunch(),
+    }
 }
 
 /// Tổng hợp một tiếng theo giọng của loài.
 pub fn synth_voice(voice: Voice, sound: Sound) -> Vec<f32> {
+    if sound.is_eating() {
+        return eating(sound);
+    }
     match voice {
         Voice::Cat => cat(sound, 1.0),
         Voice::Tiger => {
@@ -213,7 +301,7 @@ fn fox(sound: Sound) -> Vec<f32> {
             let ke = Tone::short(0.06, &[(0.0, 1250.0), (1.0, 1450.0)], 1100.0, 2600.0, 0.3);
             join(&[ke.clone(), ke.clone(), ke], 0.04)
         }
-        Sound::Munch => crunch(),
+        s @ (Sound::Munch | Sound::Nibble | Sound::Gnaw | Sound::Lick | Sound::Crack) => eating(s),
     }
 }
 
@@ -255,7 +343,9 @@ fn bunny(sound: Sound) -> Vec<f32> {
             let sniff = Tone::short(0.05, &[(0.0, 1800.0), (1.0, 1700.0)], 2500.0, 4200.0, 0.85);
             join(&[sniff.clone(), sniff.clone(), sniff], 0.05)
         }
-        Sound::Munch => return crunch(),
+        s @ (Sound::Munch | Sound::Nibble | Sound::Gnaw | Sound::Lick | Sound::Crack) => {
+            return eating(s);
+        }
     };
     // Thỏ kêu rất khẽ.
     normalize(&mut buf, 0.35);
@@ -305,7 +395,7 @@ fn bear(sound: Sound) -> Vec<f32> {
             },
             1.0,
         ),
-        Sound::Munch => crunch(),
+        s @ (Sound::Munch | Sound::Nibble | Sound::Gnaw | Sound::Lick | Sound::Crack) => eating(s),
     }
 }
 
@@ -344,7 +434,7 @@ fn dog(sound: Sound) -> Vec<f32> {
             };
             join(&[whine(780.0, 1100.0), whine(850.0, 1200.0)], 0.08)
         }
-        Sound::Munch => crunch(),
+        s @ (Sound::Munch | Sound::Nibble | Sound::Gnaw | Sound::Lick | Sound::Crack) => eating(s),
     }
 }
 
@@ -352,7 +442,7 @@ fn dog(sound: Sound) -> Vec<f32> {
 fn cat(sound: Sound, pitch: f32) -> Vec<f32> {
     let fade = [(0.0, 0.0), (0.08, 1.0), (0.7, 0.9), (1.0, 0.0)];
     match sound {
-        Sound::Munch => crunch(),
+        s @ (Sound::Munch | Sound::Nibble | Sound::Gnaw | Sound::Lick | Sound::Crack) => eating(s),
         // "mi-ao": cao dần rồi hạ, nguyên âm i → a → u.
         Sound::Meow => render(
             &Tone {
@@ -566,6 +656,29 @@ mod tests {
         }
         assert_eq!(synth_voice(Voice::Cat, Sound::Meow), synth(Sound::Meow));
         assert_ne!(synth_voice(Voice::Dog, Sound::Meow), synth(Sound::Meow));
+    }
+
+    #[test]
+    fn every_food_has_its_own_bite_sound() {
+        use miu_core::Food;
+        let sounds: Vec<Sound> = [
+            Food::Carrot,
+            Food::Fish,
+            Food::Bone,
+            Food::Honey,
+            Food::Bamboo,
+        ]
+        .into_iter()
+        .map(Sound::bite_of)
+        .collect();
+        for i in 0..sounds.len() {
+            assert!(sounds[i].is_eating());
+            for j in i + 1..sounds.len() {
+                assert_ne!(synth(sounds[i]), synth(sounds[j]), "{:?}", sounds[i]);
+            }
+        }
+        // Tiếng ăn không đổi theo giọng.
+        assert_eq!(synth_voice(Voice::Bear, Sound::Gnaw), synth(Sound::Gnaw));
     }
 
     #[test]

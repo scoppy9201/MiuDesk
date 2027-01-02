@@ -288,14 +288,15 @@ impl SettingsView {
     /// nền, giữ phụ kiện đang chọn.
     fn species_group(&mut self, cx: &mut Context<Self>) -> AnyElement {
         let p = self.pal();
-        let mut grid = h_flex().gap(px(6.));
+        let compact = self.compact;
+        // Ô cố định bề rộng, xuống dòng theo bề rộng cửa sổ.
+        let mut grid = h_flex().flex_wrap().gap(px(6.));
         for species in Species::ALL {
             let thumb = self.look_thumb(Appearance::from_style(&starter(species)));
             let picked = self.editor.draft.species == species;
             grid = grid.child(
                 tile(p, format!("species-{}", species.id()), picked)
-                    .flex_1()
-                    .min_w(px(0.))
+                    .w(px(if compact { 92. } else { 100. }))
                     .h(px(96.))
                     .child(
                         div()
@@ -422,7 +423,7 @@ impl SettingsView {
                 ),
             );
         }
-        let mut rows = vec![row(p, "Đeo trên cổ", None, kinds)];
+        let mut rows = vec![row(p, "Đeo", None, kinds)];
         if d.accessory != Accessory::None {
             let colors = self.palette_row(Paint::Accessory, &TRIM_SWATCHES, d.accessory_color, cx);
             rows.push(stacked(p, "Màu phụ kiện", "", colors));
@@ -444,7 +445,7 @@ impl SettingsView {
                     label,
                     (!hint.is_empty()).then_some(*hint),
                     h_flex()
-                        .w(px(260.))
+                        .w(px(self.slider_w()))
                         .flex_none()
                         .gap(px(12.))
                         .items_center()
@@ -475,6 +476,7 @@ impl SettingsView {
             .bg(hsla(p.card))
             .border_1()
             .border_color(hsla(p.line))
+            .flex_wrap()
             .child(div().w(px(200.)).child(Input::new(&self.editor.name)))
             .child(
                 seg_track(p)
@@ -722,6 +724,7 @@ fn starter(species: Species) -> Style {
 fn short_name(species: Species) -> &'static str {
     match species {
         Species::Hamster => "Hamster",
+        Species::RedPanda => "Gấu đỏ",
         s => s.name(),
     }
 }

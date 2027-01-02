@@ -7,6 +7,7 @@ interface MiuExports {
     miu_set_palette(index: number): void
     miu_set_toy(kind: number): void
     miu_feed(): void
+    miu_food(): number
     miu_update(dt: number, x: number, y: number, press: number, held: number, scroll: number): void
     miu_hits(x: number, y: number): number
     miu_held(): number
@@ -38,10 +39,13 @@ export const petVisible = ref(true)
 
 export const soundOn = ref(false)
 
+/** Món ăn vặt của loài đang chọn, chỉ số trong `foods` (content.ts). */
+export const petFood = ref(0)
+
 /** Đồ chơi khi rảnh: 0 không chơi, 1 cuộn len, 2 chuột đồ chơi, 3 lông vũ. */
 export const petToy = ref(1)
 
-/** Đưa cho nhân vật một củ cà rốt. */
+/** Đưa cho nhân vật món ăn vặt của loài. */
 export function feed() {
     wasm?.miu_feed()
 }
@@ -108,7 +112,7 @@ function handleEvents(bits: number) {
     let kind = [1, 2, 4, 8].findIndex((b) => bits & b)
     if (kind < 0 && bits & 32) kind = 5
     if (kind >= 0) play(buffers[kind])
-    // 2048: cắn một miếng cà rốt, tiếng rộp phát chồng lên tiếng khác.
+    // 2048: cắn một miếng món ăn vặt, tiếng ăn phát chồng lên tiếng khác.
     if (bits & 2048) play(buffers[6])
     purr?.gain.gain.setTargetAtTime(bits & 16 ? 0.35 : 0, audio.currentTime, 0.3)
 }
@@ -126,6 +130,7 @@ export function setName(name: string) {
     const len = wasm.miu_set_name(bytes.length)
     const text = new Uint8Array(wasm.memory.buffer, wasm.miu_text_buffer(), len)
     petDescription.value = new TextDecoder().decode(text)
+    petFood.value = wasm.miu_food()
     // Mỗi loài một giọng: nạp lại tiếng kêu và vòng gừ gừ.
     if (audio) {
         buffers = loadSounds(audio, wasm)

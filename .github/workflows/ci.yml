@@ -93,11 +93,13 @@ jobs:
       - name: Kiểm thử
         run: cargo test --locked --workspace
       - name: Build bản release
-        run: cargo build --locked --release -p miudesk
+        run: cargo build --locked --release -p miudesk -p miudesk-settings
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: miudesk-windows
-          path: target/release/miudesk.exe
+          path: |
+            target/release/miudesk.exe
+            target/release/miudesk-settings.exe
           retention-days: 14
 
   website:

@@ -4,12 +4,14 @@
 //! nên mượt ở mọi kích thước và dễ đổi màu, phụ kiện.
 
 mod appearance;
+mod look;
 mod palette;
 mod roster;
 mod sdf;
 mod style;
 
 pub use appearance::{Accessory, Appearance, Patch, Pattern, Species};
+pub use look::{appearance, to_saved, to_style};
 pub use palette::{Palette, Rgb};
 pub use roster::{Character, Group};
 pub use style::{EYE_SWATCHES, FUR_SWATCHES, SHAPE_RANGE, Style, TRIM_SWATCHES};

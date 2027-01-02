@@ -33,7 +33,7 @@ impl Look {
         player: &mut Option<Player>,
         tray: &Tray,
     ) -> Result<(), Box<dyn Error>> {
-        renderer.set_appearance(miu_settings::appearance(&self.cfg));
+        renderer.set_appearance(miu_render::appearance(&self.cfg));
         renderer.set_scale(self.cfg.render_scale(self.dpi));
         let (w, h) = renderer.size();
         overlay.resize(w, h)?;
@@ -130,7 +130,11 @@ pub fn run() -> Result<(), Box<dyn Error>> {
             .or_else(|| overlay.take_hotkey().then_some(Action::TogglePause));
         match action {
             Some(Action::Quit) => break,
-            Some(Action::OpenSettings) => open_settings(),
+            Some(Action::OpenSettings) => {
+                if let Err(e) = open_settings() {
+                    eprintln!("Không mở được cửa sổ cài đặt: {e}");
+                }
+            }
             Some(Action::TogglePause) => {
                 paused = !paused;
                 overlay.set_visible(!paused);
@@ -384,13 +388,18 @@ fn play_sounds(pet: &mut Pet, player: &Option<Player>, cfg: &Config) {
     p.rest();
 }
 
-/// Mở cửa sổ cài đặt trong một tiến trình riêng để vòng lặp vẽ mèo không bị chặn.
-fn open_settings() {
-    let result = std::env::current_exe()
-        .and_then(|exe| std::process::Command::new(exe).arg("--settings").spawn());
-    if let Err(e) = result {
-        eprintln!("Không mở được cửa sổ cài đặt: {e}");
-    }
+/// Tệp cửa sổ cài đặt, đặt cùng thư mục với `miudesk.exe`.
+const SETTINGS_EXE: &str = "miudesk-settings.exe";
+
+/// Mở cửa sổ cài đặt trong tiến trình riêng (`miudesk-settings.exe` nằm cạnh), để con vật
+/// không phải nạp GPUI và vòng lặp vẽ không bị chặn.
+pub fn open_settings() -> Result<(), String> {
+    let exe = std::env::current_exe().map_err(|e| e.to_string())?;
+    let path = exe.with_file_name(SETTINGS_EXE);
+    std::process::Command::new(&path)
+        .spawn()
+        .map(drop)
+        .map_err(|e| format!("không mở được {}: {e}", path.display()))
 }
 
 fn name_from_args(args: impl Iterator<Item = String>) -> Option<String> {

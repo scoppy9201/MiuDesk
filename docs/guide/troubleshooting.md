@@ -10,7 +10,7 @@ order: 8
 Tệp `miudesk.exe` chưa được ký số, nên SmartScreen có thể hiện "Windows đã bảo vệ máy tính của bạn".
 
 1. Chắc chắn bạn tải từ trang [Releases](https://github.com/scoppy9201/MiuDesk/releases) chính thức.
-2. So mã SHA-256 của tệp với tệp `.sha256` đi kèm bản phát hành:
+2. So mã SHA-256 của tệp với `SHA256SUMS.txt` đi kèm bản phát hành:
 
    ```powershell
    Get-FileHash .\miudesk.exe -Algorithm SHA256

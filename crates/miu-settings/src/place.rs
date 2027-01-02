@@ -59,7 +59,7 @@ fn set_native(window: &Window, to: Bounds<Pixels>) -> bool {
     let k = window.scale_factor();
     let px = |v: Pixels| (f32::from(v) * k).round() as i32;
     let hwnd = HWND(h.hwnd.get() as *mut _);
-    // SAFETY: hwnd là cửa sổ của chính tiến trình này, lấy từ GPUI ngay trước khi gọi.
+    // AN TOÀN: hwnd là cửa sổ của chính tiến trình này, lấy từ GPUI ngay trước khi gọi.
     unsafe {
         SetWindowPos(
             hwnd,

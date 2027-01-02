@@ -45,7 +45,7 @@ impl Portrait {
 fn sitting() -> Pose {
     Pose {
         sit: 1.0,
-        heading: -0.82,
+        heading: miu_render::PORTRAIT_HEADING,
         ..Pose::default()
     }
 }

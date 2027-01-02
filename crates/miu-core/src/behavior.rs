@@ -521,8 +521,8 @@ const DESIGN_BODY_HEIGHT: f32 = 45.0;
 /// Hệ số co của mặt đất khi đổi chuyển động dọc màn hình thành đi vào sâu.
 const GROUND_DEPTH: f32 = 0.62;
 /// Góc quay mặt về phía người xem, lệch 3/4 sang trái hoặc phải.
-const FACE_VIEWER_RIGHT: f32 = -0.82;
-const FACE_VIEWER_LEFT: f32 = -2.32;
+const FACE_VIEWER_RIGHT: f32 = -1.2;
+const FACE_VIEWER_LEFT: f32 = -1.94;
 
 impl Pet {
     pub fn new(cfg: PetConfig, pos: Vec2) -> Self {

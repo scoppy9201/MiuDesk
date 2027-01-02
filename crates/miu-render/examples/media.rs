@@ -108,7 +108,7 @@ fn characters(dir: &str, r: &mut CatRenderer) {
     for (i, (_, look)) in all.into_iter().enumerate() {
         r.set_appearance(look);
         let pose = Pose {
-            heading: -0.82,
+            heading: miu_render::PORTRAIT_HEADING,
             ..Pose::default()
         };
         let skel = miu_core::rig::target_skeleton(&pose);

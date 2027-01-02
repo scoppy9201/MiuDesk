@@ -40,6 +40,7 @@ order: 7
 | Để cáo hoặc thỏ rảnh một lúc | Đứng im nghe ngóng: dỏng tai, nghiêng đầu sang trái rồi sang phải. |
 | Để heo hoặc cún rảnh một lúc | Cúi mõm sát đất đánh hơi, quét qua hai bên, mũi hít từng nhịp ngắn. |
 | Bấm chuột giữa vào nhím | Không nảy lên như loài khác mà cuộn tròn thành quả bóng gai, nằm im chừng một giây rưỡi rồi mới mở ra. |
+| Để rái cá rảnh một lúc | Ngồi chụm hai tay trước ngực xoa qua xoa lại như chà hòn sỏi, đầu cúi nhìn tay, thỉnh thoảng ngẩng lên. |
 | Để ong rảnh một lúc | Nhảy điệu lắc: lượn hình số 8, tới đoạn giữa thì lắc mông thật nhanh. |
 | Để con trỏ đứng yên sát nhân vật | Nghiêng đầu tò mò, một tai cụp một tai dỏng, hiện dấu hỏi nhỏ. |
 

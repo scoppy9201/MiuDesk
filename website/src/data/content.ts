@@ -32,6 +32,7 @@ export const stateLabels = [
     'Nghe ngóng gì đó…',
     'Cúi mõm đánh hơi…',
     'Nhảy lắc báo chỗ có mật',
+    'Chụm tay xoa xoa',
 ]
 
 /** Món ăn vặt theo loài, thứ tự khớp `Food::ALL` (miu_food): nút cho ăn và dòng trạng thái. */
@@ -103,6 +104,7 @@ export const habits = [
     { kind: 16, who: 'Cam Cam', species: 'Cáo, thỏ, chuột, hươu, bê, dê, sóc', title: 'Nghe ngóng', body: 'Dỏng tai, nghiêng đầu chậm sang trái rồi sang phải.' },
     { kind: 17, who: 'Ủn Ỉn', species: 'Heo, cún', title: 'Đánh hơi', body: 'Cúi mõm sát đất, quét qua hai bên, mũi hít từng nhịp ngắn.' },
     { kind: 19, who: 'Gai Gai', species: 'Nhím', title: 'Cuộn tròn', body: 'Giật mình là cuộn thành quả bóng gai, nằm im một lúc rồi mới hé mắt mở ra.' },
+    { kind: 20, who: 'Rái Rái', species: 'Rái cá', title: 'Xoa tay', body: 'Ngồi chụm hai tay trước ngực xoa xoa như chà hòn sỏi, thỉnh thoảng ngẩng lên nhìn bạn.' },
     { kind: 18, who: 'Mật Ngọt', species: 'Ong', title: 'Nhảy lắc', body: 'Lượn hình số 8, tới đoạn giữa thì lắc mông thật nhanh.' },
 ]
 

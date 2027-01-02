@@ -11,6 +11,7 @@ mod style;
 
 pub use appearance::{Accessory, Appearance, Patch, Pattern, Species};
 pub use palette::{Palette, Rgb};
+pub use roster::{Character, Group};
 pub use style::{EYE_SWATCHES, FUR_SWATCHES, SHAPE_RANGE, Style, TRIM_SWATCHES};
 pub use tiny_skia::Pixmap;
 

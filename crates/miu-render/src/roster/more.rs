@@ -56,6 +56,22 @@ const SQUIRREL_RED: [Rgb; 5] = [
     [250, 228, 200],
     [82, 44, 22],
 ];
+/// Nhím nâu: gai nâu sẫm, mặt và bụng kem.
+const HEDGEHOG_BROWN: [Rgb; 5] = [
+    [226, 198, 162],
+    [200, 170, 134],
+    [92, 64, 44],
+    [252, 236, 214],
+    [70, 48, 34],
+];
+/// Nhím trắng: gai màu kem sữa, mặt trắng.
+const HEDGEHOG_PALE: [Rgb; 5] = [
+    [232, 220, 202],
+    [210, 196, 176],
+    [178, 158, 134],
+    [255, 250, 242],
+    [112, 94, 80],
+];
 /// Sóc xám bụng trắng.
 const SQUIRREL_GRAY: [Rgb; 5] = [
     [150, 146, 146],
@@ -288,7 +304,7 @@ const FOX_RED: [Rgb; 5] = [
     [92, 44, 24],
 ];
 
-pub(super) const SPECS: [Spec; 57] = [
+pub(super) const SPECS: [Spec; 61] = [
     Spec {
         name: "Mây",
         group: Group::Cat,
@@ -1028,6 +1044,58 @@ pub(super) const SPECS: [Spec; 57] = [
         eye: EYE_DARK,
         wear: (Accessory::Mask, "xanh", [50, 150, 210]),
         trims: [SQUIRREL_GRAY[2], SQUIRREL_GRAY[0], SQUIRREL_GRAY[0]],
+        shape: ONE,
+    },
+    Spec {
+        name: "Gai Gai",
+        group: Group::Friend,
+        note: "Nhím nâu nhút nhát, hơi động là cuộn tròn thành quả bóng gai.",
+        species: Species::Hedgehog,
+        pattern: Pattern::Solid,
+        fur_name: "nâu",
+        coat: HEDGEHOG_BROWN,
+        eye: EYE_DARK,
+        wear: NONE,
+        trims: [HEDGEHOG_BROWN[0], HEDGEHOG_BROWN[3], HEDGEHOG_BROWN[0]],
+        shape: [1.08, 1.0, 1.05, 1.0],
+    },
+    Spec {
+        name: "Sữa Chua",
+        group: Group::Friend,
+        note: "Nhím trắng gai mềm, lon ton đi tìm quả mọng.",
+        species: Species::Hedgehog,
+        pattern: Pattern::Solid,
+        fur_name: "kem",
+        coat: HEDGEHOG_PALE,
+        eye: EYE_DARK,
+        wear: (Accessory::Bow, "hồng", [240, 120, 160]),
+        trims: [HEDGEHOG_PALE[0], HEDGEHOG_PALE[3], HEDGEHOG_PALE[0]],
+        shape: ONE,
+    },
+    Spec {
+        name: "Chôm Chôm",
+        group: Group::Festive,
+        note: "Nhím đội mũ Noel, gai cắm đầy kẹo giả làm cây thông nhỏ.",
+        species: Species::Hedgehog,
+        pattern: Pattern::Solid,
+        fur_name: "nâu",
+        coat: HEDGEHOG_BROWN,
+        eye: EYE_DARK,
+        wear: (Accessory::SantaHat, "đỏ", [214, 50, 50]),
+        trims: [HEDGEHOG_BROWN[0], HEDGEHOG_BROWN[3], HEDGEHOG_BROWN[0]],
+        shape: ONE,
+    },
+    Spec {
+        name: "Giáp Gai",
+        group: Group::Hero,
+        note: "Nhím khoác áo choàng tím, cuộn tròn lăn vèo đi cứu bạn.",
+        species: Species::Hedgehog,
+        pattern: Pattern::Solid,
+        fur_name: "nâu",
+        coat: HEDGEHOG_BROWN,
+        eye: EYE_DARK,
+        wear: (Accessory::Cape, "tím", [130, 80, 190]),
+        trims: [HEDGEHOG_BROWN[0], HEDGEHOG_BROWN[3], HEDGEHOG_BROWN[0]],
         shape: ONE,
     },
 ];

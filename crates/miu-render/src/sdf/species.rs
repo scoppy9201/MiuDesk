@@ -236,9 +236,169 @@ fn draw_mane(pm: &mut Pixmap, s: &Skeleton, look: &Appearance, f: &Frame) {
     }
 }
 
+/// Vòng gai của nhím trên màn hình: tâm, nửa trục dọc thân, nửa trục ngang, góc xoay và
+/// dấu của phía lưng. Khi cuộn tròn hông dồn về ngực nên vòng gần tròn.
+struct QuillRing {
+    center: V2,
+    half: f32,
+    ry: f32,
+    rot: f32,
+    back: f32,
+}
+
+impl QuillRing {
+    fn new(s: &Skeleton, look: &Appearance, f: &Frame) -> Self {
+        let k = f.scale;
+        let (hips, chest) = (f.to_screen(s.hips), f.to_screen(s.chest));
+        let head = f.to_screen(s.head);
+        let body_r = CHEST_R * look.chubby * k;
+        let nape = chest.lerp(head, 0.45);
+        let axis = nape - hips;
+        let rot = axis.y.atan2(axis.x);
+        // Trục y của elip quay ra màn hình thành (-sin, cos): phía lưng (y màn hình âm)
+        // ngược dấu với cos.
+        let back = if rot.cos() > 0.0 { -1.0 } else { 1.0 };
+        Self {
+            center: hips.lerp(nape, 0.45) + V2::new(0.0, -0.25 * body_r),
+            half: axis.length() * 0.5 + body_r * 0.85,
+            ry: body_r * 1.05,
+            rot,
+            back,
+        }
+    }
+
+    /// Điểm trên vòng ở góc `a` (0..π là nửa phía lưng), phóng theo `grow`.
+    fn at(&self, a: f32, grow: f32) -> V2 {
+        let a = a * self.back;
+        let (x, y) = (a.cos() * self.half * grow, a.sin() * self.ry * grow);
+        let (c, s) = (self.rot.cos(), self.rot.sin());
+        self.center + V2::new(x * c - y * s, x * s + y * c)
+    }
+}
+
+/// Gai xoè ra sau thân: chân gai bị thân che, chóp ló ra thành viền xù.
+fn draw_quills(pm: &mut Pixmap, s: &Skeleton, look: &Appearance, f: &Frame) {
+    let k = f.scale;
+    let pal = &look.palette;
+    let ring = QuillRing::new(s, look, f);
+    let n = 15;
+    for (layer, shift) in [(1.42_f32, 0.0), (1.28, 0.5)] {
+        let color = if shift == 0.0 {
+            pal.stripe
+        } else {
+            darken(pal.stripe, 0.85)
+        };
+        for i in 0..n {
+            let t = (i as f32 + shift) / n as f32;
+            let a = (-0.06 + 1.12 * t) * std::f32::consts::PI;
+            let wobble = 1.0 + 0.07 * (((i * 5) % 3) as f32 - 1.0);
+            let tri = [
+                ring.at(a - 0.11, 0.8),
+                ring.at(a, layer * wobble),
+                ring.at(a + 0.11, 0.8),
+            ];
+            if let Some(path) = line(&tri) {
+                fill(pm, &path, color, 1.0);
+                stroke(pm, &path, pal.outline, 0.9, 0.9 * k.sqrt());
+            }
+        }
+    }
+}
+
+/// Nhím cuộn tròn: phủ một quả bóng gai lên cả khối, hiện dần theo mức cuộn `curl`.
+pub(super) fn draw_curled_ball(
+    pm: &mut Pixmap,
+    s: &Skeleton,
+    look: &Appearance,
+    f: &Frame,
+    curl: f32,
+) {
+    if look.species != Species::Hedgehog {
+        return;
+    }
+    let a = smoothstep(0.45, 0.9, curl);
+    if a <= 0.0 {
+        return;
+    }
+    let k = f.scale;
+    let pal = &look.palette;
+    let pts3 = [s.hips, s.chest, s.head];
+    let center = pts3
+        .iter()
+        .map(|&p| f.to_screen(p))
+        .fold(V2::new(0.0, 0.0), |acc, p| acc + p * (1.0 / 3.0));
+    let far = pts3
+        .iter()
+        .map(|&p| (f.to_screen(p) - center).length())
+        .fold(0.0_f32, f32::max);
+    let r = far + CHEST_R * look.chubby * k * 0.95;
+    let teeth = 26;
+    let pts: Vec<V2> = (0..teeth * 2)
+        .map(|i| {
+            let t = i as f32 / (teeth * 2) as f32 * std::f32::consts::TAU;
+            let rr = if i % 2 == 0 { r } else { r * 1.13 };
+            center + V2::new(t.cos() * rr, t.sin() * rr * 0.92)
+        })
+        .collect();
+    if let Some(path) = line(&pts) {
+        fill(pm, &path, darken(pal.stripe, 0.92), a);
+        stroke(pm, &path, pal.outline, 0.9 * a, 0.9 * k.sqrt());
+    }
+    for i in 0..14 {
+        let t = (i as f32 + 0.3) / 14.0 * std::f32::consts::TAU;
+        let d = V2::new(t.cos(), t.sin() * 0.92);
+        let depth = 0.45 + 0.25 * ((i * 7 % 3) as f32 / 2.0);
+        if let Some(path) = line(&[center + d * (r * depth), center + d * (r * (depth + 0.3))]) {
+            stroke(pm, &path, pal.cream, 0.55 * a, 1.1 * k);
+        }
+    }
+}
+
+/// Áo gai phủ nửa trên lưng, vẽ ngay sau lớp thân nên đầu vẫn đè lên. Mép trên lởm chởm
+/// răng cưa, thêm vài nét gai sáng cho ra chất gai.
+pub(super) fn draw_quill_coat(pm: &mut Pixmap, s: &Skeleton, look: &Appearance, f: &Frame) {
+    if look.species != Species::Hedgehog {
+        return;
+    }
+    let k = f.scale;
+    let pal = &look.palette;
+    let ring = QuillRing::new(s, look, f);
+    let pi = std::f32::consts::PI;
+    let teeth = 22;
+    let mut pts = Vec::with_capacity(teeth * 2 + 2);
+    for i in 0..=teeth * 2 {
+        let t = i as f32 / (teeth * 2) as f32;
+        let a = (-0.1 + 1.2 * t) * pi;
+        let r = if i % 2 == 0 { 0.9 } else { 1.04 };
+        pts.push(ring.at(a, r));
+    }
+    // Mép dưới: đường cong êm vắt qua hông, để bụng và chân giữ màu lông.
+    for i in (1..8).rev() {
+        let t = i as f32 / 8.0;
+        let a = (-0.1 + 1.2 * t) * pi;
+        pts.push(ring.at(a, 0.9).lerp(ring.center, 0.62));
+    }
+    if let Some(path) = line(&pts) {
+        fill(pm, &path, darken(pal.stripe, 0.92), 1.0);
+        stroke(pm, &path, pal.outline, 0.85, 0.9 * k.sqrt());
+    }
+    // Nét gai sáng chĩa ra ngoài.
+    for i in 0..12 {
+        let t = (i as f32 + 0.5) / 12.0;
+        let a = (0.02 + 0.96 * t) * pi;
+        let depth = 0.55 + 0.22 * ((i * 7 % 3) as f32 / 2.0);
+        if let Some(path) = line(&[ring.at(a, depth), ring.at(a + 0.05, depth + 0.24)]) {
+            stroke(pm, &path, pal.cream, 0.55, 1.1 * k);
+        }
+    }
+}
+
 pub fn draw_back(pm: &mut Pixmap, s: &Skeleton, look: &Appearance, f: &Frame, time: f32) {
     if look.species == Species::Lion {
         draw_mane(pm, s, look, f);
+    }
+    if look.species == Species::Hedgehog {
+        draw_quills(pm, s, look, f);
     }
     if look.accessory == crate::Accessory::Cape {
         draw_cape(pm, s, look, f, time);

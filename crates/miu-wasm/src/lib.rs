@@ -50,7 +50,8 @@ fn voice_of(species: Species) -> Voice {
         | Species::Mouse
         | Species::Deer
         | Species::Bee
-        | Species::Squirrel => Voice::Bunny,
+        | Species::Squirrel
+        | Species::Hedgehog => Voice::Bunny,
         Species::Bear | Species::Panda | Species::Pig | Species::Koala => Voice::Bear,
         Species::Puppy => Voice::Dog,
     }
@@ -453,13 +454,14 @@ fn sample_pose(kind: u32, t: f32) -> Pose {
             waggle: 1.0,
             ..base
         },
+        19 => Pose { curl: 1.0, ..base },
         _ => base,
     }
 }
 
 /// Vẽ chân dung mèo theo tên trong `miu_text_buffer` (dài `len` byte) với tư thế mẫu `kind`, tỉ lệ `scale`.
 /// `kind`: 0–9 như `miu_state`, 10 nhảy cẫng, 11 đứng hai chân, 12 đuổi đuôi, 13 nhồi bột,
-/// 14 rửa mặt, 15 gãi lưng, 16 nghe ngóng, 17 đánh hơi, 18 nhảy lắc.
+/// 14 rửa mặt, 15 gãi lưng, 16 nghe ngóng, 17 đánh hơi, 18 nhảy lắc, 19 cuộn tròn.
 /// Không đụng tới chú mèo chính. Trả về ảnh RGBA alpha thường, cỡ `miu_portrait_width` × `miu_portrait_height`.
 #[unsafe(no_mangle)]
 pub extern "C" fn miu_portrait(len: u32, kind: u32, t: f32, scale: f32) -> *const u8 {

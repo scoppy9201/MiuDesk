@@ -236,6 +236,8 @@ fn tail_layer(s: &Skeleton, look: &Appearance, f: &Frame) -> Layer {
         Species::Koala => Some(1.5),
         // Ong: đuôi là một chóp ngòi bé xíu.
         Species::Bee => Some(2.2),
+        // Nhím: đuôi cụt xíu lẫn trong gai.
+        Species::Hedgehog => Some(1.6),
         _ => None,
     };
     if let Some(r) = pom {
@@ -345,6 +347,8 @@ fn head_layer(s: &Skeleton, look: &Appearance, f: &Frame) -> Layer {
         Species::Cow => (fwd * 9.0 - up * 6.0, fwd * 12.5 - up * 6.8, 8.2, 7.4),
         Species::Pig => (fwd * 9.0 - up * 4.2, fwd * 13.5 - up * 4.4, 6.2, 6.0),
         Species::Deer => (fwd * 9.0 - up * 5.0, fwd * 13.5 - up * 5.8, 5.6, 3.8),
+        // Nhím: mõm nhọn dài, chúi xuống một chút.
+        Species::Hedgehog => (fwd * 8.5 - up * 5.0, fwd * 15.0 - up * 6.5, 5.8, 2.2),
         _ => (fwd * 9.0 - up * 5.5, fwd * 11.5 - up * 5.0, 5.5, 4.8),
     };
     head.prims.push(prim(
@@ -389,6 +393,11 @@ fn ear_shape(
         Species::Lion => {
             let c = dir * (HEAD_R * 0.92);
             (c, c, 4.4, 4.4)
+        }
+        // Nhím: tai tròn bé ló ra trước hàng gai.
+        Species::Hedgehog => {
+            let c = dir * (HEAD_R * 0.86);
+            (c, c, 3.8, 3.8)
         }
         // Sóc: tai nhọn nhỏ dựng đứng.
         Species::Squirrel => (dir * (HEAD_R * 0.62), dir * (HEAD_R * 1.32), 5.6, 1.6),

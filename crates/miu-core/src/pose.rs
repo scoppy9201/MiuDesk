@@ -89,6 +89,8 @@ pub struct Pose {
     pub paw_rub: f32,
     /// Mức ngửa cổ tru (sói), 0..1.
     pub howl: f32,
+    /// Mức ngẩng vòi phun nước (voi), 0..1.
+    pub spray: f32,
     /// Mức vui, 0..1: mắt cong hình ^ ^, má hồng đậm hơn.
     pub happy: f32,
     /// Mức tò mò, 0..1: mắt mở to tròn, con ngươi to.
@@ -156,6 +158,7 @@ impl Default for Pose {
             curl: 0.0,
             paw_rub: 0.0,
             howl: 0.0,
+            spray: 0.0,
             happy: 0.0,
             curious: 0.0,
             sleepy: 0.0,

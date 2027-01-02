@@ -66,6 +66,8 @@ pub enum State {
     PawRub,
     /// Ngồi ngửa cổ tru lên trời, mắt nhắm (sói).
     Howl,
+    /// Ngẩng đầu giơ vòi phun một vòng tia nước (voi).
+    Spray,
 }
 
 impl State {
@@ -100,6 +102,7 @@ impl State {
                 | State::Sniff
                 | State::PawRub
                 | State::Howl
+                | State::Spray
         )
     }
 
@@ -122,6 +125,7 @@ impl State {
                 | State::Waggle
                 | State::PawRub
                 | State::Howl
+                | State::Spray
         )
     }
 }
@@ -152,10 +156,11 @@ pub enum Trick {
     Waggle,
     PawRub,
     Howl,
+    Spray,
 }
 
 impl Trick {
-    pub const ALL: [Trick; 23] = [
+    pub const ALL: [Trick; 24] = [
         Trick::Sit,
         Trick::Sleep,
         Trick::Yawn,
@@ -179,6 +184,7 @@ impl Trick {
         Trick::Waggle,
         Trick::PawRub,
         Trick::Howl,
+        Trick::Spray,
     ];
 
     /// Động tác có hợp với loài này không: thỏ mới nhảy cẫng, gấu mới đứng hai chân…
@@ -197,6 +203,7 @@ impl Trick {
             Trick::Waggle => c.waggles,
             Trick::PawRub => c.rubs_paws,
             Trick::Howl => c.howls,
+            Trick::Spray => c.sprays,
             _ => true,
         }
     }
@@ -227,6 +234,7 @@ impl Trick {
             Trick::Waggle => "Nhảy lắc",
             Trick::PawRub => "Xoa tay",
             Trick::Howl => "Tru",
+            Trick::Spray => "Phun nước",
         }
     }
 }
@@ -326,6 +334,8 @@ pub struct PetConfig {
     pub rubs_paws: bool,
     /// Lúc rảnh thỉnh thoảng ngồi ngửa cổ tru (sói).
     pub howls: bool,
+    /// Lúc rảnh thỉnh thoảng ngẩng vòi phun nước (voi).
+    pub sprays: bool,
     /// Đuổi đuôi: xoay chừng này giây, rồi loạng choạng thêm `CHASE_WOBBLE` giây.
     pub chase_tail_time: f32,
     pub knead_time: f32,
@@ -336,6 +346,7 @@ pub struct PetConfig {
     pub waggle_time: f32,
     pub rub_time: f32,
     pub howl_time: f32,
+    pub spray_time: f32,
     /// Tỉ lệ nổi hứng chạy vòng quanh con trỏ trong các động tác rảnh rỗi, 0..1.
     pub zoom_chance: f32,
     /// Mỗi lần chạy vòng kéo dài chừng này giây.
@@ -411,6 +422,7 @@ impl Default for PetConfig {
             curls_up: false,
             rubs_paws: false,
             howls: false,
+            sprays: false,
             chase_tail_time: 2.2,
             knead_time: 3.6,
             wash_time: 2.6,
@@ -420,6 +432,7 @@ impl Default for PetConfig {
             waggle_time: 3.0,
             rub_time: 4.5,
             howl_time: 2.8,
+            spray_time: 3.0,
             zoom_chance: 0.12,
             zoom_time: 3.5,
             binky_time: 0.75,
@@ -787,6 +800,7 @@ impl Pet {
             Trick::Waggle => self.restart(State::Waggle),
             Trick::PawRub => self.sit_and(State::PawRub),
             Trick::Howl => self.sit_and(State::Howl),
+            Trick::Spray => self.restart(State::Spray),
         }
     }
 
@@ -813,6 +827,7 @@ impl Pet {
             State::Waggle => c.waggle_time,
             State::PawRub => c.rub_time,
             State::Howl => c.howl_time,
+            State::Spray => c.spray_time,
             _ => c.groom_time,
         }
     }
@@ -992,7 +1007,8 @@ impl Pet {
             | State::Sniff
             | State::Waggle
             | State::PawRub
-            | State::Howl => self.timed_action(dt, moved, to, dist),
+            | State::Howl
+            | State::Spray => self.timed_action(dt, moved, to, dist),
             _ => {
                 // Vừa nhường chỗ mà con trỏ vẫn ở đó: đứng yên, không quay lại che.
                 let dist = match self.made_room_for {
@@ -1458,6 +1474,7 @@ impl Pet {
             (c.waggles, State::Waggle),
             (c.rubs_paws, State::PawRub),
             (c.howls, State::Howl),
+            (c.sprays, State::Spray),
         ]
         .into_iter()
         .filter_map(|(on, s)| on.then_some(s))
@@ -1776,6 +1793,8 @@ impl Pet {
             State::Petted | State::Dizzy | State::ChaseTail => Some(side),
             // Tru: quay gần nghiêng cho thấy mõm chĩa lên trời.
             State::Howl => Some(if to.x >= 0.0 { -0.35 } else { -2.79 }),
+            // Phun nước: quay nghiêng cho thấy cả vòi lẫn tia nước.
+            State::Spray => Some(if to.x >= 0.0 { -0.3 } else { -2.84 }),
             _ if speed > c.still_speed * 1.5 => Some(toward(self.vel)),
             _ if self.still_time > 0.35 => Some(side),
             _ => None,
@@ -1815,6 +1834,7 @@ fn species_pose(p: &mut Pose, state: State, spun: bool, dt: f32) {
     p.waggle = approach(p.waggle, f32::from(state == State::Waggle), 6.0, dt);
     p.paw_rub = approach(p.paw_rub, f32::from(state == State::PawRub), 7.0, dt);
     p.howl = approach(p.howl, f32::from(state == State::Howl), 5.0, dt);
+    p.spray = approach(p.spray, f32::from(state == State::Spray), 5.0, dt);
     // Tru thì há miệng tròn, mắt nhắm như đang ngáp dài.
     p.yawn = p.yawn.max(p.howl * 0.8);
 }
@@ -2519,6 +2539,7 @@ mod tests {
                 Trick::Waggle => State::Waggle,
                 Trick::PawRub => State::PawRub,
                 Trick::Howl => State::Howl,
+                Trick::Spray => State::Spray,
             };
             assert_eq!(pet.state(), want, "{trick:?}");
             pet.update(DT, Input::at(cursor));
@@ -2573,6 +2594,7 @@ mod tests {
             Trick::Waggle,
             Trick::PawRub,
             Trick::Howl,
+            Trick::Spray,
         ] {
             assert!(!t.available(&plain), "{t:?}");
         }
@@ -2620,6 +2642,7 @@ mod tests {
             State::Waggle,
             State::PawRub,
             State::Howl,
+            State::Spray,
         ];
         let plain = idle_states(PetConfig::default());
         assert!(!plain.iter().any(|s| extra.contains(s)), "{plain:?}");
@@ -2651,6 +2674,11 @@ mod tests {
             ..PetConfig::default()
         });
         assert!(wolf.contains(&State::Howl), "{wolf:?}");
+        let elephant = idle_states(PetConfig {
+            sprays: true,
+            ..PetConfig::default()
+        });
+        assert!(elephant.contains(&State::Spray), "{elephant:?}");
     }
 
     #[test]

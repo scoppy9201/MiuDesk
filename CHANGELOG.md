@@ -8,6 +8,7 @@
 - Mỗi loài có món ăn vặt riêng thay cho cà rốt chung: mèo và hổ con nhai cá khô, cún gặm xương, gấu liếm hũ mật ong, gấu trúc nhai cành tre, cáo ăn chùm quả mọng, thỏ và hamster vẫn gặm cà rốt. Món vơi dần theo từng miếng, mỗi món một dáng ăn (giật đầu xé cá, nghiêng đầu gặm xương, thè lưỡi liếm mật, ngả người nhai tre) và một tiếng ăn riêng (nhóp nhép, rộp rộp, chùn chụt, rắc rắc). Động tác `Trick::Eat` đổi tên thành "Ăn vặt"; nút trong cửa sổ cài đặt, mục trên menu khay và trang web gọi đúng món của loài (`PetConfig.food`, `miu_food`).
 - Mỗi loài có động tác riêng, tự làm lúc rảnh và có nút trong cửa sổ cài đặt: mèo, cún, hổ con đuổi đuôi; mèo và hổ con nhồi bột gừ gừ; thỏ, hamster rửa mặt; gấu, gấu trúc gãi lưng; cáo, thỏ nghe ngóng.
 - Cửa sổ cài đặt chỉ hiện động tác hợp loài: thỏ mới nhảy cẫng, gấu mới đứng hai chân; gấu, gấu trúc và thỏ không còn chạy vòng quanh con trỏ.
+- Nhân vật biểu lộ cảm xúc rõ hơn: mắt cong ^ ^ khi vui, mắt tròn to khi tò mò, mí sụp khi buồn ngủ, giọt mồ hôi khi bị xách. Bong bóng mới cùng kiểu sticker: tim khi được cho ăn, nốt nhạc khi chơi, dấu hỏi khi con trỏ đứng yên cạnh bên. Nhân vật còn nhớ tình cảm: được vuốt, cho ăn nhiều thì theo sát hơn và mừng khi bạn quay lại; lâu không ngó ngàng thì ngồi nhìn chờ.
 
 - Cửa sổ cài đặt mở ra là một hộp nhỏ ở góc phải dưới màn hình, có thanh tiêu đề riêng với nút thu nhỏ, phóng to, đóng của hệ điều hành. Hộp nhỏ dùng hàng tab trên cùng; phóng to hoặc kéo rộng thì có thanh danh mục bên trái. Màu nhấn chuyển vào mục Hiển thị.
 

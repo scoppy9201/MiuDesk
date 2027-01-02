@@ -79,6 +79,20 @@ pub struct Pose {
     pub scratch: f32,
     /// Mức đứng im nghe ngóng, 0..1: nghiêng đầu qua lại, dỏng tai.
     pub listen: f32,
+    /// Mức vui, 0..1: mắt cong hình ^ ^, má hồng đậm hơn.
+    pub happy: f32,
+    /// Mức tò mò, 0..1: mắt mở to tròn, con ngươi to.
+    pub curious: f32,
+    /// Mức buồn ngủ, 0..1: mí mắt sụp nửa chừng.
+    pub sleepy: f32,
+    /// Giọt mồ hôi khi bị xách lên, 0..1.
+    pub sweat: f32,
+    /// Bong bóng trái tim khi được cho ăn, 0..1.
+    pub fed: f32,
+    /// Bong bóng nốt nhạc khi vui hoặc đang chơi, 0..1.
+    pub note: f32,
+    /// Bong bóng dấu hỏi khi con trỏ đứng yên cạnh nhân vật, 0..1.
+    pub wonder: f32,
     /// Đồ chơi đang chơi, nếu có. `x` tính từ điểm đứng của nhân vật, pixel.
     pub toy: Option<Toy>,
     /// Hướng nhìn theo toạ độ màn hình, độ dài tối đa 1.
@@ -127,6 +141,13 @@ impl Default for Pose {
             wash: 0.0,
             scratch: 0.0,
             listen: 0.0,
+            happy: 0.0,
+            curious: 0.0,
+            sleepy: 0.0,
+            sweat: 0.0,
+            fed: 0.0,
+            note: 0.0,
+            wonder: 0.0,
             toy: None,
             look: Vec2::ZERO,
             time: 0.0,

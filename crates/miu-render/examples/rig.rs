@@ -200,6 +200,7 @@ fn main() {
     hop(&dir, &mut r);
     pant(&dir, &mut r);
     dive(&dir, &mut r);
+    moods(&dir);
     let rear = [0.0, 0.3, 0.8, 1.4, 2.0, 2.6, 3.0, 3.4];
     trick_sheet(&dir, &mut r, "rig-rear.png", "Gấu Mật", Trick::Rear, &rear);
     species_tricks(&dir, &mut r);
@@ -625,4 +626,72 @@ fn eat_sheet(dir: &str, r: &mut CatRenderer, looks: &[(Appearance, bool)], file:
     let path = format!("{dir}/{file}");
     sheet.save_png(&path).expect("ghi ảnh");
     println!("{path}");
+}
+
+/// Tên cột và cách đặt tư thế cho cột đó.
+type Mood = (&'static str, fn(&mut Pose));
+
+/// Bảng biểu cảm: mỗi cột một cảm xúc hoặc bong bóng, hàng trên mèo, hàng dưới thỏ.
+fn moods(dir: &str) {
+    // Vẽ to gấp đôi để soi rõ nét mặt.
+    let r = &mut CatRenderer::new(SCALE * 2.0, Palette::default());
+    let cols: [Mood; 8] = [
+        ("thường", |_| {}),
+        ("vui", |p| p.happy = 1.0),
+        ("tò mò", |p| p.curious = 1.0),
+        ("buồn ngủ", |p| p.sleepy = 1.0),
+        ("mồ hôi", |p| {
+            p.sweat = 1.0;
+            p.dangle = 1.0;
+        }),
+        ("được ăn", |p| {
+            p.fed = 1.0;
+            p.happy = 1.0;
+        }),
+        ("nốt nhạc", |p| {
+            p.note = 1.0;
+            p.happy = 1.0;
+        }),
+        ("dấu hỏi", |p| {
+            p.wonder = 1.0;
+            p.curious = 1.0;
+        }),
+    ];
+    let cat = Appearance::from_name("Miu");
+    let bunny = Appearance::characters()
+        .into_iter()
+        .map(|(_, look)| look)
+        .find(|l| l.species == miu_render::Species::Bunny)
+        .expect("có nhân vật thỏ");
+    let (cw, ch) = r.size();
+    let mut sheet = Pixmap::new(cw * cols.len() as u32, ch * 2).expect("kích thước ảnh");
+    sheet.fill(Color::from_rgba8(251, 245, 236, 255));
+    for (row, look) in [cat, bunny].into_iter().enumerate() {
+        r.set_appearance(look);
+        for (col, (label, set)) in cols.iter().enumerate() {
+            let mut pose = Pose {
+                heading: -0.82,
+                sit: 1.0,
+                time: 0.3,
+                ..Pose::default()
+            };
+            set(&mut pose);
+            let skel = miu_core::rig::target_skeleton(&pose);
+            let pm = r.render_rig(&skel, &pose, 0.0, 0.0);
+            sheet.draw_pixmap(
+                (cw * col as u32) as i32,
+                (ch * row as u32) as i32,
+                pm.as_ref(),
+                &PixmapPaint::default(),
+                Transform::identity(),
+                None,
+            );
+            if row == 0 {
+                print!("{label}  ");
+            }
+        }
+    }
+    let path = format!("{dir}/rig-moods.png");
+    sheet.save_png(&path).expect("ghi ảnh");
+    println!("\n{path}");
 }

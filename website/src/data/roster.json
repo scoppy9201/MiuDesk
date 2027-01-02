@@ -65,5 +65,13 @@
     { "name": "Rồng Lửa", "species": "Rồng con", "group": "Anh hùng", "note": "Rồng con áo choàng cam, thở ra tia lửa vừa đủ hâm nóng cốc cà phê." },
     { "name": "Ong Sấm", "species": "Ong", "group": "Anh hùng", "note": "Ong đeo mặt nạ xanh, bay nhanh như tia chớp qua thanh tác vụ." },
     { "name": "Gấu Thép", "species": "Gấu", "group": "Anh hùng", "note": "Gấu trắng áo choàng bạc, khoẻ đến mức nhấc được cả thanh cuộn." },
-    { "name": "Heo Dũng Sĩ", "species": "Heo con", "group": "Anh hùng", "note": "Heo con áo choàng vàng, nhỏ con nhưng chưa từng bỏ chạy." }
+    { "name": "Heo Dũng Sĩ", "species": "Heo con", "group": "Anh hùng", "note": "Heo con áo choàng vàng, nhỏ con nhưng chưa từng bỏ chạy." },
+    { "name": "Vua Nhí", "species": "Sư tử con", "group": "Bạn thú", "note": "Sư tử con bờm nâu đỏ, gầm một tiếng rõ to rồi tự giật mình." },
+    { "name": "Nắng Sớm", "species": "Sư tử con", "group": "Bạn thú", "note": "Sư tử lông nhạt, thích nằm phơi bụng chỗ có nắng chiếu vào bàn." },
+    { "name": "Lân Con", "species": "Sư tử con", "group": "Lễ hội", "note": "Sư tử con quàng khăn đỏ, tập múa lân từ rằm tháng Tám." },
+    { "name": "Chúa Tể", "species": "Sư tử con", "group": "Anh hùng", "note": "Sư tử áo choàng tím, tự nhận là vua của cả màn hình." },
+    { "name": "Tí Tách", "species": "Sóc", "group": "Bạn thú", "note": "Sóc nâu đuôi xù, giấu quả mọng ở khắp các góc màn hình." },
+    { "name": "Khói Bạc", "species": "Sóc", "group": "Bạn thú", "note": "Sóc xám lanh lẹ, chạy một vòng rồi ngồi ôm đuôi." },
+    { "name": "Lá Phong", "species": "Sóc", "group": "Lễ hội", "note": "Sóc đội vòng hoa mùa thu, mê nhặt lá rơi." },
+    { "name": "Sóc Bay", "species": "Sóc", "group": "Anh hùng", "note": "Sóc đeo mặt nạ xanh, nhảy từ cửa sổ này sang cửa sổ kia." }
 ]

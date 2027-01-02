@@ -32,6 +32,39 @@ const EYE_COPPER: (&str, Rgb) = ("màu đồng", [214, 128, 60]);
 const ONE: [f32; 4] = [1.0, 1.0, 1.0, 1.0];
 
 /// Ong vàng sọc đen.
+/// Lông sư tử vàng cát, bờm nâu đỏ (màu vằn dùng cho bờm).
+const LION_GOLD: [Rgb; 5] = [
+    [232, 184, 104],
+    [208, 156, 80],
+    [150, 82, 40],
+    [252, 232, 196],
+    [92, 56, 30],
+];
+/// Sư tử lông nhạt, bờm vàng sẫm.
+const LION_PALE: [Rgb; 5] = [
+    [244, 216, 160],
+    [222, 190, 132],
+    [196, 130, 60],
+    [255, 244, 222],
+    [110, 74, 40],
+];
+/// Sóc nâu đỏ bụng kem.
+const SQUIRREL_RED: [Rgb; 5] = [
+    [204, 112, 56],
+    [178, 90, 42],
+    [120, 60, 30],
+    [250, 228, 200],
+    [82, 44, 22],
+];
+/// Sóc xám bụng trắng.
+const SQUIRREL_GRAY: [Rgb; 5] = [
+    [150, 146, 146],
+    [124, 120, 122],
+    [90, 86, 88],
+    [240, 236, 230],
+    [60, 56, 58],
+];
+
 const BEE_GOLD: [Rgb; 5] = [
     [252, 204, 64],
     [232, 176, 40],
@@ -255,7 +288,7 @@ const FOX_RED: [Rgb; 5] = [
     [92, 44, 24],
 ];
 
-pub(super) const SPECS: [Spec; 49] = [
+pub(super) const SPECS: [Spec; 57] = [
     Spec {
         name: "Mây",
         group: Group::Cat,
@@ -891,6 +924,110 @@ pub(super) const SPECS: [Spec; 49] = [
         eye: EYE_DARK,
         wear: (Accessory::Cape, "vàng", [240, 196, 60]),
         trims: [PIG_PINK[2], PIG_PINK[2], PIG_PINK[2]],
+        shape: ONE,
+    },
+    Spec {
+        name: "Vua Nhí",
+        group: Group::Friend,
+        note: "Sư tử con bờm nâu đỏ, gầm một tiếng rõ to rồi tự giật mình.",
+        species: Species::Lion,
+        pattern: Pattern::Solid,
+        fur_name: "vàng cát",
+        coat: LION_GOLD,
+        eye: EYE_AMBER,
+        wear: NONE,
+        trims: [LION_GOLD[2], LION_GOLD[0], LION_GOLD[0]],
+        shape: [1.05, 1.0, 1.0, 1.0],
+    },
+    Spec {
+        name: "Nắng Sớm",
+        group: Group::Friend,
+        note: "Sư tử lông nhạt, thích nằm phơi bụng chỗ có nắng chiếu vào bàn.",
+        species: Species::Lion,
+        pattern: Pattern::Solid,
+        fur_name: "vàng nhạt",
+        coat: LION_PALE,
+        eye: EYE_COPPER,
+        wear: (Accessory::Bell, "vàng", [240, 190, 60]),
+        trims: [LION_PALE[2], LION_PALE[0], LION_PALE[0]],
+        shape: ONE,
+    },
+    Spec {
+        name: "Lân Con",
+        group: Group::Festive,
+        note: "Sư tử con quàng khăn đỏ, tập múa lân từ rằm tháng Tám.",
+        species: Species::Lion,
+        pattern: Pattern::Solid,
+        fur_name: "vàng cát",
+        coat: LION_GOLD,
+        eye: EYE_AMBER,
+        wear: (Accessory::Scarf, "đỏ", [214, 52, 60]),
+        trims: [LION_GOLD[2], LION_GOLD[0], LION_GOLD[0]],
+        shape: ONE,
+    },
+    Spec {
+        name: "Chúa Tể",
+        group: Group::Hero,
+        note: "Sư tử áo choàng tím, tự nhận là vua của cả màn hình.",
+        species: Species::Lion,
+        pattern: Pattern::Solid,
+        fur_name: "vàng cát",
+        coat: LION_GOLD,
+        eye: EYE_AMBER,
+        wear: (Accessory::Cape, "tím", [120, 72, 170]),
+        trims: [LION_GOLD[2], LION_GOLD[0], LION_GOLD[0]],
+        shape: [1.1, 1.0, 1.0, 1.0],
+    },
+    Spec {
+        name: "Tí Tách",
+        group: Group::Friend,
+        note: "Sóc nâu đuôi xù, giấu quả mọng ở khắp các góc màn hình.",
+        species: Species::Squirrel,
+        pattern: Pattern::Solid,
+        fur_name: "nâu đỏ",
+        coat: SQUIRREL_RED,
+        eye: EYE_DARK,
+        wear: NONE,
+        trims: [SQUIRREL_RED[2], SQUIRREL_RED[0], SQUIRREL_RED[0]],
+        shape: ONE,
+    },
+    Spec {
+        name: "Khói Bạc",
+        group: Group::Friend,
+        note: "Sóc xám lanh lẹ, chạy một vòng rồi ngồi ôm đuôi.",
+        species: Species::Squirrel,
+        pattern: Pattern::Solid,
+        fur_name: "xám",
+        coat: SQUIRREL_GRAY,
+        eye: EYE_DARK,
+        wear: (Accessory::Bow, "xanh", [80, 140, 220]),
+        trims: [SQUIRREL_GRAY[2], SQUIRREL_GRAY[0], SQUIRREL_GRAY[0]],
+        shape: ONE,
+    },
+    Spec {
+        name: "Lá Phong",
+        group: Group::Festive,
+        note: "Sóc đội vòng hoa mùa thu, mê nhặt lá rơi.",
+        species: Species::Squirrel,
+        pattern: Pattern::Solid,
+        fur_name: "nâu đỏ",
+        coat: SQUIRREL_RED,
+        eye: EYE_DARK,
+        wear: (Accessory::FlowerCrown, "cam", [240, 130, 50]),
+        trims: [SQUIRREL_RED[2], SQUIRREL_RED[0], SQUIRREL_RED[0]],
+        shape: ONE,
+    },
+    Spec {
+        name: "Sóc Bay",
+        group: Group::Hero,
+        note: "Sóc đeo mặt nạ xanh, nhảy từ cửa sổ này sang cửa sổ kia.",
+        species: Species::Squirrel,
+        pattern: Pattern::Solid,
+        fur_name: "xám",
+        coat: SQUIRREL_GRAY,
+        eye: EYE_DARK,
+        wear: (Accessory::Mask, "xanh", [50, 150, 210]),
+        trims: [SQUIRREL_GRAY[2], SQUIRREL_GRAY[0], SQUIRREL_GRAY[0]],
         shape: ONE,
     },
 ];

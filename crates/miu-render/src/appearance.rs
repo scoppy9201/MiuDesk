@@ -106,10 +106,14 @@ pub enum Species {
     Koala,
     /// Ong: bay lơ lửng, thân vàng sọc đen, râu có núm, cánh trong suốt vỗ liên tục.
     Bee,
+    /// Sư tử con: bờm xù tròn quanh đầu, tai tròn nhỏ, đuôi mảnh có chùm lông ở chóp.
+    Lion,
+    /// Sóc: tai nhọn nhỏ, đuôi thật to xù cong vút lên lưng.
+    Squirrel,
 }
 
 impl Species {
-    pub const ALL: [Species; 18] = [
+    pub const ALL: [Species; 20] = [
         Species::Cat,
         Species::Fox,
         Species::Bunny,
@@ -128,6 +132,8 @@ impl Species {
         Species::Deer,
         Species::Koala,
         Species::Bee,
+        Species::Lion,
+        Species::Squirrel,
     ];
 
     /// Mã lưu trong tệp cấu hình.
@@ -151,6 +157,8 @@ impl Species {
             Species::Deer => "deer",
             Species::Koala => "koala",
             Species::Bee => "bee",
+            Species::Lion => "lion",
+            Species::Squirrel => "squirrel",
         }
     }
 
@@ -179,6 +187,8 @@ impl Species {
             Species::Deer => "Hươu con",
             Species::Koala => "Koala",
             Species::Bee => "Ong",
+            Species::Lion => "Sư tử con",
+            Species::Squirrel => "Sóc",
         }
     }
 
@@ -231,7 +241,7 @@ impl Species {
     pub fn food(self) -> miu_core::Food {
         use miu_core::Food;
         match self {
-            Species::Cat | Species::Tiger | Species::Dragon => Food::Fish,
+            Species::Cat | Species::Tiger | Species::Dragon | Species::Lion => Food::Fish,
             Species::Puppy => Food::Bone,
             Species::Bunny
             | Species::Hamster
@@ -242,7 +252,7 @@ impl Species {
             Species::Bear | Species::Bee => Food::Honey,
             // Koala nhai lá; gần nhất trong các món là cành tre lá xanh.
             Species::Panda | Species::RedPanda | Species::Koala => Food::Bamboo,
-            Species::Fox | Species::Raccoon | Species::Pig => Food::Berry,
+            Species::Fox | Species::Raccoon | Species::Pig | Species::Squirrel => Food::Berry,
         }
     }
 
@@ -255,6 +265,7 @@ impl Species {
             Species::Goat => 0.2,
             Species::Pig => 0.35,
             Species::Cow => 0.15,
+            Species::Squirrel => 0.4,
             _ => 0.0,
         }
     }

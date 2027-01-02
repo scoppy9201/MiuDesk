@@ -258,6 +258,12 @@ fn tail_layer(s: &Skeleton, look: &Appearance, f: &Frame) -> Layer {
             Species::RedPanda => (4.2 + 2.8 * (std::f32::consts::PI * t).sin().powf(0.5)) * k,
             // Đuôi chuột dài, mảnh như sợi dây.
             Species::Mouse => (1.9 - 0.9 * t) * k,
+            // Sóc: đuôi to xù gần bằng thân, phình mạnh ở nửa sau.
+            Species::Squirrel => {
+                (4.2 + 7.4 * (std::f32::consts::PI * (0.15 + 0.8 * t)).sin().powf(0.6)) * k
+            }
+            // Sư tử: đuôi mảnh, chóp có chùm lông tròn.
+            Species::Lion => (2.2 - 0.4 * t + 3.4 * ((t - 0.8).max(0.0) / 0.2).powf(0.7)) * k,
             Species::Dragon => (5.0 - 3.6 * t) * k,
             _ => (4.4 - 1.4 * t + 0.6 * ((t - 0.85).max(0.0) / 0.15)) * k,
         }
@@ -379,6 +385,13 @@ fn ear_shape(
         Species::Fox => (dir * (HEAD_R * 0.6), dir * (HEAD_R * 1.55), 8.6, 1.3),
         Species::Bunny => (dir * (HEAD_R * 0.7), dir * (HEAD_R * 2.15), 4.6, 3.9),
         Species::Tiger => (dir * (HEAD_R * 0.7), dir * (HEAD_R * 1.12), 6.4, 4.2),
+        // Sư tử: tai tròn nhỏ ló ra khỏi bờm.
+        Species::Lion => {
+            let c = dir * (HEAD_R * 0.92);
+            (c, c, 4.4, 4.4)
+        }
+        // Sóc: tai nhọn nhỏ dựng đứng.
+        Species::Squirrel => (dir * (HEAD_R * 0.62), dir * (HEAD_R * 1.32), 5.6, 1.6),
         Species::Bear | Species::Panda => {
             let c = dir * (HEAD_R * 0.9);
             (c, c, 5.8, 5.8)

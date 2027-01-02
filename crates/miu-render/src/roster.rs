@@ -5,7 +5,7 @@
 
 mod more;
 
-use crate::appearance::{Accessory, Appearance, Pattern, Species};
+use crate::appearance::{Accessory, Appearance, Patch, Pattern, Species};
 use crate::palette::{Palette, Rgb};
 
 /// Nhóm nhân vật trong phần chọn nhân vật.
@@ -116,7 +116,7 @@ fn from_spec(s: &more::Spec) -> Appearance {
     let [fur, shade, stripe, cream, outline] = s.coat;
     let [tail, paw, ear] = s.trims;
     let [chubby, ears, eyes, tail_len] = s.shape;
-    Appearance::preset(
+    let mut a = Appearance::preset(
         s.species,
         s.pattern,
         pal(fur, shade, stripe, cream, outline, s.eye.1),
@@ -125,7 +125,26 @@ fn from_spec(s: &more::Spec) -> Appearance {
         s.wear,
         (tail, paw, ear),
         (chubby, ears, eyes, tail_len),
-    )
+    );
+    if s.pattern == Pattern::Calico {
+        // Đốm loang cố định một màu (màu vằn): bò sữa đốm đen, heo lấm bùn.
+        const SPOTS: [(f32, f32, f32); 4] = [
+            (-0.5, -0.55, 0.5),
+            (0.5, -0.15, 0.42),
+            (-0.05, 0.15, 0.36),
+            (0.55, -0.8, 0.34),
+        ];
+        a.patches = SPOTS
+            .iter()
+            .map(|&(x, y, size)| Patch {
+                x,
+                y,
+                size,
+                color: stripe,
+            })
+            .collect();
+    }
+    a
 }
 
 const RED: (Accessory, &str, Rgb) = (Accessory::None, "đỏ", [226, 72, 80]);

@@ -13,7 +13,7 @@ miu-core.workspace = true
 
 [target.'cfg(windows)'.dependencies]
 miu-audio.workspace = true
-miu-render.workspace = true
+miu-render = { workspace = true, features = ["speech"] }
 miu-platform.workspace = true
 tray-icon = "0.21"
 miu-config.workspace = true

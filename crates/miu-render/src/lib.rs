@@ -8,6 +8,8 @@ mod look;
 mod palette;
 mod roster;
 mod sdf;
+#[cfg(feature = "speech")]
+pub mod speech;
 mod style;
 
 pub use appearance::{Accessory, Appearance, Patch, Pattern, Species};
@@ -132,6 +134,30 @@ impl CatRenderer {
             origin,
             s * PIXELS_PER_UNIT,
         );
+        &self.pixmap
+    }
+
+    /// Đỉnh đầu nhân vật trên khung hình, pixel: chỗ đuôi bong bóng lời nói chỉ vào.
+    pub fn head_top_px(&self, skel: &Skeleton, dx: f32, dy: f32) -> (f32, f32) {
+        let k = self.scale * PIXELS_PER_UNIT;
+        let (hx, hy) = Camera::default().project(skel.head);
+        (
+            ORIGIN.0 * self.scale + dx + hx * k,
+            ORIGIN.1 * self.scale + dy + (hy - 22.0) * k,
+        )
+    }
+
+    /// Vẽ bong bóng lời nói đè lên khung vừa vẽ bằng `render_rig`.
+    #[cfg(feature = "speech")]
+    pub fn draw_speech(
+        &mut self,
+        sp: &speech::Speech,
+        skel: &Skeleton,
+        dx: f32,
+        dy: f32,
+    ) -> &Pixmap {
+        let tip = self.head_top_px(skel, dx, dy);
+        sp.draw(&mut self.pixmap, tip, self.scale);
         &self.pixmap
     }
 }

@@ -6,6 +6,7 @@ use miu_audio::{Player, Sound, Voice};
 use miu_config::{Config, Watcher};
 use miu_core::{Button, Event, Input, Pet, State, Trick, Vec2};
 use miu_platform::{MouseButton, Overlay};
+use miu_render::speech::Speech;
 use miu_render::{CatRenderer, Palette, Species};
 
 use crate::pacing::{self, Pacer, Wait};
@@ -116,6 +117,7 @@ pub fn run() -> Result<(), Box<dyn Error>> {
     let mut renderer = CatRenderer::new(look.cfg.render_scale(look.dpi), Palette::default());
     let tray = Tray::new(&Palette::default())?;
     let mut player = open_player(look.cfg.volume, &tray);
+    let mut speech = load_speech();
     let (cx, cy) = overlay.cursor();
     let spawn = Vec2::new(cx, cy + 90.0 * look.cfg.render_scale(look.dpi));
     let mut pet = Pet::new(look.cfg.pet_config(look.dpi), spawn);
@@ -203,8 +205,11 @@ pub fn run() -> Result<(), Box<dyn Error>> {
         }
 
         step(&mut overlay, &mut pet, &mut frame, dt);
-        play_sounds(&mut pet, &player, &look.cfg);
-        frame.present(&mut overlay, &mut renderer, &pet)?;
+        play_sounds(&mut pet, &player, &look.cfg, &mut speech);
+        if let Some(sp) = &mut speech {
+            sp.tick(dt);
+        }
+        frame.present(&mut overlay, &mut renderer, &pet, speech.as_ref())?;
 
         if now - last_raise > RAISE_EVERY {
             overlay.raise();
@@ -289,16 +294,20 @@ impl FrameState {
         overlay: &mut Overlay,
         renderer: &mut CatRenderer,
         pet: &Pet,
+        speech: Option<&Speech>,
     ) -> Result<(), Box<dyn Error>> {
         let (ox, oy) = renderer.origin_px();
         let at = pet.position();
         let (wx, wy) = ((at.x - ox).floor(), (at.y - oy).floor());
-        let image = renderer.render_rig(
-            pet.rig().skeleton(),
-            pet.pose(),
-            at.x - ox - wx,
-            at.y - oy - wy,
-        );
+        let (dx, dy) = (at.x - ox - wx, at.y - oy - wy);
+        let skel = pet.rig().skeleton();
+        let image = match speech {
+            Some(sp) => {
+                renderer.render_rig(skel, pet.pose(), dx, dy);
+                renderer.draw_speech(sp, skel, dx, dy)
+            }
+            None => renderer.render_rig(skel, pet.pose(), dx, dy),
+        };
         overlay.present(wx as i32, wy as i32, image.data())?;
         self.window = (wx, wy);
         // Chỉ bắt chuột khi con trỏ nằm đúng trên phần có màu của mèo (chừa 3 pixel cho dễ
@@ -373,13 +382,33 @@ fn hush(player: &Option<Player>) {
     }
 }
 
-fn play_sounds(pet: &mut Pet, player: &Option<Player>, cfg: &Config) {
+/// Font hệ thống cho bong bóng lời nói; máy thiếu font thì con vật chỉ im lặng.
+fn load_speech() -> Option<Speech> {
+    let dir =
+        std::env::var_os("WINDIR").map_or_else(|| "C:\\Windows".into(), std::path::PathBuf::from);
+    ["segoeui.ttf", "arial.ttf", "tahoma.ttf"]
+        .iter()
+        .find_map(|f| std::fs::read(dir.join("Fonts").join(f)).ok())
+        .and_then(Speech::new)
+}
+
+/// Câu cửa miệng của nhân vật tự tạo đang dùng; trống là không nói.
+fn says_of(cfg: &Config) -> String {
+    cfg.custom().map(|s| s.says.clone()).unwrap_or_default()
+}
+
+fn play_sounds(pet: &mut Pet, player: &Option<Player>, cfg: &Config, speech: &mut Option<Speech>) {
+    let events: Vec<Event> = pet.drain_events().collect();
+    if let Some(sp) = speech
+        && events.iter().any(|e| matches!(e, Event::Petted))
+    {
+        sp.say(&says_of(cfg));
+    }
     let Some(p) = player else {
-        pet.drain_events().for_each(drop);
         return;
     };
     let bite = Sound::bite_of(pet.config().food);
-    for event in pet.drain_events() {
+    for event in events {
         let (group, sound) = match event {
             Event::Woke => ("calls", Sound::Meow),
             Event::Startled | Event::Picked | Event::Dizzy => ("calls", Sound::Mew),

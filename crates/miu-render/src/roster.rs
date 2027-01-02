@@ -16,10 +16,12 @@ pub enum Group {
     Friend,
     /// Nhân vật mặc đồ lễ hội: Noel, Tết, Trung thu, Halloween.
     Festive,
+    /// Nhân vật anh hùng đeo áo choàng hoặc mặt nạ.
+    Hero,
 }
 
 impl Group {
-    pub const ALL: [Group; 3] = [Group::Cat, Group::Friend, Group::Festive];
+    pub const ALL: [Group; 4] = [Group::Cat, Group::Friend, Group::Festive, Group::Hero];
 
     /// Tên tiếng Việt.
     pub fn name(self) -> &'static str {
@@ -27,6 +29,7 @@ impl Group {
             Group::Cat => "Mèo",
             Group::Friend => "Bạn thú",
             Group::Festive => "Lễ hội",
+            Group::Hero => "Anh hùng",
         }
     }
 }

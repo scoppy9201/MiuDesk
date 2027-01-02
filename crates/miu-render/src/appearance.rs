@@ -276,10 +276,14 @@ pub enum Accessory {
     FlowerCrown,
     /// Nơ to buộc trên tai, có hai dải ruy băng.
     EarBow,
+    /// Áo choàng anh hùng buộc ở cổ, bay phấp phới sau lưng.
+    Cape,
+    /// Mặt nạ che mắt kiểu anh hùng, khoét hai lỗ tròn.
+    Mask,
 }
 
 impl Accessory {
-    pub const ALL: [Accessory; 9] = [
+    pub const ALL: [Accessory; 11] = [
         Accessory::None,
         Accessory::Bell,
         Accessory::Bow,
@@ -289,6 +293,8 @@ impl Accessory {
         Accessory::Glasses,
         Accessory::FlowerCrown,
         Accessory::EarBow,
+        Accessory::Cape,
+        Accessory::Mask,
     ];
 
     /// Mã lưu trong tệp cấu hình.
@@ -303,6 +309,8 @@ impl Accessory {
             Accessory::Glasses => "glasses",
             Accessory::FlowerCrown => "flower-crown",
             Accessory::EarBow => "ear-bow",
+            Accessory::Cape => "cape",
+            Accessory::Mask => "mask",
         }
     }
 
@@ -322,6 +330,8 @@ impl Accessory {
             Accessory::Glasses => "Kính",
             Accessory::FlowerCrown => "Vòng hoa",
             Accessory::EarBow => "Nơ tai",
+            Accessory::Cape => "Áo choàng",
+            Accessory::Mask => "Mặt nạ",
         }
     }
 }
@@ -671,6 +681,8 @@ impl Appearance {
             Accessory::Glasses => format!(" · đeo kính gọng {}", self.accessory_color_name),
             Accessory::FlowerCrown => format!(" · đội vòng hoa {}", self.accessory_color_name),
             Accessory::EarBow => format!(" · thắt nơ tai {}", self.accessory_color_name),
+            Accessory::Cape => format!(" · khoác áo choàng {}", self.accessory_color_name),
+            Accessory::Mask => format!(" · đeo mặt nạ {}", self.accessory_color_name),
         }
     }
 

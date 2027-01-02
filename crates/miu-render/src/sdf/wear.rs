@@ -33,6 +33,7 @@ pub(super) fn draw(pm: &mut Pixmap, h: &Head, look: &Appearance, roll: f32) -> b
         Accessory::Glasses => glasses(pm, h, look, roll),
         Accessory::FlowerCrown => flower_crown(pm, h, look.accessory_color),
         Accessory::EarBow => ear_bow(pm, h, look.accessory_color),
+        Accessory::Mask => mask(pm, h, look),
         _ => return false,
     }
     true
@@ -115,6 +116,81 @@ fn glasses(pm: &mut Pixmap, h: &Head, look: &Appearance, roll: f32) {
         let d = (b - a).normalize_or(V2::new(1.0, 0.0));
         if let Some(bridge) = line(&[a + d * ra, b - d * rb]) {
             stroke(pm, &bridge, frame, 1.0, 1.3 * k.sqrt());
+        }
+    }
+}
+
+/// Tâm và bán kính ngang của hai lỗ mắt đang nhìn thấy, kèm độ rõ.
+fn mask_holes(h: &Head, look: &Appearance) -> Vec<(V2, f32, f32)> {
+    let k = h.f.scale;
+    let mut holes = Vec::new();
+    for side in [1.0, -1.0] {
+        let e = h.spot(0.82, side * 0.44, 0.04, 0.6);
+        if e.vis <= 0.05 {
+            continue;
+        }
+        let r = HEAD_R * 0.36 * look.eye_size.max(0.9) * k;
+        holes.push((e.pos, r * (0.4 + 0.6 * e.vis), smoothstep(0.05, 0.3, e.vis)));
+    }
+    holes
+}
+
+/// Dải vải mặt nạ vắt ngang hai mắt, vẽ trước lớp mắt để mắt lộ qua lỗ khoét.
+pub(super) fn mask_band(pm: &mut Pixmap, h: &Head, look: &Appearance, roll: f32) {
+    let k = h.f.scale;
+    let c = look.accessory_color;
+    let edge = darken(c, 0.55);
+    let holes = mask_holes(h, look);
+    let (up2, side_v) = h.screen_axes();
+    let pts: Vec<V2> = match holes[..] {
+        [(p, rp, _), (q, rq, _)] => {
+            let d = (q - p).normalize_or(side_v);
+            vec![p - d * (rp * 1.25), q + d * (rq * 1.25)]
+        }
+        [(p, rp, _)] => vec![p - side_v * (rp * 1.6), p + side_v * (rp * 1.6)],
+        _ => return,
+    };
+    let a = holes.iter().map(|x| x.2).fold(0.0f32, f32::max);
+    let r = HEAD_R * 0.36 * look.eye_size.max(0.9) * k;
+    if let Some(band) = line(&pts) {
+        stroke(pm, &band, edge, a, r * 1.85 + 1.2 * k);
+        stroke(pm, &band, c, a, r * 1.85);
+        // Vệt sáng mảnh ở mép trên cho vải có khối.
+        let shine: Vec<V2> = pts.iter().map(|&p| p + up2 * (r * 0.7)).collect();
+        if let Some(sh) = line(&shine) {
+            stroke(pm, &sh, lighten(c, 0.35), 0.7 * a, 0.9 * k);
+        }
+    }
+    for (p, rx, a) in holes {
+        if let Some(hole) = ellipse(p, rx * 1.12, r * 1.05, roll) {
+            stroke(pm, &hole, edge, a, 1.1 * k.sqrt());
+        }
+    }
+}
+
+/// Hai dải buộc mặt nạ bay về phía sau đầu.
+fn mask(pm: &mut Pixmap, h: &Head, look: &Appearance) {
+    let k = h.f.scale;
+    let c = look.accessory_color;
+    let edge = darken(c, 0.55);
+    let back = backward(h);
+    if back.length() <= 0.2 {
+        return;
+    }
+    let o = h.f.at(h.s.head, Vec3::ZERO);
+    let Some(&(p, rx, a)) = mask_holes(h, look)
+        .iter()
+        .max_by(|x, y| (x.0 - o).dot(back).total_cmp(&(y.0 - o).dot(back)))
+    else {
+        return;
+    };
+    let (up2, _) = h.screen_axes();
+    let knot = p + back * (rx * 1.6 + 1.0 * k);
+    for (lift, len) in [(1.8f32, 8.0f32), (-1.4, 6.5)] {
+        let tip = knot + back * (len * k) + up2 * (lift * k);
+        if let Some(tie) = line(&[knot, tip]) {
+            stroke(pm, &tie, edge, a, 3.2 * k);
+            stroke(pm, &tie, c, a, 2.2 * k);
         }
     }
 }

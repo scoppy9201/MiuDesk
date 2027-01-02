@@ -176,6 +176,9 @@ pub fn draw(pm: &mut Pixmap, s: &Skeleton, pose: &Pose, look: &Appearance, f: &F
         }
     }
     super::species::draw_face_marks(pm, &h, look, roll);
+    if look.accessory == Accessory::Mask {
+        super::wear::mask_band(pm, &h, look, roll);
+    }
     draw_eyes(pm, &h, pose, look, roll);
     draw_mouth(pm, &h, pose, look);
     super::species::draw_head_extras(pm, &h, look);
@@ -508,7 +511,13 @@ fn draw_accessory(pm: &mut Pixmap, h: &Head, look: &Appearance) {
     match look.accessory {
         Accessory::None => {}
         // Đồ đội đầu và kính: xem `wear`.
-        Accessory::SantaHat | Accessory::Glasses | Accessory::FlowerCrown | Accessory::EarBow => {}
+        Accessory::SantaHat
+        | Accessory::Glasses
+        | Accessory::FlowerCrown
+        | Accessory::EarBow
+        | Accessory::Mask => {}
+        // Áo choàng vẽ sau lưng: xem `species::draw_back`.
+        Accessory::Cape => {}
         // Vòng cổ, chuông, khăn vẽ quanh cổ trước lớp đầu: xem `draw_neckwear`.
         Accessory::Bell | Accessory::Scarf => {}
         Accessory::Bow | Accessory::Flower => {

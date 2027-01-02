@@ -168,7 +168,56 @@ fn draw_bee_wings(pm: &mut Pixmap, s: &Skeleton, look: &Appearance, f: &Frame, t
     }
 }
 
+/// Áo choàng: buộc ở cổ, phủ qua lưng, mép dưới lượn sóng theo thời gian.
+fn draw_cape(pm: &mut Pixmap, s: &Skeleton, look: &Appearance, f: &Frame, time: f32) {
+    let k = f.scale;
+    let chub = look.chubby;
+    let c = look.accessory_color;
+    let edge = look.palette.outline;
+    let up = V2::new(0.0, -1.0);
+    let top = f.to_screen(s.neck.lerp(s.chest, 0.5)) + up * ((CHEST_R * chub * 0.55) * k);
+    let hips = f.to_screen(s.hips);
+    let along = hips - top;
+    let back = along.normalize_or(V2::new(-1.0, 0.0));
+    let len = along.length() + 12.0 * k;
+    let drop = CHEST_R * chub * 2.1 * k;
+    let wave = (time * 7.0).sin();
+    let wave2 = (time * 7.0 + 1.7).sin();
+    let down = V2::new(0.0, 1.0);
+    // Áo xoè sang hai bên thân cho thấy được cả khi nhìn thẳng.
+    let side = V2::new(1.0, 0.0);
+    let mid = top.lerp(hips, 0.5) + back * (len * 0.25);
+    let w0 = CHEST_R * chub * 0.95 * k;
+    let w1 = CHEST_R * chub * 1.8 * k + along.x.abs() * 0.5;
+    let bottom = mid + down * drop;
+    let cape = [
+        top - side * w0,
+        top + side * w0,
+        bottom + side * (w1 + 2.0 * wave * k) + up * (3.0 * k),
+        bottom + side * (w1 * 0.45) + down * ((1.5 + 1.5 * wave2) * k),
+        bottom + down * ((0.5 - 1.0 * wave) * k),
+        bottom - side * (w1 * 0.45) + down * ((1.5 - 1.5 * wave2) * k),
+        bottom - side * (w1 - 2.0 * wave * k) + up * (3.0 * k),
+    ];
+    if let Some(path) = line(&cape) {
+        fill(pm, &path, c, 1.0);
+        stroke(pm, &path, edge, 1.0, 1.1 * k.sqrt());
+    }
+    // Nếp gấp sẫm chạy dọc áo.
+    let fold = [c[0] as f32 * 0.72, c[1] as f32 * 0.72, c[2] as f32 * 0.72];
+    let fold = [fold[0] as u8, fold[1] as u8, fold[2] as u8];
+    if let Some(crease) = line(&[
+        top + side * (w0 * 0.6),
+        bottom + side * (w1 * 0.7 + wave * k) + up * (4.0 * k),
+    ]) {
+        stroke(pm, &crease, fold, 0.8, 1.2 * k);
+    }
+}
+
 pub fn draw_back(pm: &mut Pixmap, s: &Skeleton, look: &Appearance, f: &Frame, time: f32) {
+    if look.accessory == crate::Accessory::Cape {
+        draw_cape(pm, s, look, f, time);
+    }
     if look.species == Species::Bee {
         draw_bee_wings(pm, s, look, f, time);
         return;

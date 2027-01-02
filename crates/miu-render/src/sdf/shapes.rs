@@ -69,8 +69,15 @@ pub struct Layer {
 pub struct Frame {
     pub cam: Camera,
     pub origin: V2,
+    /// Pixel trên một đơn vị cho bán kính khối và chi tiết trên đầu.
     pub scale: f32,
+    /// Pixel trên một đơn vị cho vị trí khớp. Nhỏ hơn `scale` thì các khối phồng lên
+    /// quanh bộ xương: thân gọn, chân mập, đầu to mà chuyển động không đổi.
+    pub joint: f32,
 }
+
+/// Các khối phồng bao nhiêu so với khoảng cách giữa các khớp.
+pub const PLUMP: f32 = 1.08;
 
 /// Tỉ lệ tạo hình kiểu chibi áp lên vị trí các khớp: thân ngắn lại, thấp xuống nên chân
 /// ngắn và mập. Chỉ đổi lúc vẽ; chuyển động của bộ xương giữ nguyên.
@@ -80,9 +87,12 @@ pub const STYLE_Z: f32 = 0.78;
 impl Frame {
     /// Vị trí một khớp trên màn hình (đã áp tỉ lệ chibi).
     pub fn to_screen(self, p: Vec3) -> V2 {
-        self.offset(
-            V2::new(self.origin.x, self.origin.y),
-            Vec3::new(p.x * STYLE_X, p.y, p.z * STYLE_Z),
+        let (x, y) = self
+            .cam
+            .project(Vec3::new(p.x * STYLE_X, p.y, p.z * STYLE_Z));
+        V2::new(
+            self.origin.x + x * self.joint,
+            self.origin.y + y * self.joint,
         )
     }
 
@@ -553,6 +563,7 @@ mod tests {
             cam: Camera::default(),
             origin: V2::new(120.0, 172.0),
             scale: 1.0,
+            joint: 1.0,
         }
     }
 

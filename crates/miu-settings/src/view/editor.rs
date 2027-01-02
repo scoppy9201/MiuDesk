@@ -971,6 +971,7 @@ fn signature(c: &miu_core::PetConfig) -> Option<miu_core::Trick> {
         Trick::Waggle,
         Trick::PawRub,
         Trick::Howl,
+        Trick::Spray,
         Trick::Sniff,
         Trick::Rear,
         Trick::Listen,

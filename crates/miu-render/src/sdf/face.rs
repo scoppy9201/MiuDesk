@@ -201,6 +201,8 @@ fn nose_spot(h: &Head, look: &Appearance) -> Spot {
         Species::Hedgehog => h.spot(0.98, 0.0, -0.3, 2.8),
         Species::Otter => h.spot(0.97, 0.0, -0.2, 2.2),
         Species::Wolf => h.spot(0.97, 0.0, -0.24, 3.8),
+        // Voi: miệng nhỏ nép dưới gốc vòi, không vẽ mũi to.
+        Species::Elephant => h.spot(0.86, 0.0, -0.5, 1.2),
         Species::Goat => h.spot(0.93, 0.0, -0.34, 2.4),
         Species::Cow => h.spot(0.95, 0.0, -0.4, 3.0),
         Species::Pig => h.spot(0.98, 0.0, -0.2, 4.0),

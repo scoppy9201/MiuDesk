@@ -52,7 +52,9 @@ fn voice_of(species: Species) -> Voice {
         | Species::Bee
         | Species::Squirrel
         | Species::Hedgehog => Voice::Bunny,
-        Species::Bear | Species::Panda | Species::Pig | Species::Koala => Voice::Bear,
+        Species::Bear | Species::Panda | Species::Pig | Species::Koala | Species::Elephant => {
+            Voice::Bear
+        }
         Species::Puppy | Species::Wolf => Voice::Dog,
     }
 }
@@ -298,7 +300,7 @@ pub extern "C" fn miu_sample_rate() -> u32 {
 /// 6 ngáp, 7 liếm chân, 8 phục rình, 9 vồ, 10 được vuốt ve, 11 vả, 12 lăn ngửa,
 /// 13 bị xách, 14 chóng mặt, 15 vươn vai, 16 chơi đồ chơi, 17 ăn vặt, 18 chạy vòng,
 /// 19 nhảy cẫng, 20 đứng hai chân, 21 đuổi đuôi, 22 nhồi bột, 23 rửa mặt, 24 gãi lưng,
-/// 25 nghe ngóng, 26 đánh hơi, 27 nhảy lắc, 28 xoa tay, 29 tru.
+/// 25 nghe ngóng, 26 đánh hơi, 27 nhảy lắc, 28 xoa tay, 29 tru, 30 phun nước.
 #[unsafe(no_mangle)]
 pub extern "C" fn miu_state() -> u32 {
     use miu_core::State::*;
@@ -333,6 +335,7 @@ pub extern "C" fn miu_state() -> u32 {
         Waggle => 27,
         PawRub => 28,
         Howl => 29,
+        Spray => 30,
     })
     .unwrap_or(0)
 }
@@ -470,13 +473,18 @@ fn sample_pose(kind: u32, t: f32) -> Pose {
             yawn: 0.8,
             ..base
         },
+        22 => Pose {
+            spray: 1.0,
+            heading: -0.3,
+            ..base
+        },
         _ => base,
     }
 }
 
 /// Vẽ chân dung mèo theo tên trong `miu_text_buffer` (dài `len` byte) với tư thế mẫu `kind`, tỉ lệ `scale`.
 /// `kind`: 0–9 như `miu_state`, 10 nhảy cẫng, 11 đứng hai chân, 12 đuổi đuôi, 13 nhồi bột,
-/// 14 rửa mặt, 15 gãi lưng, 16 nghe ngóng, 17 đánh hơi, 18 nhảy lắc, 19 cuộn tròn, 20 xoa tay, 21 tru.
+/// 14 rửa mặt, 15 gãi lưng, 16 nghe ngóng, 17 đánh hơi, 18 nhảy lắc, 19 cuộn tròn, 20 xoa tay, 21 tru, 22 phun nước.
 /// Không đụng tới chú mèo chính. Trả về ảnh RGBA alpha thường, cỡ `miu_portrait_width` × `miu_portrait_height`.
 #[unsafe(no_mangle)]
 pub extern "C" fn miu_portrait(len: u32, kind: u32, t: f32, scale: f32) -> *const u8 {

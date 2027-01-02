@@ -1,6 +1,6 @@
 //! Hiệu ứng kiểu truyện tranh quanh đầu nhân vật: chữ "z" khi ngủ, tim khi được vuốt ve,
 //! sao quay vòng khi chóng mặt, bong bóng "!" khi giật mình, "?" khi thắc mắc,
-//! tim khi được cho ăn, nốt nhạc khi vui và giọt mồ hôi khi bị xách.
+//! tim khi được cho ăn, nốt nhạc khi vui, giọt mồ hôi khi bị xách và tia nước voi phun.
 //!
 //! Bong bóng bật ra hơi quá cỡ rồi co về (xem `pop`), tắt thì mờ và nhỏ lại.
 //!
@@ -52,6 +52,9 @@ pub fn draw(pm: &mut Pixmap, s: &Skeleton, pose: &Pose, f: &Frame) {
         fx.fed(pm, pose.time, pose.fed);
     } else if pose.note > 0.05 {
         fx.note(pm, pose.time, pose.note);
+    }
+    if pose.spray > 0.2 {
+        water_spray(pm, s, pose, f, line_w);
     }
     if pose.sweat > 0.05 {
         fx.sweat(pm, pose.time, pose.sweat);
@@ -281,6 +284,46 @@ impl Fx {
 }
 
 /// Bật ra: từ 0 phình quá cỡ một chút rồi co về 1 khi `v` đi từ 0 tới 1.
+/// Tia nước voi phun: các giọt bắn ra từ chóp vòi theo đường cong rơi xuống, phun thành
+/// từng đợt theo nhịp gật đầu; giọt nhạt dần khi rơi.
+fn water_spray(pm: &mut Pixmap, s: &Skeleton, pose: &Pose, f: &Frame, line_w: f32) {
+    let (fwd3, _, up3) = s.head_basis();
+    let tip = f.at(s.head, super::shapes::trunk_tip(fwd3, up3));
+    // Nước bắn theo hướng khúc cuối của vòi.
+    let before = f.at(s.head, fwd3 * 20.5 - up3 * 24.0);
+    let fwd = (tip - before).normalize_or(V2::new(1.0, 0.0));
+    let a = smoothstep(0.2, 0.7, pose.spray);
+    let speed = HEAD_R * 3.4 * f.scale;
+    let gravity = HEAD_R * 7.0 * f.scale;
+    let drops = 14;
+    for i in 0..drops {
+        let phase = (pose.time * 1.3 + i as f32 / drops as f32).fract();
+        // Toả nhẹ: mỗi giọt lệch hướng một chút.
+        let spread = ((i * 7 % 5) as f32 - 2.0) * 0.09;
+        let dir = V2::new(
+            fwd.x * spread.cos() - fwd.y * spread.sin(),
+            fwd.x * spread.sin() + fwd.y * spread.cos(),
+        );
+        let t = phase * 0.9;
+        let p = tip + dir * (speed * t) + V2::new(0.0, gravity * t * t);
+        let size = HEAD_R * f.scale * (0.1 + 0.05 * ((i * 3 % 4) as f32 / 3.0));
+        let alpha = a * (1.0 - smoothstep(0.6, 1.0, phase));
+        if let Some(drop) = ellipse(p, size, size * 1.25, 0.0) {
+            fill(pm, &drop, PAPER, alpha * 0.9);
+            fill(pm, &drop, SWEAT, alpha);
+            stroke(pm, &drop, [70, 130, 190], alpha * 0.7, line_w * 0.6);
+        }
+        if let Some(shine) = ellipse(
+            p + V2::new(-size * 0.3, -size * 0.4),
+            size * 0.3,
+            size * 0.3,
+            0.0,
+        ) {
+            fill(pm, &shine, PAPER, alpha);
+        }
+    }
+}
+
 fn pop(v: f32) -> f32 {
     let t = v.clamp(0.0, 1.0) - 1.0;
     1.0 + 2.7 * t * t * t + 1.7 * t * t

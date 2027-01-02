@@ -116,10 +116,12 @@ pub enum Species {
     Otter,
     /// Sói con: tai nhọn dựng cao, mõm dài, đuôi xù, yếm sáng; hay ngồi ngửa cổ tru.
     Wolf,
+    /// Voi con: vòi dài rủ xuống, tai to bè phe phẩy, thân tròn, đuôi mảnh chóp có chùm.
+    Elephant,
 }
 
 impl Species {
-    pub const ALL: [Species; 23] = [
+    pub const ALL: [Species; 24] = [
         Species::Cat,
         Species::Fox,
         Species::Bunny,
@@ -143,6 +145,7 @@ impl Species {
         Species::Hedgehog,
         Species::Otter,
         Species::Wolf,
+        Species::Elephant,
     ];
 
     /// Mã lưu trong tệp cấu hình.
@@ -171,6 +174,7 @@ impl Species {
             Species::Hedgehog => "hedgehog",
             Species::Otter => "otter",
             Species::Wolf => "wolf",
+            Species::Elephant => "elephant",
         }
     }
 
@@ -204,6 +208,7 @@ impl Species {
             Species::Hedgehog => "Nhím",
             Species::Otter => "Rái cá",
             Species::Wolf => "Sói con",
+            Species::Elephant => "Voi con",
         }
     }
 
@@ -263,6 +268,8 @@ impl Species {
         c.rubs_paws = self == Species::Otter;
         // Sói con thỉnh thoảng ngồi ngửa cổ tru một tràng dài.
         c.howls = self == Species::Wolf;
+        // Voi con nghịch nước: ngẩng vòi phun một vòng tia nước.
+        c.sprays = self == Species::Elephant;
         if c.curls_up {
             c.startle_time = 2.0;
         }
@@ -286,7 +293,7 @@ impl Species {
             | Species::Deer => Food::Carrot,
             Species::Bear | Species::Bee => Food::Honey,
             // Koala nhai lá; gần nhất trong các món là cành tre lá xanh.
-            Species::Panda | Species::RedPanda | Species::Koala => Food::Bamboo,
+            Species::Panda | Species::RedPanda | Species::Koala | Species::Elephant => Food::Bamboo,
             Species::Fox
             | Species::Raccoon
             | Species::Pig
@@ -313,6 +320,8 @@ impl Species {
             Species::Otter => (1.08, 1.2),
             // Sói chạy bền, sải dài.
             Species::Wolf => (1.1, 1.0),
+            // Voi con đi chậm chắc, lắc lư.
+            Species::Elephant => (0.75, 0.7),
             _ => (1.0, 1.0),
         };
         c.max_speed *= speed;
@@ -320,7 +329,7 @@ impl Species {
         c.accel *= accel;
         let (sit, sleep) = match self {
             Species::Koala => (1.5, 12.0),
-            Species::Bear | Species::Panda | Species::Lion => (2.2, 18.0),
+            Species::Bear | Species::Panda | Species::Lion | Species::Elephant => (2.2, 18.0),
             Species::Squirrel | Species::Mouse => (3.5, 40.0),
             _ => (1.0, 1.0),
         };

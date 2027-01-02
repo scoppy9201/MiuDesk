@@ -264,6 +264,8 @@ fn tail_layer(s: &Skeleton, look: &Appearance, f: &Frame) -> Layer {
             Species::Squirrel => {
                 (4.2 + 7.4 * (std::f32::consts::PI * (0.15 + 0.8 * t)).sin().powf(0.6)) * k
             }
+            // Voi: đuôi mảnh như sợi dây, chóp có chùm lông nhỏ.
+            Species::Elephant => (1.5 - 0.3 * t + 2.0 * ((t - 0.82).max(0.0) / 0.18).powf(0.7)) * k,
             // Sói: đuôi xù dày, rủ thấp.
             Species::Wolf => {
                 (3.8 + 4.2 * (std::f32::consts::PI * t.min(0.95)).sin().powf(0.7) - 1.2 * t) * k
@@ -307,6 +309,30 @@ fn tail_layer(s: &Skeleton, look: &Appearance, f: &Frame) -> Layer {
         ));
     }
     tail
+}
+
+/// Một khúc vòi voi: hai đầu tính theo trục trước và trên của đầu, bán kính hai đầu.
+type TrunkPiece = (fn(Vec3, Vec3) -> Vec3, fn(Vec3, Vec3) -> Vec3, f32, f32);
+
+/// Vòi voi nối tiếp khối mõm: rủ xuống trước ngực rồi hếch chóp ra trước.
+pub const TRUNK: [TrunkPiece; 2] = [
+    (
+        |f, u| f * 19.5 - u * 13.0,
+        |f, u| f * 20.5 - u * 24.0,
+        5.0,
+        3.9,
+    ),
+    (
+        |f, u| f * 20.5 - u * 24.0,
+        |f, u| f * 24.0 - u * 28.5,
+        3.9,
+        3.4,
+    ),
+];
+
+/// Chóp vòi voi theo trục đầu, để hiệu ứng phun nước bắn ra đúng chỗ.
+pub fn trunk_tip(fwd: Vec3, up: Vec3) -> Vec3 {
+    (TRUNK[1].1)(fwd, up)
 }
 
 /// Đầu: khối cầu, hai má, mõm và hai tai.
@@ -353,8 +379,10 @@ fn head_layer(s: &Skeleton, look: &Appearance, f: &Frame) -> Layer {
         Species::Cow => (fwd * 9.0 - up * 6.0, fwd * 12.5 - up * 6.8, 8.2, 7.4),
         Species::Pig => (fwd * 9.0 - up * 4.2, fwd * 13.5 - up * 4.4, 6.2, 6.0),
         Species::Deer => (fwd * 9.0 - up * 5.0, fwd * 13.5 - up * 5.8, 5.6, 3.8),
+        // Voi: vòi to ở gốc, thon dần, rủ cong xuống trước ngực.
+        Species::Elephant => (fwd * 12.0 - up * 3.5, fwd * 19.5 - up * 13.0, 7.2, 5.0),
         // Sói: mõm dài chắc, to hơn mõm cáo.
-        Species::Wolf => (fwd * 9.0 - up * 5.0, fwd * 15.5 - up * 5.8, 6.6, 3.8),
+        Species::Wolf => (fwd * 12.0 - up * 5.5, fwd * 23.0 - up * 7.5, 7.4, 4.4),
         // Rái cá: mõm ngắn bè, đầu tròn dẹt.
         Species::Otter => (fwd * 8.5 - up * 5.5, fwd * 12.0 - up * 5.8, 6.8, 6.0),
         // Nhím: mõm nhọn dài, chúi xuống một chút.
@@ -368,6 +396,18 @@ fn head_layer(s: &Skeleton, look: &Appearance, f: &Frame) -> Layer {
         snout_rb * k,
         Part::Snout,
     ));
+    // Vòi voi dài quá khối đầu (bán kính HEAD_R): thêm hai khúc rủ xuống rồi hếch chóp.
+    if look.species == Species::Elephant {
+        for (a, b, ra, rb) in TRUNK {
+            head.prims.push(prim(
+                at(a(fwd, up)),
+                at(b(fwd, up)),
+                ra * k,
+                rb * k,
+                Part::Snout,
+            ));
+        }
+    }
     let size = look.ear_size;
     for (ear, side) in [(s.ear_left, 1.0), (s.ear_right, -1.0)] {
         // Tách hai tai ra hai bên và ngả một tai về trước để nhìn nghiêng vẫn thấy đủ hai tai.
@@ -404,6 +444,13 @@ fn ear_shape(
             let c = dir * (HEAD_R * 0.92);
             (c, c, 4.4, 4.4)
         }
+        // Voi: tai to bè như hai cái quạt chìa ra hai bên đầu.
+        Species::Elephant => (
+            (up * 0.25 + left * (0.82 * side) - fwd * 0.1) * HEAD_R,
+            (left * (1.1 * side) - up * 0.3 - fwd * 0.15) * HEAD_R,
+            9.0,
+            8.2,
+        ),
         // Sói: tai tam giác dựng cao, gốc rộng.
         Species::Wolf => (dir * (HEAD_R * 0.6), dir * (HEAD_R * 1.42), 7.6, 1.6),
         // Rái cá: tai tròn xíu nằm thấp hai bên đầu.

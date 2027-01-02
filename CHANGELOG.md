@@ -2,6 +2,9 @@
 
 ## Chưa phát hành
 
+- Mỗi loài có động tác riêng, tự làm lúc rảnh và có nút trong cửa sổ cài đặt: mèo, cún, hổ con đuổi đuôi; mèo và hổ con nhồi bột gừ gừ; thỏ, hamster rửa mặt; gấu, gấu trúc gãi lưng; cáo, thỏ nghe ngóng.
+- Cửa sổ cài đặt chỉ hiện động tác hợp loài: thỏ mới nhảy cẫng, gấu mới đứng hai chân; gấu, gấu trúc và thỏ không còn chạy vòng quanh con trỏ.
+
 - Cửa sổ cài đặt mở ra là một hộp nhỏ ở góc phải dưới màn hình, có thanh tiêu đề riêng với nút thu nhỏ, phóng to, đóng của hệ điều hành. Hộp nhỏ dùng hàng tab trên cùng; phóng to hoặc kéo rộng thì có thanh danh mục bên trái. Màu nhấn chuyển vào mục Hiển thị.
 
 - Mục "Tạo nhân vật" trong cửa sổ cài đặt: chọn loài (mỗi loài có bộ lông khởi đầu), kiểu lông, màu lông (cả mã màu tự gõ), màu phụ, màu mắt, hai mắt khác màu, phụ kiện, dáng người; xem ngay trên sân khấu, nút Ngẫu nhiên, lưu, sửa, xoá tới 24 nhân vật.

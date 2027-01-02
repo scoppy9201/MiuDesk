@@ -32,7 +32,14 @@ order: 7
 | Bấm "Ăn cà rốt" trong cửa sổ cài đặt hoặc "Cho ăn cà rốt" trên trang web | Ngồi xuống ôm củ cà rốt gặm từng miếng, củ ngắn dần tới hết. Thỏ còn tự lôi cà rốt ra gặm lúc rảnh. |
 | Vuốt ve thỏ, hoặc để thỏ rảnh một lúc | Nhảy cẫng lên, vặn người giữa không trung rồi đáp bằng bốn chân. |
 | Để gấu hoặc gấu trúc rảnh một lúc | Đứng thẳng trên hai chân sau, ngó sang hai bên rồi hạ xuống. |
-| Để chuột yên vài giây | Thỉnh thoảng hứng lên chạy vòng vòng quanh con trỏ chừng ba giây; động chuột là thôi ngay. Nút "Chạy vòng" trong cửa sổ cài đặt cho chạy luôn. |
+| Để chuột yên vài giây | Thỉnh thoảng hứng lên chạy vòng vòng quanh con trỏ chừng ba giây; động chuột là thôi ngay. Nút "Chạy vòng" trong cửa sổ cài đặt cho chạy luôn. Gấu, gấu trúc và thỏ không chạy vòng. |
+| Để mèo, cún hoặc hổ con rảnh một lúc | Xoay vòng tại chỗ đuổi theo đuôi mình hơn hai vòng, rồi loạng choạng chóng mặt một chút. |
+| Để mèo hoặc hổ con rảnh một lúc | Ngồi nhồi bột: hai chân trước thay nhau ấn xuống, mắt lim dim, gừ gừ. |
+| Để thỏ hoặc hamster rảnh một lúc | Ngồi dựng lên, hai chân trước xoa mặt, mắt nhắm. |
+| Để gấu hoặc gấu trúc rảnh một lúc | Đứng hai chân, ngả lưng ra sau và ngoáy hông gãi lưng. |
+| Để cáo hoặc thỏ rảnh một lúc | Đứng im nghe ngóng: dỏng tai, nghiêng đầu sang trái rồi sang phải. |
+
+Cửa sổ cài đặt chỉ hiện các nút động tác hợp với nhân vật đang chọn: thỏ mới có "Nhảy cẫng", gấu mới có "Đứng hai chân" và "Gãi lưng"…
 
 Chỉ khi con trỏ nằm đúng trên hình mèo thì cú bấm mới tới mèo. Bấm ở chỗ khác vẫn đi xuyên qua như bình thường.
 

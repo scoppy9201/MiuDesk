@@ -23,6 +23,11 @@ export const stateLabels = [
     'Chạy vòng vòng quanh bạn',
     'Nhảy cẫng vì vui quá!',
     'Đứng hai chân ngó nghiêng',
+    'Đuổi theo đuôi mình!',
+    'Nhồi bột, gừ gừ…',
+    'Rửa mặt cho sạch',
+    'Gãi lưng đã quá',
+    'Nghe ngóng gì đó…',
 ]
 
 export const toys = [

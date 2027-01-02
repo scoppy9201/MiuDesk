@@ -38,6 +38,9 @@ order: 7
 | Để thỏ hoặc hamster rảnh một lúc | Ngồi dựng lên, hai chân trước xoa mặt, mắt nhắm. |
 | Để gấu hoặc gấu trúc rảnh một lúc | Đứng hai chân, ngả lưng ra sau và ngoáy hông gãi lưng. |
 | Để cáo hoặc thỏ rảnh một lúc | Đứng im nghe ngóng: dỏng tai, nghiêng đầu sang trái rồi sang phải. |
+| Để heo hoặc cún rảnh một lúc | Cúi mõm sát đất đánh hơi, quét qua hai bên, mũi hít từng nhịp ngắn. |
+| Để ong rảnh một lúc | Nhảy điệu lắc: lượn hình số 8, tới đoạn giữa thì lắc mông thật nhanh. |
+| Để con trỏ đứng yên sát nhân vật | Nghiêng đầu tò mò, một tai cụp một tai dỏng, hiện dấu hỏi nhỏ. |
 
 Cửa sổ cài đặt chỉ hiện các nút động tác hợp với nhân vật đang chọn: thỏ mới có "Nhảy cẫng", gấu mới có "Đứng hai chân" và "Gãi lưng"…
 

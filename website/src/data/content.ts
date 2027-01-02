@@ -30,6 +30,8 @@ export const stateLabels = [
     'Rửa mặt cho sạch',
     'Gãi lưng đã quá',
     'Nghe ngóng gì đó…',
+    'Cúi mõm đánh hơi…',
+    'Nhảy lắc báo chỗ có mật',
 ]
 
 /** Món ăn vặt theo loài, thứ tự khớp `Food::ALL` (miu_food): nút cho ăn và dòng trạng thái. */

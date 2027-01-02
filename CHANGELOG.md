@@ -2,6 +2,12 @@
 
 ## Chưa phát hành
 
+- Trong trình tạo nhân vật, kéo thanh trượt độ mũm mĩm, cỡ tai, cỡ mắt hay độ dài đuôi thì nhân vật đổi dáng mượt dần chứ không nhảy bậc.
+
+- Con trỏ đứng yên sát nhân vật thì nhân vật nghiêng đầu tò mò, một tai hơi cụp một tai dỏng.
+
+- Thêm hai động tác riêng: heo và cún cúi mõm sát đất đánh hơi, mũi hít từng nhịp ngắn; ong nhảy điệu lắc hình số 8, tới đoạn giữa thì lắc mông thật nhanh. Trình tạo nhân vật khoe hai động tác này khi chọn heo hoặc ong.
+
 - Trong trình tạo nhân vật, chọn loài xong là nhân vật trên sân khấu khoe ngay động tác đặc trưng: thỏ và sóc nhảy cẫng, gấu đứng hai chân, cáo và hươu nghe ngóng, mèo đuổi đuôi.
 
 - Mỗi loài có nhịp di chuyển riêng: koala lững thững và buồn ngủ sớm, bò, gấu, gấu trúc đi chậm rãi, heo lạch bạch, hươu, cáo, chuột và sóc lanh lẹ. Sóc nhảy cóc như thỏ, hay ngồi xoa mặt và nghe ngóng; sư tử con đuổi đuôi như mèo. Ong co chân gọn dưới bụng khi bay.

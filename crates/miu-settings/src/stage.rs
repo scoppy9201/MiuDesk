@@ -35,6 +35,8 @@ pub struct Stage {
     target: Vec2,
     /// Lần bấm đang chờ gửi vào nhân vật ở khung sau.
     tap: Option<Vec2>,
+    /// Ngoại hình đích. Số đo dáng trên sân khấu nhích dần về đây, không nhảy bậc.
+    goal: Appearance,
     /// Hình ở khung trước thò sang trái, sang phải điểm chạm đất bao xa. Dùng để giữ cả
     /// hình trong sân khấu: gấu quay ngang, rồng xoè cánh rộng hơn nhiều so với chiều cao.
     reach: (f32, f32),
@@ -56,12 +58,13 @@ impl Stage {
         let mut renderer = CatRenderer::new(SCALE, Palette::default());
         let look = miu_render::appearance(cfg);
         let species = look.species;
-        renderer.set_appearance(look);
+        renderer.set_appearance(look.clone());
         Self {
             pet: Pet::new(pet_config(cfg, species), home),
             renderer,
             target: home + Vec2::new(30.0, -40.0),
             tap: None,
+            goal: look,
             reach: (0.0, 0.0),
             width: WIDTH,
         }
@@ -75,10 +78,46 @@ impl Stage {
     /// Cho sân khấu vẽ một ngoại hình bất kỳ, như bản nháp trong trình tạo nhân vật.
     pub fn show(&mut self, cfg: &Config, look: Appearance) {
         let species = look.species;
-        if *self.renderer.appearance() != look {
-            self.renderer.set_appearance(look);
+        let cur = self.renderer.appearance();
+        if cur.species != species {
+            // Đổi loài là đổi hẳn hình, không uốn dần từ loài cũ.
+            self.renderer.set_appearance(look.clone());
+        } else if *cur != look {
+            // Màu, hoa văn, phụ kiện đổi ngay; chỉ số đo dáng là chuyển dần.
+            let shape = (cur.chubby, cur.ear_size, cur.eye_size, cur.tail_length);
+            let mut now = look.clone();
+            (now.chubby, now.ear_size, now.eye_size, now.tail_length) = shape;
+            self.renderer.set_appearance(now);
         }
+        self.goal = look;
         self.pet.set_config(pet_config(cfg, species));
+    }
+
+    /// Đang chuyển dáng dở dang về bản nháp.
+    fn morphing(&self) -> bool {
+        *self.renderer.appearance() != self.goal
+    }
+
+    /// Nhích số đo dáng về đích, đi gần hết quãng trong chừng 0,25 giây.
+    fn ease_shape(&mut self, dt: f32) {
+        if !self.morphing() {
+            return;
+        }
+        let cur = self.renderer.appearance();
+        let k = 1.0 - (-12.0 * dt).exp();
+        let mut next = self.goal.clone();
+        for (to, from) in [
+            (&mut next.chubby, cur.chubby),
+            (&mut next.ear_size, cur.ear_size),
+            (&mut next.eye_size, cur.eye_size),
+            (&mut next.tail_length, cur.tail_length),
+        ] {
+            let gap = *to - from;
+            if gap.abs() > 0.002 {
+                *to = from + gap * k;
+            }
+        }
+        self.renderer.set_appearance(next);
     }
 
     /// Thông số hành vi của nhân vật đang đứng trên sân khấu.
@@ -121,6 +160,7 @@ impl Stage {
             self.pet.update(dt, Input::at(self.target));
         }
         self.pet.drain_events().for_each(drop);
+        self.ease_shape(dt);
         let h = self.pet.config().body_height * 0.9;
         let (left, right) = (self.reach.0.max(h) + 2.0, self.reach.1.max(h) + 2.0);
         self.pet.confine(
@@ -147,6 +187,9 @@ impl Stage {
 
     /// Khoảng cách tới khung hình sau: nhân vật đứng yên thì vẽ thưa hơn.
     pub fn frame_interval(&self) -> Duration {
+        if self.morphing() {
+            return Duration::from_millis(16);
+        }
         let ms = match self.pet.state() {
             State::Sleep => 100,
             State::Sit | State::Idle if self.pet.velocity().length() < 1.0 => 50,
@@ -238,6 +281,25 @@ mod tests {
         // Đi dạo là đi sang hẳn một bên (dừng cách đích một quãng như khi theo con trỏ).
         let x = stage.pet.position().x;
         assert!((x - start).abs() > 80.0, "từ {start} tới {x}");
+    }
+
+    #[test]
+    fn shape_sliders_morph_smoothly() {
+        let cfg = Config::default();
+        let mut stage = Stage::new(&cfg);
+        let start = stage.renderer.appearance().ear_size;
+        let mut look = stage.goal.clone();
+        look.ear_size = start + 0.4;
+        stage.show(&cfg, look);
+        // Ngay sau khi kéo: chưa nhảy tới đích, khung vẽ dày hơn.
+        assert_eq!(stage.renderer.appearance().ear_size, start);
+        assert_eq!(stage.frame_interval(), Duration::from_millis(16));
+        stage.step(1.0 / 60.0);
+        let mid = stage.renderer.appearance().ear_size;
+        assert!(mid > start && mid < start + 0.4, "{mid}");
+        run(&mut stage, 1.0);
+        assert!(!stage.morphing());
+        assert!((stage.renderer.appearance().ear_size - (start + 0.4)).abs() < 1e-6);
     }
 
     #[test]

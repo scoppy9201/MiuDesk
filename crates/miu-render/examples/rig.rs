@@ -523,6 +523,10 @@ fn species_tricks(dir: &str, r: &mut CatRenderer) {
     );
     let listen = [0.2, 0.5, 0.8, 1.1, 1.4, 1.8, 2.4, 3.0];
     trick_sheet(dir, r, "rig-listen.png", "Cam Cam", Trick::Listen, &listen);
+    let sniff = [0.2, 0.5, 0.8, 1.1, 1.4, 1.8, 2.4, 3.0];
+    trick_sheet(dir, r, "rig-sniff.png", "Ủn Ỉn", Trick::Sniff, &sniff);
+    let waggle = [0.2, 0.5, 0.8, 1.1, 1.4, 1.7, 2.0, 2.6];
+    trick_sheet(dir, r, "rig-waggle.png", "Mật Ngọt", Trick::Waggle, &waggle);
 }
 
 fn trick_sheet(

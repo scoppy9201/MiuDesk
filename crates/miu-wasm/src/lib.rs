@@ -295,7 +295,7 @@ pub extern "C" fn miu_sample_rate() -> u32 {
 /// 6 ngáp, 7 liếm chân, 8 phục rình, 9 vồ, 10 được vuốt ve, 11 vả, 12 lăn ngửa,
 /// 13 bị xách, 14 chóng mặt, 15 vươn vai, 16 chơi đồ chơi, 17 ăn vặt, 18 chạy vòng,
 /// 19 nhảy cẫng, 20 đứng hai chân, 21 đuổi đuôi, 22 nhồi bột, 23 rửa mặt, 24 gãi lưng,
-/// 25 nghe ngóng.
+/// 25 nghe ngóng, 26 đánh hơi, 27 nhảy lắc.
 #[unsafe(no_mangle)]
 pub extern "C" fn miu_state() -> u32 {
     use miu_core::State::*;
@@ -326,6 +326,8 @@ pub extern "C" fn miu_state() -> u32 {
         FaceWash => 23,
         BackScratch => 24,
         Listen => 25,
+        Sniff => 26,
+        Waggle => 27,
     })
     .unwrap_or(0)
 }

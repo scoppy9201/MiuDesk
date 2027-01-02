@@ -21,8 +21,8 @@ use gpui_component::switch::Switch;
 use gpui_component::{Disableable, TitleBar, h_flex, v_flex};
 use image::{Frame, RgbaImage};
 use miu_config::{
-    Config, DISTANCE_RANGE, HIDE_AFTER, SIZE_RANGE, SOUND_GROUPS, SPEED_RANGE, THEMES, TOYS,
-    TYPING_OPACITY_RANGE,
+    Config, DISTANCE_RANGE, HIDE_AFTER, MAX_FPS, SIZE_RANGE, SOUND_GROUPS, SPEED_RANGE, THEMES,
+    TOYS, TYPING_OPACITY_RANGE,
 };
 use miu_core::{ToyKind, Trick};
 use miu_render::Appearance;
@@ -726,6 +726,21 @@ impl SettingsView {
 
     fn display_group(&mut self, cx: &mut Context<Self>) -> AnyElement {
         let p = self.pal();
+        let mut fps = seg_track(p);
+        for rate in MAX_FPS {
+            fps = fps.child(
+                seg(
+                    p,
+                    &format!("fps-{rate}"),
+                    &rate.to_string(),
+                    self.cfg.max_fps == rate,
+                )
+                .on_click(cx.listener(move |this, _, _, cx| {
+                    this.cfg.max_fps = rate;
+                    this.save(cx);
+                })),
+            );
+        }
         group(
             p,
             Some("Kích thước và chuyển động"),
@@ -758,6 +773,12 @@ impl SettingsView {
                             this.cfg.polite = *on;
                             this.save(cx);
                         })),
+                ),
+                row(
+                    p,
+                    "Nhịp khung hình tối đa",
+                    Some("Thấp hơn thì nhẹ máy hơn."),
+                    fps,
                 ),
             ],
         )

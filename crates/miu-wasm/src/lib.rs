@@ -7,7 +7,7 @@ use std::cell::RefCell;
 
 use miu_audio::{Sound, Voice};
 use miu_core::{Button, Event, Input, Pet, PetConfig, Pose, ToyKind, Vec2};
-use miu_render::{Appearance, CatRenderer, Palette, Species};
+use miu_render::{Accessory, Appearance, CatRenderer, Palette, Pattern, Species, Style};
 
 struct Demo {
     pet: Pet,
@@ -549,7 +549,7 @@ mod tests {
         assert_eq!(miu_take_events(), 0);
 
         // Bấm trái trúng mèo: vuốt ve (bit 32) và gừ gừ (bit 16).
-        let (x, y) = (miu_left() + 120.0, miu_top() + 160.0 - 45.0);
+        let (x, y) = (miu_left() + 120.0, miu_top() + 154.0 - 45.0);
         assert_eq!(miu_hits(x, y), 1);
         assert_eq!(miu_hits(x + 900.0, y), 0);
         miu_update(1.0 / 60.0, x, y, 1, 0, 0.0);
@@ -580,5 +580,194 @@ mod tests {
             std::str::from_utf8(text).unwrap(),
             Appearance::from_name("Mochi").describe()
         );
+    }
+}
+
+fn hex(c: [u8; 3]) -> String {
+    format!("{:02x}{:02x}{:02x}", c[0], c[1], c[2])
+}
+
+fn unhex(s: &str) -> Option<[u8; 3]> {
+    let v = u32::from_str_radix(s.get(..6)?, 16).ok()?;
+    Some([(v >> 16) as u8, (v >> 8) as u8, v as u8])
+}
+
+/// Kiểu nhân vật dạng chữ cho trang web, các trường cách nhau bởi `|`:
+/// loài, kiểu lông, màu lông, màu phụ, màu mắt, mắt trái (`-` nếu không), phụ kiện,
+/// màu phụ kiện, độ mũm mĩm, cỡ tai, cỡ mắt, độ dài đuôi.
+fn style_text(s: &Style) -> String {
+    format!(
+        "{}|{}|{}|{}|{}|{}|{}|{}|{:.3}|{:.3}|{:.3}|{:.3}",
+        s.species.id(),
+        s.pattern.id(),
+        hex(s.fur),
+        hex(s.trim),
+        hex(s.eye),
+        s.odd_eye.map_or("-".into(), hex),
+        s.accessory.id(),
+        hex(s.accessory_color),
+        s.chubby,
+        s.ear_size,
+        s.eye_size,
+        s.tail_length,
+    )
+}
+
+/// Đọc kiểu dạng chữ; trường hỏng thì giữ giá trị mặc định.
+fn parse_style(text: &str) -> Style {
+    let mut s = Style::default();
+    let f: Vec<&str> = text.split('|').collect();
+    let get = |i: usize| f.get(i).copied().unwrap_or("");
+    if let Some(v) = Species::from_id(get(0)) {
+        s.species = v;
+    }
+    if let Some(v) = Pattern::from_id(get(1)) {
+        s.pattern = v;
+    }
+    if let Some(v) = unhex(get(2)) {
+        s.fur = v;
+    }
+    if let Some(v) = unhex(get(3)) {
+        s.trim = v;
+    }
+    if let Some(v) = unhex(get(4)) {
+        s.eye = v;
+    }
+    s.odd_eye = unhex(get(5));
+    if let Some(v) = Accessory::from_id(get(6)) {
+        s.accessory = v;
+    }
+    if let Some(v) = unhex(get(7)) {
+        s.accessory_color = v;
+    }
+    for (i, slot) in [
+        &mut s.chubby,
+        &mut s.ear_size,
+        &mut s.eye_size,
+        &mut s.tail_length,
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        if let Ok(v) = get(8 + i).parse::<f32>() {
+            *slot = v;
+        }
+    }
+    s.clamped()
+}
+
+fn read_text(d: &Demo, len: u32) -> String {
+    let len = (len as usize).min(d.text.len());
+    String::from_utf8_lossy(&d.text[..len]).into_owned()
+}
+
+/// Kiểu của nhân vật mang tên trong bộ đệm, ghi đè dạng chữ vào bộ đệm. Trả về độ dài.
+#[unsafe(no_mangle)]
+pub extern "C" fn miu_style_of(len: u32) -> u32 {
+    with(|d| {
+        let name = read_text(d, len);
+        d.text = style_text(&Style::from_appearance(&Appearance::from_name(&name))).into_bytes();
+        d.text.len() as u32
+    })
+    .unwrap_or(0)
+}
+
+/// Danh mục cho bảng chỉnh, ghi vào bộ đệm dạng `mã:tên` mỗi dòng.
+/// `which`: 0 loài, 1 kiểu lông, 2 phụ kiện, 3 màu lông, 4 màu phụ, 5 màu mắt,
+/// khác: khoảng dáng người `thấp:cao`.
+#[unsafe(no_mangle)]
+pub extern "C" fn miu_catalog(which: u32) -> u32 {
+    with(|d| {
+        let lines: Vec<String> = match which {
+            0 => Species::ALL
+                .iter()
+                .map(|v| format!("{}:{}", v.id(), v.name()))
+                .collect(),
+            1 => Pattern::ALL
+                .iter()
+                .map(|v| format!("{}:{}", v.id(), v.name()))
+                .collect(),
+            2 => Accessory::ALL
+                .iter()
+                .map(|v| format!("{}:{}", v.id(), v.name()))
+                .collect(),
+            3 => miu_render::FUR_SWATCHES
+                .iter()
+                .map(|(n, c)| format!("{}:{n}", hex(*c)))
+                .collect(),
+            4 => miu_render::TRIM_SWATCHES
+                .iter()
+                .map(|(n, c)| format!("{}:{n}", hex(*c)))
+                .collect(),
+            5 => miu_render::EYE_SWATCHES
+                .iter()
+                .map(|(n, c)| format!("{}:{n}", hex(*c)))
+                .collect(),
+            _ => vec![format!(
+                "{}:{}",
+                miu_render::SHAPE_RANGE.0,
+                miu_render::SHAPE_RANGE.1
+            )],
+        };
+        d.text = lines.join("\n").into_bytes();
+        d.text.len() as u32
+    })
+    .unwrap_or(0)
+}
+
+/// Như `miu_portrait` nhưng theo kiểu dạng chữ trong bộ đệm, xoay thêm `turn` radian.
+#[unsafe(no_mangle)]
+pub extern "C" fn miu_portrait_style(
+    len: u32,
+    kind: u32,
+    t: f32,
+    scale: f32,
+    turn: f32,
+) -> *const u8 {
+    with(|d| {
+        let scale = scale.clamp(0.5, 8.0);
+        if (d.portrait.scale() - scale).abs() > f32::EPSILON {
+            d.portrait.set_scale(scale);
+        }
+        let style = parse_style(&read_text(d, len));
+        d.portrait.set_appearance(Appearance::from_style(&style));
+        let mut pose = sample_pose(kind, t);
+        if turn.is_finite() {
+            pose.heading += turn;
+        }
+        let pm = d.portrait.render(&pose);
+        d.portrait_rgba.clear();
+        d.portrait_rgba.extend(pm.pixels().iter().flat_map(|p| {
+            let c = p.demultiply();
+            [c.red(), c.green(), c.blue(), c.alpha()]
+        }));
+        d.portrait_rgba.as_ptr()
+    })
+    .unwrap_or(std::ptr::null())
+}
+
+/// Cho chú thú chính mang kiểu dạng chữ trong bộ đệm. Trả về độ dài mô tả ghi lại vào bộ đệm.
+#[unsafe(no_mangle)]
+pub extern "C" fn miu_set_style(len: u32) -> u32 {
+    with(|d| {
+        let look = Appearance::from_style(&parse_style(&read_text(d, len)));
+        let mut cfg = d.pet.config().clone();
+        look.species.tune(&mut cfg);
+        d.pet.set_config(cfg);
+        d.text = look.describe().into_bytes();
+        d.renderer.set_appearance(look);
+        d.text.len() as u32
+    })
+    .unwrap_or(0)
+}
+
+#[cfg(test)]
+mod style_tests {
+    use super::*;
+
+    #[test]
+    fn style_text_round_trips() {
+        let s = Style::from_appearance(&Appearance::from_name("Vòi Vòi"));
+        assert_eq!(parse_style(&style_text(&s)), s.clone().clamped());
     }
 }

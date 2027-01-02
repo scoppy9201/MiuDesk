@@ -38,7 +38,7 @@ pub const PORTRAIT_HEADING: f32 = -1.2;
 
 pub const LOGICAL_SIZE: (f32, f32) = (240.0, 200.0);
 /// Vị trí điểm chạm đất (giữa hai chân) trong khung vẽ ở tỉ lệ 1.
-pub const ORIGIN: (f32, f32) = (120.0, 160.0);
+pub const ORIGIN: (f32, f32) = (120.0, 154.0);
 
 pub struct CatRenderer {
     pixmap: Pixmap,
@@ -307,7 +307,7 @@ mod tests {
         let mut r = CatRenderer::new(1.0, Palette::default());
         r.set_scale(2.0);
         assert_eq!(r.size(), (480, 400));
-        assert_eq!(r.origin_px(), (240.0, 320.0));
+        assert_eq!(r.origin_px(), (240.0, 308.0));
     }
 
     #[test]

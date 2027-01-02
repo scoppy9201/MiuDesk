@@ -138,7 +138,27 @@ pub fn draw(pm: &mut Pixmap, s: &Skeleton, pose: &Pose, look: &Appearance, f: &F
             if vis > 0.05
                 && let Some(path) = line(&[a.pos, b.pos])
             {
-                stroke(pm, &path, pal.stripe, smoothstep(0.05, 0.4, vis), 2.0 * k);
+                stroke(pm, &path, pal.stripe, smoothstep(0.05, 0.4, vis), 2.6 * k);
+            }
+        }
+        // Hai vằn cong ở mỗi bên má, từ mang tai vào phía mắt.
+        for side in [-1.0, 1.0] {
+            for row in [0.0, 1.0] {
+                let z = -0.02 - row * 0.2;
+                let a = h.spot(0.2, side * 0.95, z, -0.3);
+                let b = h.spot(0.55, side * 0.78, z + 0.05, -0.3);
+                let vis = a.vis.min(b.vis);
+                if vis > 0.05
+                    && let Some(path) = line(&[a.pos, b.pos])
+                {
+                    stroke(
+                        pm,
+                        &path,
+                        pal.stripe,
+                        smoothstep(0.05, 0.4, vis) * 0.9,
+                        2.0 * k,
+                    );
+                }
             }
         }
     }

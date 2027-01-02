@@ -33,7 +33,8 @@ pub fn draw(
     let ground = Frame {
         cam: Camera::default(),
         origin: V2::new(origin.0, origin.1),
-        scale,
+        scale: scale * shapes::PLUMP,
+        joint: scale,
     };
     // Loài biết bay lơ lửng trên bóng của mình, nhấp nhô nhẹ theo nhịp vỗ cánh.
     let hover = hover_height(look, pose);

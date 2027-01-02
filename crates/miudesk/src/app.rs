@@ -46,6 +46,7 @@ impl Look {
             p.set_volume(self.cfg.volume);
             p.set_muted(self.cfg.muted);
         }
+        tray.set_food(renderer.appearance().species.food());
         tray.set_muted(self.cfg.muted);
         tray.set_size(self.cfg.size);
         Ok(())
@@ -349,6 +350,7 @@ fn play_sounds(pet: &mut Pet, player: &Option<Player>, cfg: &Config) {
         pet.drain_events().for_each(drop);
         return;
     };
+    let bite = Sound::bite_of(pet.config().food);
     for event in pet.drain_events() {
         let (group, sound) = match event {
             Event::Woke => ("calls", Sound::Meow),
@@ -357,7 +359,7 @@ fn play_sounds(pet: &mut Pet, player: &Option<Player>, cfg: &Config) {
             Event::Yawned => ("yawn", Sound::Yawn),
             // Vuốt ve thì gừ gừ (qua `is_purring`), thả xuống thì im lặng.
             Event::Petted | Event::Ate => ("purr", Sound::Happy),
-            Event::Munched => ("purr", Sound::Munch),
+            Event::Munched => ("purr", bite),
             Event::Dropped => continue,
         };
         if cfg.sound_on(group) {

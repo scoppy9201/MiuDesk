@@ -112,10 +112,12 @@ pub enum Species {
     Squirrel,
     /// Nhím: lưng phủ gai xoè, mõm nhọn mũi đen, tai tròn nhỏ; giật mình thì cuộn tròn.
     Hedgehog,
+    /// Rái cá: thân dài, mõm bè có ria, tai tròn xíu, đuôi to khoẻ thon dần về chóp.
+    Otter,
 }
 
 impl Species {
-    pub const ALL: [Species; 21] = [
+    pub const ALL: [Species; 22] = [
         Species::Cat,
         Species::Fox,
         Species::Bunny,
@@ -137,6 +139,7 @@ impl Species {
         Species::Lion,
         Species::Squirrel,
         Species::Hedgehog,
+        Species::Otter,
     ];
 
     /// Mã lưu trong tệp cấu hình.
@@ -163,6 +166,7 @@ impl Species {
             Species::Lion => "lion",
             Species::Squirrel => "squirrel",
             Species::Hedgehog => "hedgehog",
+            Species::Otter => "otter",
         }
     }
 
@@ -194,6 +198,7 @@ impl Species {
             Species::Lion => "Sư tử con",
             Species::Squirrel => "Sóc",
             Species::Hedgehog => "Nhím",
+            Species::Otter => "Rái cá",
         }
     }
 
@@ -249,6 +254,8 @@ impl Species {
         c.waggles = self == Species::Bee;
         // Nhím giật mình thì cuộn tròn thành quả bóng gai, nằm im một lúc mới mở ra.
         c.curls_up = self == Species::Hedgehog;
+        // Rái cá hay ngồi chụm tay xoa xoa như đang chà hòn sỏi.
+        c.rubs_paws = self == Species::Otter;
         if c.curls_up {
             c.startle_time = 2.0;
         }
@@ -260,7 +267,9 @@ impl Species {
     pub fn food(self) -> miu_core::Food {
         use miu_core::Food;
         match self {
-            Species::Cat | Species::Tiger | Species::Dragon | Species::Lion => Food::Fish,
+            Species::Cat | Species::Tiger | Species::Dragon | Species::Lion | Species::Otter => {
+                Food::Fish
+            }
             Species::Puppy => Food::Bone,
             Species::Bunny
             | Species::Hamster
@@ -293,6 +302,8 @@ impl Species {
             Species::Hamster => (0.9, 1.3),
             // Nhím chân ngắn: đi lon ton không nhanh, nhưng khởi động và dừng gấp.
             Species::Hedgehog => (0.8, 1.25),
+            // Rái cá uốn người lướt nhanh, bám theo con trỏ rất lanh.
+            Species::Otter => (1.08, 1.2),
             _ => (1.0, 1.0),
         };
         c.max_speed *= speed;

@@ -652,6 +652,7 @@ fn species_gestures(s: &mut Skeleton, p: &Pose) {
     sniff(s, p.sniff, p.time);
     waggle(s, p.waggle, p.time);
     curl(s, p.curl, p.time);
+    paw_rub(s, p.paw_rub, p.time);
     wonder_tilt(s, p.wonder * (1.0 - p.listen) * (1.0 - p.sleep));
 }
 
@@ -829,6 +830,31 @@ fn wonder_tilt(s: &mut Skeleton, k: f32) {
     s.ear_right.z += 1.2 * k;
     s.head.y += 0.6 * k;
     s.snout.z -= 0.6 * k;
+}
+
+/// Xoa tay (rái cá): đang ngồi thì chụm hai bàn tay trước ngực, xoa ngược chiều nhau như
+/// chà hòn sỏi; đầu cúi nhìn xuống tay, thỉnh thoảng ngẩng lên một chút.
+fn paw_rub(s: &mut Skeleton, k: f32, time: f32) {
+    if k <= 0.0 {
+        return;
+    }
+    let peek = smoothstep(((time * 0.7).sin() - 0.6) / 0.4);
+    let nod = v(1.5, 0.0, -3.0 + 2.5 * peek) * k;
+    for j in [&mut s.head, &mut s.ear_left, &mut s.ear_right] {
+        *j += nod;
+    }
+    s.snout += nod + v(0.0, 0.0, -2.5 * (1.0 - peek)) * k;
+    let rub = (time * 10.0).sin() * 2.4;
+    let hands = s.chest + v(9.0, 0.0, 3.0);
+    for (i, side) in [(FRONT_LEFT, 1.0), (FRONT_RIGHT, -1.0)] {
+        // Lệch về phía người xem một chút để đầu không che mất đôi tay.
+        let target = hands + v(rub * side * 0.6, 2.2 * side - 3.0, rub * side * 0.4);
+        let leg = &mut s.legs[i];
+        leg.paw = leg.paw.lerp(target, k);
+        leg.knee = leg
+            .knee
+            .lerp(leg.root.lerp(leg.paw, 0.5) + v(2.0, 0.0, -1.0), k);
+    }
 }
 
 /// Cuộn tròn: hông dồn về ngực, lưng gù cao, đầu rúc vào bụng, chân thu gọn dưới thân.

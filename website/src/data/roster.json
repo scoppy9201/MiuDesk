@@ -77,5 +77,9 @@
     { "name": "Gai Gai", "species": "Nhím", "group": "Bạn thú", "note": "Nhím nâu nhút nhát, hơi động là cuộn tròn thành quả bóng gai." },
     { "name": "Sữa Chua", "species": "Nhím", "group": "Bạn thú", "note": "Nhím trắng gai mềm, lon ton đi tìm quả mọng." },
     { "name": "Chôm Chôm", "species": "Nhím", "group": "Lễ hội", "note": "Nhím đội mũ Noel, gai cắm đầy kẹo giả làm cây thông nhỏ." },
-    { "name": "Giáp Gai", "species": "Nhím", "group": "Anh hùng", "note": "Nhím khoác áo choàng tím, cuộn tròn lăn vèo đi cứu bạn." }
+    { "name": "Giáp Gai", "species": "Nhím", "group": "Anh hùng", "note": "Nhím khoác áo choàng tím, cuộn tròn lăn vèo đi cứu bạn." },
+    { "name": "Rái Rái", "species": "Rái cá", "group": "Bạn thú", "note": "Rái cá nâu hay ngồi chụm tay xoa xoa, như đang chà một hòn sỏi quý." },
+    { "name": "Sò Điệp", "species": "Rái cá", "group": "Bạn thú", "note": "Rái cá sẫm màu cài hoa, lướt theo con trỏ nhanh như bơi." },
+    { "name": "Phao Bơi", "species": "Rái cá", "group": "Lễ hội", "note": "Rái cá quàng khăn đỏ, lướt đi chúc Tết từng cửa sổ." },
+    { "name": "Sóng Ngầm", "species": "Rái cá", "group": "Anh hùng", "note": "Rái cá đeo mặt nạ xanh biển, lặn một hơi đi cứu bạn." }
 ]

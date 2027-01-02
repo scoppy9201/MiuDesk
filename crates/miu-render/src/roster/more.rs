@@ -72,6 +72,22 @@ const HEDGEHOG_PALE: [Rgb; 5] = [
     [255, 250, 242],
     [112, 94, 80],
 ];
+/// Rái cá nâu mặt kem.
+const OTTER_BROWN: [Rgb; 5] = [
+    [156, 110, 74],
+    [132, 90, 60],
+    [104, 70, 46],
+    [242, 222, 196],
+    [72, 46, 30],
+];
+/// Rái cá nâu sẫm gần như đen, mặt xám bạc.
+const OTTER_DARK: [Rgb; 5] = [
+    [122, 96, 80],
+    [102, 80, 66],
+    [76, 58, 48],
+    [220, 212, 204],
+    [40, 30, 24],
+];
 /// Sóc xám bụng trắng.
 const SQUIRREL_GRAY: [Rgb; 5] = [
     [150, 146, 146],
@@ -304,7 +320,7 @@ const FOX_RED: [Rgb; 5] = [
     [92, 44, 24],
 ];
 
-pub(super) const SPECS: [Spec; 61] = [
+pub(super) const SPECS: [Spec; 65] = [
     Spec {
         name: "Mây",
         group: Group::Cat,
@@ -1096,6 +1112,58 @@ pub(super) const SPECS: [Spec; 61] = [
         eye: EYE_DARK,
         wear: (Accessory::Cape, "tím", [130, 80, 190]),
         trims: [HEDGEHOG_BROWN[0], HEDGEHOG_BROWN[3], HEDGEHOG_BROWN[0]],
+        shape: ONE,
+    },
+    Spec {
+        name: "Rái Rái",
+        group: Group::Friend,
+        note: "Rái cá nâu hay ngồi chụm tay xoa xoa, như đang chà một hòn sỏi quý.",
+        species: Species::Otter,
+        pattern: Pattern::Tuxedo,
+        fur_name: "nâu",
+        coat: OTTER_BROWN,
+        eye: EYE_DARK,
+        wear: NONE,
+        trims: [OTTER_BROWN[0], OTTER_BROWN[0], OTTER_BROWN[3]],
+        shape: [1.04, 1.0, 1.0, 1.1],
+    },
+    Spec {
+        name: "Sò Điệp",
+        group: Group::Friend,
+        note: "Rái cá sẫm màu cài hoa, lướt theo con trỏ nhanh như bơi.",
+        species: Species::Otter,
+        pattern: Pattern::Tuxedo,
+        fur_name: "nâu sẫm",
+        coat: OTTER_DARK,
+        eye: EYE_DARK,
+        wear: (Accessory::Flower, "vàng", [246, 200, 60]),
+        trims: [OTTER_DARK[0], OTTER_DARK[0], OTTER_DARK[3]],
+        shape: ONE,
+    },
+    Spec {
+        name: "Phao Bơi",
+        group: Group::Festive,
+        note: "Rái cá quàng khăn đỏ, lướt đi chúc Tết từng cửa sổ.",
+        species: Species::Otter,
+        pattern: Pattern::Tuxedo,
+        fur_name: "nâu",
+        coat: OTTER_BROWN,
+        eye: EYE_DARK,
+        wear: (Accessory::Scarf, "đỏ", [214, 50, 50]),
+        trims: [OTTER_BROWN[0], OTTER_BROWN[0], OTTER_BROWN[3]],
+        shape: ONE,
+    },
+    Spec {
+        name: "Sóng Ngầm",
+        group: Group::Hero,
+        note: "Rái cá đeo mặt nạ xanh biển, lặn một hơi đi cứu bạn.",
+        species: Species::Otter,
+        pattern: Pattern::Tuxedo,
+        fur_name: "nâu sẫm",
+        coat: OTTER_DARK,
+        eye: EYE_DARK,
+        wear: (Accessory::Mask, "xanh biển", [40, 120, 190]),
+        trims: [OTTER_DARK[0], OTTER_DARK[0], OTTER_DARK[3]],
         shape: ONE,
     },
 ];

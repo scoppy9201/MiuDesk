@@ -549,7 +549,7 @@ mod tests {
         assert_eq!(miu_take_events(), 0);
 
         // Bấm trái trúng mèo: vuốt ve (bit 32) và gừ gừ (bit 16).
-        let (x, y) = (miu_left() + 120.0, miu_top() + 160.0 - 45.0);
+        let (x, y) = (miu_left() + 120.0, miu_top() + 154.0 - 45.0);
         assert_eq!(miu_hits(x, y), 1);
         assert_eq!(miu_hits(x + 900.0, y), 0);
         miu_update(1.0 / 60.0, x, y, 1, 0, 0.0);

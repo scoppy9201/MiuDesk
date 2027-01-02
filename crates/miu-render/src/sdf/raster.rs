@@ -282,8 +282,9 @@ fn body_color(
     match look.pattern {
         Pattern::Tabby => {
             let belly = 1.0 - smoothstep(-0.6, -0.4, v);
-            let dorsal = smoothstep(-0.3, 0.1, v);
-            let stripes = stripe(u * 6.5 + v * 0.35, 0.17) * dorsal;
+            // Vằn đậm, bản rộng, chạy vòng từ sống lưng xuống sườn.
+            let dorsal = smoothstep(-0.45, -0.05, v);
+            let stripes = stripe(u * 6.0 + v * 0.45, 0.21) * dorsal;
             mix(mix(fur, sc, stripes), cream, belly)
         }
         Pattern::Solid => mix(fur, cream, (1.0 - smoothstep(-0.75, -0.55, v)) * 0.5),

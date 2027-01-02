@@ -77,7 +77,7 @@ pub struct Frame {
 }
 
 /// Các khối phồng bao nhiêu so với khoảng cách giữa các khớp.
-pub const PLUMP: f32 = 1.12;
+pub const PLUMP: f32 = 1.08;
 
 /// Tỉ lệ tạo hình kiểu chibi áp lên vị trí các khớp: thân ngắn lại, thấp xuống nên chân
 /// ngắn và mập. Chỉ đổi lúc vẽ; chuyển động của bộ xương giữ nguyên.

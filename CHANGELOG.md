@@ -2,6 +2,8 @@
 
 ## Chưa phát hành
 
+- Cửa sổ cài đặt tách thành tệp riêng `miudesk-settings.exe`. `miudesk.exe` không còn mang theo bộ giao diện GPUI, giảm từ khoảng 13 MB xuống khoảng 1 MB, khởi động nhanh và tốn ít bộ nhớ hơn lúc chạy suốt ngày. Bản phát hành là tệp zip chứa cả hai tệp; hãy để chúng chung một thư mục. `miudesk --settings` vẫn mở được cửa sổ cài đặt.
+
 - Cửa sổ cài đặt mở ra là một hộp nhỏ ở góc phải dưới màn hình, có thanh tiêu đề riêng với nút thu nhỏ, phóng to, đóng của hệ điều hành. Hộp nhỏ dùng hàng tab trên cùng; phóng to hoặc kéo rộng thì có thanh danh mục bên trái. Màu nhấn chuyển vào mục Hiển thị.
 
 - Mục "Tạo nhân vật" trong cửa sổ cài đặt: chọn loài (mỗi loài có bộ lông khởi đầu), kiểu lông, màu lông (cả mã màu tự gõ), màu phụ, màu mắt, hai mắt khác màu, phụ kiện, dáng người; xem ngay trên sân khấu, nút Ngẫu nhiên, lưu, sửa, xoá tới 24 nhân vật.

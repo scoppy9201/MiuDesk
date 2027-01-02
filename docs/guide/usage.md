@@ -64,4 +64,4 @@ Giá trị ngoài khoảng cho phép được tự đưa về khoảng gần nh�
 | Tham số | Tác dụng |
 |---|---|
 | `--name <tên>` | Thử nhanh một chú mèo, không ghi vào cấu hình |
-| `--settings` | Chỉ mở cửa sổ cài đặt |
+| `--settings` | Chỉ mở cửa sổ cài đặt (`miudesk-settings.exe` nằm cạnh) |

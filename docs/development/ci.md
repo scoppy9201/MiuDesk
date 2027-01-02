@@ -20,7 +20,7 @@ PR vào `dev` từ chính repository tự merge khi CI đạt, trừ PR sửa `.
 | Lập kế hoạch | Luôn chạy | Chặn tệp bí mật, dấu xung đột, tệp lớn hơn 1 MB; chọn job cần chạy |
 | Review chất lượng mã | PR có đổi mã Rust | `scripts/review.py` |
 | Linux | Có đổi mã | `cargo fmt --check`, Clippy `-D warnings`, kiểm thử |
-| Windows | Đổi mã Windows; luôn chạy trước khi vào `main` | Clippy, kiểm thử, build release, tải lên `miudesk.exe` |
+| Windows | Đổi mã Windows; luôn chạy trước khi vào `main` | Clippy, kiểm thử, build release, tải lên `miudesk.exe` và `miudesk-settings.exe` |
 | Website và tài liệu | Đổi `website/`, `docs/` hoặc crate dùng cho wasm | Build wasm, `docs:check`, build website |
 | Kết quả CI | Luôn chạy | Tổng hợp; đặt job này làm kiểm tra bắt buộc |
 
@@ -28,7 +28,7 @@ PR vào `dev` từ chính repository tự merge khi CI đạt, trừ PR sửa `.
 
 - Nhánh đã merge được xoá tự động.
 - Đổi trên `main` ở `website/` hoặc `docs/` thì trang web được đăng lại lên GitHub Pages.
-- Gắn tag `v*` thì workflow phát hành build `miudesk.exe`, tính SHA-256 và tạo GitHub Release.
+- Gắn tag `v*` thì workflow phát hành build hai tệp chạy, đóng zip, tính SHA-256 và tạo GitHub Release.
 
 ## Cài đặt repository một lần
 

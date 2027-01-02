@@ -39,7 +39,7 @@ Một chú mèo (hay thỏ, cáo, cún…) chạy theo con trỏ chuột, ngồi
 
 ## Cài đặt
 
-Tải `miudesk.exe` ở trang [Releases](https://github.com/scoppy9201/MiuDesk/releases) rồi chạy. Cần Windows 10 hoặc 11; bản macOS đang được làm.
+Tải `miudesk-windows-x64.zip` ở trang [Releases](https://github.com/scoppy9201/MiuDesk/releases), giải nén rồi chạy `miudesk.exe`. Cần Windows 10 hoặc 11; bản macOS đang được làm.
 
 Tệp chưa được ký số nên Windows SmartScreen có thể cảnh báo: bấm **Thông tin thêm → Vẫn chạy**. Xem [cách xử lý](https://scoppy9201.github.io/MiuDesk/docs/guide/troubleshooting) nếu Smart App Control chặn.
 

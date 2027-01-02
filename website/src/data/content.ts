@@ -90,7 +90,7 @@ export const quickstart = [
         id: 'download',
         label: 'Tải về',
         lang: 'text',
-        code: '1. Tải miudesk.exe ở trang Releases trên GitHub\n2. Mở tệp, mèo xuất hiện ngay trên màn hình\n3. Bấm chuột phải biểu tượng mèo ở khay hệ thống → Cài đặt…',
+        code: '1. Tải miudesk-windows-x64.zip ở trang Releases trên GitHub rồi giải nén\n2. Mở miudesk.exe, mèo xuất hiện ngay trên màn hình\n3. Bấm chuột phải biểu tượng mèo ở khay hệ thống → Cài đặt…',
     },
     {
         id: 'cargo',

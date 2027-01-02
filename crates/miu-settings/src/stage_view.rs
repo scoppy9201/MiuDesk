@@ -61,6 +61,11 @@ impl StageView {
         cx.notify();
     }
 
+    pub fn show(&mut self, cfg: &Config, look: miu_render::Appearance, cx: &mut Context<Self>) {
+        self.stage.show(cfg, look);
+        cx.notify();
+    }
+
     pub fn walk(&mut self) {
         self.stage.walk();
     }

@@ -3,16 +3,21 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import CatPortrait from './CatPortrait.vue'
 import DesktopProps from './DesktopProps.vue'
 import WinTitleBar from './WinTitleBar.vue'
-import { DOCS, RELEASES, characters, stateLabels, suggestedNames, toys } from '../data/content'
-import { petDescription, petFailed, petName, petReady, petState, petToy, feed, setName, setToy, soundOn, toggleSound } from '../composables/usePet'
+import { DOCS, RELEASES, characters, foods, stateLabels, suggestedNames, toys } from '../data/content'
+import { petDescription, petFailed, petFood, petName, petReady, petState, petToy, feed, setName, setToy, soundOn, toggleSound } from '../composables/usePet'
 
 const base = import.meta.env.BASE_URL
 // Đủ loài trong một hàng ngắn.
 const heroPicks = ['Miu', 'Cam Cam', 'Bánh Bao', 'Trúc', 'Gấu Mật', 'Lu Lu', 'Hổ Con', 'Mun', 'Tuyết', 'Sữa']
 const heroLineup = heroPicks.map((n) => characters.find((c) => c.name === n)!)
 const status = computed(() =>
-    petFailed.value ? 'Trình duyệt này chưa chạy được WebAssembly' : petReady.value ? stateLabels[petState.value] : 'Đang gọi mèo…',
+    petFailed.value ? 'Trình duyệt này chưa chạy được WebAssembly' : petReady.value ? stateLabel() : 'Đang gọi mèo…',
 )
+// Lúc ăn vặt (17) thì nói theo món của loài: mèo nhai cá, cún gặm xương...
+const food = computed(() => foods[petFood.value] ?? foods[0])
+function stateLabel() {
+    return petState.value === 17 ? food.value.eating : stateLabels[petState.value]
+}
 const shown = computed(() => petName.value.trim() || 'Miu')
 
 const copied = ref(false)
@@ -120,7 +125,7 @@ onBeforeUnmount(() => clearInterval(timer))
                                 </button>
                             </div>
                             <div class="mt-3 flex flex-wrap gap-2">
-                                <button type="button" class="rounded-md border border-line bg-sky px-3 py-1 text-[13px] hover:bg-paper" @click="feed">Cho ăn cà rốt</button>
+                                <button type="button" class="rounded-md border border-line bg-sky px-3 py-1 text-[13px] hover:bg-paper" @click="feed">{{ food.feed }}</button>
                                 <label class="flex items-center gap-2.5 text-[13px]">
                                     <input type="checkbox" class="win-switch" :checked="soundOn" @change="toggleSound" />
                                     Tiếng mèo

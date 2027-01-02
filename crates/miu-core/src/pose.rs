@@ -1,3 +1,4 @@
+use crate::food::Food;
 use crate::math::Vec2;
 use crate::toy::Toy;
 
@@ -50,10 +51,12 @@ pub struct Pose {
     pub dizzy: f32,
     /// Vươn vai kiểu chổng mông, 0..1.
     pub stretch: f32,
-    /// Mức ngồi ôm cà rốt, 0..1.
+    /// Mức ngồi ôm món ăn vặt, 0..1.
     pub eat: f32,
-    /// Phần cà rốt đã gặm, 0..1.
+    /// Phần món ăn đã gặm, 0..1.
     pub bite: f32,
+    /// Món đang ăn, quyết định hình vẽ và dáng gặm.
+    pub food: Food,
     /// Mức đi kiểu nhảy cóc của thỏ, 0..1: hai chân sau cùng đạp, cả người bật lên.
     pub bound: f32,
     /// Tiến trình cú nhảy cẫng, 0..1; 0 là không nhảy.
@@ -102,6 +105,7 @@ impl Default for Pose {
             stretch: 0.0,
             eat: 0.0,
             bite: 0.0,
+            food: Food::Carrot,
             bound: 0.0,
             binky: 0.0,
             wag: 0.0,

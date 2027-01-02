@@ -648,16 +648,21 @@ impl SettingsView {
                 .child(seg(p, "walk", "Đi dạo", false).on_click(
                     cx.listener(|this, _, _, cx| this.stage.update(cx, |s, _| s.walk())),
                 ));
-        for trick in Trick::ALL {
-            tricks = tricks.child(seg(p, trick.label(), trick.label(), false).on_click(
-                cx.listener(move |this, _, _, cx| this.stage.update(cx, |s, _| s.perform(trick))),
-            ));
-        }
         let look = if self.tab == Tab::Create {
             Appearance::from_style(&self.editor.draft)
         } else {
             crate::look::appearance(&self.cfg)
         };
+        for trick in Trick::ALL {
+            // Nút ăn gọi theo món của loài: "Ăn cá", "Gặm xương"...
+            let label = match trick {
+                Trick::Eat => look.species.food().action_label(),
+                _ => trick.label(),
+            };
+            tricks = tricks.child(seg(p, trick.label(), label, false).on_click(
+                cx.listener(move |this, _, _, cx| this.stage.update(cx, |s, _| s.perform(trick))),
+            ));
+        }
         v_flex()
             .items_center()
             .gap(px(10.))

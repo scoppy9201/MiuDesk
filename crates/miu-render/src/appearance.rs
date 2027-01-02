@@ -132,8 +132,9 @@ impl Species {
         }
     }
 
-    /// Đặt các thông số hành vi riêng của loài: thỏ mê cà rốt và đi bằng cách nhảy cóc.
+    /// Đặt các thông số hành vi riêng của loài: món ăn vặt, thỏ đi bằng cách nhảy cóc...
     pub fn tune(self, c: &mut miu_core::PetConfig) {
+        c.food = self.food();
         c.snack_chance = self.snack_chance();
         c.hop_gait = self == Species::Bunny;
         c.happy_wag = self == Species::Puppy;
@@ -141,7 +142,21 @@ impl Species {
         c.rears_up = matches!(self, Species::Bear | Species::Panda);
     }
 
-    /// Tỉ lệ tự lôi cà rốt ra gặm lúc rảnh: thỏ mê cà rốt, loài khác thỉnh thoảng.
+    /// Món ăn vặt của loài: mèo và hổ gặm cá khô, cún gặm xương, gấu liếm mật ong,
+    /// gấu trúc nhai tre, cáo ăn quả mọng, thỏ và hamster gặm cà rốt.
+    pub fn food(self) -> miu_core::Food {
+        use miu_core::Food;
+        match self {
+            Species::Cat | Species::Tiger => Food::Fish,
+            Species::Puppy => Food::Bone,
+            Species::Bunny | Species::Hamster => Food::Carrot,
+            Species::Bear => Food::Honey,
+            Species::Panda => Food::Bamboo,
+            Species::Fox => Food::Berry,
+        }
+    }
+
+    /// Tỉ lệ tự lôi đồ ăn vặt ra gặm lúc rảnh: thỏ mê cà rốt, loài khác thỉnh thoảng.
     pub fn snack_chance(self) -> f32 {
         match self {
             Species::Bunny => 0.4,
@@ -585,6 +600,26 @@ impl Appearance {
 mod tests {
     use super::*;
     use std::collections::HashSet;
+
+    #[test]
+    fn each_species_eats_its_own_food() {
+        use miu_core::{Food, PetConfig};
+        let food = |sp: Species| {
+            let mut c = PetConfig::default();
+            sp.tune(&mut c);
+            c.food
+        };
+        assert_eq!(food(Species::Cat), Food::Fish);
+        assert_eq!(food(Species::Tiger), Food::Fish);
+        assert_eq!(food(Species::Puppy), Food::Bone);
+        assert_eq!(food(Species::Bunny), Food::Carrot);
+        assert_eq!(food(Species::Hamster), Food::Carrot);
+        assert_eq!(food(Species::Bear), Food::Honey);
+        assert_eq!(food(Species::Panda), Food::Bamboo);
+        assert_eq!(food(Species::Fox), Food::Berry);
+        let used: HashSet<Food> = Species::ALL.into_iter().map(food).collect();
+        assert_eq!(used.len(), Food::ALL.len(), "món nào cũng có loài ăn");
+    }
 
     #[test]
     fn ids_round_trip() {

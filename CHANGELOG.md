@@ -5,6 +5,7 @@
 - Chuyển động mượt và sống động hơn: đuôi hất theo gia tốc bằng lò xo tính bước cố định nên nhịp 60 hay 120 Hz trông như nhau; thêm cú co giãn khi nhảy cẫng, đáp đất, lấy đà chạy, hết giật mình; giật mình và phục người thu về từ tốn thay vì giật cục.
 
 - Nhịp khung hình tối đa (`max_fps`: 30, 60, 120; mặc định 60) ở mục Hiển thị. Màn hình 120, 144 Hz không còn bắt vẽ theo nhịp quét. Bộ vẽ bỏ sớm các điểm nằm ngoài hình, nhanh hơn khoảng 5%.
+- Mỗi loài có món ăn vặt riêng thay cho cà rốt chung: mèo và hổ con nhai cá khô, cún gặm xương, gấu liếm hũ mật ong, gấu trúc nhai cành tre, cáo ăn chùm quả mọng, thỏ và hamster vẫn gặm cà rốt. Món vơi dần theo từng miếng, mỗi món một dáng ăn (giật đầu xé cá, nghiêng đầu gặm xương, thè lưỡi liếm mật, ngả người nhai tre) và một tiếng ăn riêng (nhóp nhép, rộp rộp, chùn chụt, rắc rắc). Động tác `Trick::Eat` đổi tên thành "Ăn vặt"; nút trong cửa sổ cài đặt, mục trên menu khay và trang web gọi đúng món của loài (`PetConfig.food`, `miu_food`).
 
 - Cửa sổ cài đặt mở ra là một hộp nhỏ ở góc phải dưới màn hình, có thanh tiêu đề riêng với nút thu nhỏ, phóng to, đóng của hệ điều hành. Hộp nhỏ dùng hàng tab trên cùng; phóng to hoặc kéo rộng thì có thanh danh mục bên trái. Màu nhấn chuyển vào mục Hiển thị.
 

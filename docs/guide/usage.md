@@ -12,7 +12,7 @@ Bấm chuột phải vào biểu tượng mèo ở góc dưới bên phải màn
 | Mục | Tác dụng |
 |---|---|
 | Cài đặt… | Mở cửa sổ cài đặt |
-| Cho ăn cà rốt | Nhân vật ngồi xuống gặm một củ cà rốt |
+| Cho ăn… | Nhân vật ngồi xuống gặm món ăn vặt của loài. Tên mục đổi theo loài: Cho ăn cá khô (mèo, hổ con), Cho gặm xương (cún), Cho ăn mật ong (gấu), Cho nhai tre (gấu trúc), Cho ăn quả mọng (cáo), Cho ăn cà rốt (thỏ, hamster) |
 | Kích thước | Đổi nhanh cỡ nhân vật: Nhỏ, Vừa, To, Rất to. Lưu luôn vào cấu hình |
 | Tạm ẩn / Hiện lại | Giấu mèo đi, ứng dụng vẫn chạy. Phím tắt ở mọi nơi: **Ctrl+Alt+Shift+M** |
 | Tắt tiếng / Bật tiếng | Bật tắt toàn bộ âm thanh |

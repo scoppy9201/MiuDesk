@@ -90,10 +90,17 @@ pub extern "C" fn miu_set_toy(kind: u32) {
     });
 }
 
-/// Đưa cho nhân vật một củ cà rốt: ngồi xuống gặm ngay.
+/// Đưa cho nhân vật món ăn vặt của loài: ngồi xuống gặm ngay.
 #[unsafe(no_mangle)]
 pub extern "C" fn miu_feed() {
     with(|d| d.pet.perform(miu_core::Trick::Eat));
+}
+
+/// Món ăn vặt của nhân vật đang chọn: 0 cà rốt, 1 cá khô, 2 xương, 3 mật ong,
+/// 4 cành tre, 5 quả mọng (theo `Food::ALL`).
+#[unsafe(no_mangle)]
+pub extern "C" fn miu_food() -> u32 {
+    with(|d| d.pet.config().food.code()).unwrap_or(0)
 }
 
 /// Vùng nhớ để JavaScript ghi tên (UTF-8, tối đa 256 byte) trước khi gọi `miu_set_name`.
@@ -246,7 +253,8 @@ pub extern "C" fn miu_take_events() -> u32 {
 }
 
 /// Tổng hợp âm thanh theo giọng của nhân vật đang chọn: 0 tiếng chính (meo, gâu gâu…),
-/// 1 giật mình, 2 vồ, 3 ngáp, 4 một vòng gừ gừ theo loài, 5 tiếng vui khi được vuốt ve.
+/// 1 giật mình, 2 vồ, 3 ngáp, 4 một vòng gừ gừ theo loài, 5 tiếng vui khi được vuốt ve,
+/// 6 tiếng cắn một miếng món ăn vặt của loài.
 /// Trả về con trỏ tới mẫu f32 mono ở `miu_sample_rate`; độ dài lấy bằng `miu_sound_len`.
 #[unsafe(no_mangle)]
 pub extern "C" fn miu_sound(kind: u32) -> *const f32 {
@@ -258,7 +266,7 @@ pub extern "C" fn miu_sound(kind: u32) -> *const f32 {
             2 => miu_audio::synth_voice(voice, Sound::Chirp),
             3 => miu_audio::synth_voice(voice, Sound::Yawn),
             5 => miu_audio::synth_voice(voice, Sound::Happy),
-            6 => miu_audio::synth_voice(voice, Sound::Munch),
+            6 => miu_audio::synth_voice(voice, Sound::bite_of(d.pet.config().food)),
             _ => miu_audio::purr_voice(voice),
         };
         d.sound.as_ptr()
@@ -278,7 +286,7 @@ pub extern "C" fn miu_sample_rate() -> u32 {
 
 /// Trạng thái hiện tại: 0 đứng, 1 đi, 2 chạy, 3 ngồi, 4 ngủ, 5 giật mình,
 /// 6 ngáp, 7 liếm chân, 8 phục rình, 9 vồ, 10 được vuốt ve, 11 vả, 12 lăn ngửa,
-/// 13 bị xách, 14 chóng mặt, 15 vươn vai, 16 chơi đồ chơi, 17 ăn cà rốt.
+/// 13 bị xách, 14 chóng mặt, 15 vươn vai, 16 chơi đồ chơi, 17 ăn vặt.
 #[unsafe(no_mangle)]
 pub extern "C" fn miu_state() -> u32 {
     use miu_core::State::*;

@@ -29,7 +29,7 @@ order: 7
 | Giữ chuột trái trên mèo rồi kéo | Bị xách gáy, chân và đuôi buông thõng, đu đưa theo tay. Thả ra thì mèo rơi xuống chỗ đó, tiếp đất bằng bốn chân và nhún một cái. |
 | Đang xách mà lắc mạnh qua lại | Thả ra thì mèo chóng mặt: mắt xoáy ốc, đầu lắc vòng tròn |
 | Bấm bất kỳ nút nào khi mèo đang ngủ | Giật mình thức dậy |
-| Bấm "Ăn cà rốt" trong cửa sổ cài đặt hoặc "Cho ăn cà rốt" trên trang web | Ngồi xuống ôm củ cà rốt gặm từng miếng, củ ngắn dần tới hết. Thỏ còn tự lôi cà rốt ra gặm lúc rảnh. |
+| Bấm nút ăn trong cửa sổ cài đặt, mục "Cho ăn…" trên menu khay hoặc trên trang web | Ngồi xuống ôm món ăn vặt của loài gặm từng miếng, món vơi dần tới hết: mèo và hổ con nhai cá khô (giật đầu xé miếng), cún gặm xương (vừa gặm vừa vẫy đuôi), gấu liếm hũ mật ong, gấu trúc ngả người nhai cành tre, cáo ăn từng quả mọng, thỏ và hamster gặm cà rốt. Thỏ và hamster còn tự lôi đồ ăn ra gặm lúc rảnh. |
 | Vuốt ve thỏ, hoặc để thỏ rảnh một lúc | Nhảy cẫng lên, vặn người giữa không trung rồi đáp bằng bốn chân. |
 | Để gấu hoặc gấu trúc rảnh một lúc | Đứng thẳng trên hai chân sau, ngó sang hai bên rồi hạ xuống. |
 | Để chuột yên vài giây | Thỉnh thoảng hứng lên chạy vòng vòng quanh con trỏ chừng ba giây; động chuột là thôi ngay. Nút "Chạy vòng" trong cửa sổ cài đặt cho chạy luôn. |

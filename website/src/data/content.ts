@@ -19,10 +19,20 @@ export const stateLabels = [
     'Chóng mặt quá…',
     'Vươn vai một cái cho đã',
     'Đang chơi đồ chơi',
-    'Gặm cà rốt rộp rộp',
+    'Đang ăn vặt',
     'Chạy vòng vòng quanh bạn',
     'Nhảy cẫng vì vui quá!',
     'Đứng hai chân ngó nghiêng',
+]
+
+/** Món ăn vặt theo loài, thứ tự khớp `Food::ALL` (miu_food): nút cho ăn và dòng trạng thái. */
+export const foods = [
+    { feed: 'Cho ăn cà rốt', eating: 'Gặm cà rốt rộp rộp' },
+    { feed: 'Cho ăn cá khô', eating: 'Nhai cá khô nhóp nhép' },
+    { feed: 'Cho gặm xương', eating: 'Gặm xương rộp rộp' },
+    { feed: 'Cho ăn mật ong', eating: 'Liếm mật ong chùn chụt' },
+    { feed: 'Cho nhai tre', eating: 'Nhai tre rắc rắc' },
+    { feed: 'Cho ăn quả mọng', eating: 'Ăn quả mọng ngọt lịm' },
 ]
 
 export const toys = [

@@ -56,6 +56,7 @@ pub(super) fn draw_head_extras(pm: &mut Pixmap, h: &Head, look: &Appearance) {
     let (color, reach) = match look.species {
         Species::Goat => ([226, 206, 170], 7.0),
         Species::Dragon => ([252, 230, 168], 5.5),
+        Species::Cow => ([240, 228, 200], 3.2),
         _ => return,
     };
     let k = h.f.scale;

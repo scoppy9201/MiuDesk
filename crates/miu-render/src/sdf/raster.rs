@@ -45,6 +45,8 @@ impl Canvas<'_> {
     }
 }
 
+/// Mõm hồng của bê.
+const COW_MUZZLE: Rgb = [242, 188, 188];
 fn rgb(c: Rgb) -> [f32; 3] {
     [c[0] as f32, c[1] as f32, c[2] as f32]
 }
@@ -191,6 +193,7 @@ fn base_color(pr: &Prim, t: f32, p: V2, s: &Surface) -> [f32; 3] {
         Part::Cheek => fur,
         Part::Snout => match look.pattern {
             Pattern::Points if look.species == Species::Cat => rgb(look.ear_color),
+            _ if look.species == Species::Cow => rgb(COW_MUZZLE),
             _ => cream,
         },
         Part::Ear => {
@@ -199,7 +202,7 @@ fn base_color(pr: &Prim, t: f32, p: V2, s: &Surface) -> [f32; 3] {
             if s.facing <= 0.05
                 || matches!(
                     look.species,
-                    Species::Puppy | Species::Goat | Species::Dragon
+                    Species::Puppy | Species::Goat | Species::Dragon | Species::Cow
                 )
             {
                 return ear;

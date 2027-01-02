@@ -96,10 +96,14 @@ pub enum Species {
     Goat,
     /// Rồng con: sừng nhỏ, gai lưng, cánh non và đuôi chóp hình lá.
     Dragon,
+    /// Bê con: mõm hồng to có hai lỗ mũi, sừng nhú, tai chìa ngang.
+    Cow,
+    /// Heo con: mõm tròn dẹt, tai tam giác cụp về trước, đuôi cuộn.
+    Pig,
 }
 
 impl Species {
-    pub const ALL: [Species; 13] = [
+    pub const ALL: [Species; 15] = [
         Species::Cat,
         Species::Fox,
         Species::Bunny,
@@ -113,6 +117,8 @@ impl Species {
         Species::Mouse,
         Species::Goat,
         Species::Dragon,
+        Species::Cow,
+        Species::Pig,
     ];
 
     /// Mã lưu trong tệp cấu hình.
@@ -131,6 +137,8 @@ impl Species {
             Species::Mouse => "mouse",
             Species::Goat => "goat",
             Species::Dragon => "dragon",
+            Species::Cow => "cow",
+            Species::Pig => "pig",
         }
     }
 
@@ -154,6 +162,8 @@ impl Species {
             Species::Mouse => "Chuột nhắt",
             Species::Goat => "Dê con",
             Species::Dragon => "Rồng con",
+            Species::Cow => "Bê con",
+            Species::Pig => "Heo con",
         }
     }
 
@@ -181,22 +191,28 @@ impl Species {
         c.scratches_back = matches!(self, Species::Bear | Species::Panda | Species::RedPanda);
         c.listens = matches!(
             self,
-            Species::Fox | Species::Bunny | Species::Mouse | Species::Goat
+            Species::Fox | Species::Bunny | Species::Mouse | Species::Goat | Species::Cow
         );
+        // Heo con hay dụi mõm xuống đất đánh hơi như đang tìm đồ ăn.
+        if self == Species::Pig {
+            c.zoom_chance = 0.0;
+        }
     }
 
     /// Món ăn vặt của loài: mèo và hổ gặm cá khô, cún gặm xương, gấu liếm mật ong,
     /// gấu trúc và gấu trúc đỏ nhai tre, cáo và gấu mèo ăn quả mọng, thỏ, hamster,
-    /// chuột và dê gặm cà rốt, rồng nhai cá.
+    /// chuột, dê và bê gặm cà rốt, rồng nhai cá, heo ăn quả mọng.
     pub fn food(self) -> miu_core::Food {
         use miu_core::Food;
         match self {
             Species::Cat | Species::Tiger | Species::Dragon => Food::Fish,
             Species::Puppy => Food::Bone,
-            Species::Bunny | Species::Hamster | Species::Mouse | Species::Goat => Food::Carrot,
+            Species::Bunny | Species::Hamster | Species::Mouse | Species::Goat | Species::Cow => {
+                Food::Carrot
+            }
             Species::Bear => Food::Honey,
             Species::Panda | Species::RedPanda => Food::Bamboo,
-            Species::Fox | Species::Raccoon => Food::Berry,
+            Species::Fox | Species::Raccoon | Species::Pig => Food::Berry,
         }
     }
 
@@ -207,6 +223,8 @@ impl Species {
             Species::Hamster => 0.35,
             Species::Mouse => 0.3,
             Species::Goat => 0.2,
+            Species::Pig => 0.35,
+            Species::Cow => 0.15,
             _ => 0.0,
         }
     }

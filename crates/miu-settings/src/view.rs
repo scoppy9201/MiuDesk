@@ -341,6 +341,9 @@ const COMPACT_BELOW: f32 = 720.0;
 /// Nền nhạt của thẻ nhân vật: hồng, bạc hà, trời, bơ, đào, oải hương.
 const CARD_BACKDROPS: [u32; 6] = [0xfbe4ea, 0xdcf1e8, 0xdfe9fa, 0xfaf0cf, 0xfde5d3, 0xebe3f7];
 
+/// Nền sân khấu trong trình tạo nhân vật, cho khác hẳn trang chọn nhân vật.
+const STUDIO_BACKDROP: u32 = 0xdcf1e8;
+
 const CARD_RADIUS: f32 = 12.0;
 
 /// Một nút trong nhóm nút phân đoạn; `picked` là đang chọn.
@@ -690,7 +693,11 @@ impl SettingsView {
             .gap(px(10.))
             .p(px(if self.compact { 10. } else { 16. }))
             .rounded(px(CARD_RADIUS))
-            .bg(hsla(p.card))
+            .bg(hsla(if self.tab == Tab::Create {
+                STUDIO_BACKDROP
+            } else {
+                p.card
+            }))
             .border_1()
             .border_color(hsla(p.line))
             .child(

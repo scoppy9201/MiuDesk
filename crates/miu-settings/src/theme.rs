@@ -1,50 +1,51 @@
-//! Hai giao diện của cửa sổ cài đặt: Gừng (cam, kem) và Trà xanh.
+//! Giao diện cửa sổ cài đặt: nền xám trung tính, màu nhấn Gừng hoặc Trà xanh.
 
 use gpui::{App, Hsla, rgb};
 
-/// Bảng màu một giao diện.
+/// Bảng màu một giao diện: nền xám trung tính như ZEXA, chỉ màu nhấn là khác nhau.
 #[derive(Clone, Copy, Debug)]
 pub struct Palette {
-    /// Nền cửa sổ.
+    /// Nền vùng nội dung.
     pub page: u32,
-    /// Nền khung sân khấu và dải nhân vật.
+    /// Nền thanh danh mục bên trái.
     pub panel: u32,
-    /// Nền thẻ, ô chọn.
+    /// Nền nhóm dòng cài đặt, sân khấu.
     pub card: u32,
     pub text: u32,
     pub muted: u32,
-    /// Màu chủ đạo: ô đang chọn, thanh trượt.
+    /// Màu nhấn: mục đang chọn, thanh trượt, công tắc bật.
     pub accent: u32,
-    /// Chữ trên nền màu chủ đạo.
+    /// Chữ trên nền màu nhấn.
     pub on_accent: u32,
-    /// Nền nhạt khi rê chuột.
+    /// Nền khi rê chuột, mục danh mục đang chọn.
     pub soft: u32,
-    /// Bóng sàn dưới nhân vật.
-    pub floor: u32,
+    /// Đường viền và đường kẻ giữa các dòng.
+    pub line: u32,
+    /// Rãnh công tắc đang tắt.
+    pub track: u32,
 }
 
-pub const GINGER: Palette = Palette {
-    page: 0xf4e4d6,
-    panel: 0xefd6c2,
-    card: 0xfffaf5,
-    text: 0x2b211b,
-    muted: 0x7a6556,
-    accent: 0xcf6a1d,
+const NEUTRAL: Palette = Palette {
+    page: 0xf5f5f6,
+    panel: 0xededef,
+    card: 0xffffff,
+    text: 0x1d1d1f,
+    muted: 0x66666d,
+    accent: 0,
     on_accent: 0xffffff,
-    soft: 0xf8ece1,
-    floor: 0xe3c2a8,
+    soft: 0xe4e4e7,
+    line: 0xe2e2e5,
+    track: 0xcacace,
+};
+
+pub const GINGER: Palette = Palette {
+    accent: 0xbf5b14,
+    ..NEUTRAL
 };
 
 pub const MATCHA: Palette = Palette {
-    page: 0xe3ead9,
-    panel: 0xd6e0c8,
-    card: 0xfbfcf7,
-    text: 0x1f2a1c,
-    muted: 0x5f6e57,
-    accent: 0x4f7f3a,
-    on_accent: 0xffffff,
-    soft: 0xeef3e6,
-    floor: 0xc3d1ad,
+    accent: 0x4a7a35,
+    ..NEUTRAL
 };
 
 /// Bảng màu theo mã lưu trong cấu hình.
@@ -69,7 +70,7 @@ pub fn apply(p: &Palette, cx: &mut App) {
     theme.tokens.slider_bar = accent.into();
     // Công tắc lấy màu bật từ token riêng, không theo `primary`.
     theme.tokens.primary = accent.into();
-    theme.tokens.switch = hsla(p.floor).into();
+    theme.tokens.switch = hsla(p.track).into();
     theme.ring = accent;
 }
 

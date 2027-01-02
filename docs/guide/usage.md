@@ -20,15 +20,27 @@ Bấm chuột phải vào biểu tượng mèo ở góc dưới bên phải màn
 
 ## Cửa sổ cài đặt
 
-Mọi thay đổi được lưu và áp dụng ngay, không cần bấm Lưu hay khởi động lại.
+Thanh bên trái chia các mục. Mọi thay đổi được lưu và áp dụng ngay, không cần khởi động lại; riêng trình tạo nhân vật chỉ lưu khi bấm "Lưu và dùng".
 
 | Mục | Ý nghĩa |
 |---|---|
-| Tên mèo | Quyết định ngoại hình. Xem [Tên và ngoại hình](cat-names.md). |
-| Kích thước | 60% đến 160% so với mặc định |
-| Tốc độ chạy | 50% đến 180% |
-| Âm lượng, Tắt tiếng mèo | Âm thanh của mèo |
-| Chạy MiuDesk cùng Windows | Tự mở khi đăng nhập Windows (chỉ cho tài khoản của bạn) |
+| Nhân vật | Chọn một trong các nhân vật dựng sẵn, hoặc gõ tên để có một chú mèo riêng. Xem [Tên và ngoại hình](cat-names.md). |
+| Tạo nhân vật | Tự phối nhân vật (xem bên dưới) |
+| Hiển thị | Kích thước, tốc độ chạy, khoảng cách tới con trỏ, nhường chỗ, độ rõ khi gõ phím, tự ẩn |
+| Âm thanh | Âm lượng, tắt tiếng, bật tắt từng loại tiếng |
+| Đồ chơi | Món nhân vật lấy ra chơi lúc rảnh |
+| Hệ thống | Chạy MiuDesk cùng Windows (chỉ cho tài khoản của bạn) |
+
+### Tạo nhân vật
+
+1. Chọn loài. Mỗi loài có sẵn một bộ lông khởi đầu hợp với nó (gấu trúc trắng đen, cáo cam đỏ...).
+2. Chọn kiểu lông (mướp, trơn, tuxedo, tam thể, Xiêm) và màu lông. Có thể gõ mã màu như `#f6a656`. Màu bóng, bụng và viền tự suy ra.
+3. Chọn màu phụ. Tên của nó đổi theo kiểu lông: màu vằn, màu yếm và bàn chân, màu mảng loang, hoặc màu tai và đuôi.
+4. Chọn màu mắt; bật "Hai mắt khác màu" để mắt trái một màu riêng.
+5. Chọn phụ kiện và màu của nó, rồi chỉnh dáng người: mũm mĩm, cỡ tai, cỡ mắt, độ dài đuôi.
+6. Đặt tên rồi bấm "Lưu và dùng". Tên không được trùng nhân vật dựng sẵn.
+
+Sân khấu ở trên vẽ ngay từng thay đổi. "Ngẫu nhiên" phối thử một bộ mới cùng loài; "Lấy từ nhân vật đang dùng" chép nhân vật hiện tại để chỉnh tiếp. Nhân vật đã lưu nằm ở cuối mục, có nút Sửa và Xoá; lưu được tối đa 24 nhân vật.
 
 ## Tệp cấu hình
 

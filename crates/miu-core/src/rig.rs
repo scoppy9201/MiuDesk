@@ -1299,6 +1299,29 @@ mod tests {
     }
 
     #[test]
+    fn turning_swings_the_ears_behind_then_they_settle() {
+        let mut rig = Rig::new(&still_pose());
+        settle(&mut rig, &still_pose(), State::Idle, 1.0);
+        let ear = |rig: &Rig, pose: &Pose| {
+            let t = target_skeleton(pose);
+            (rig.skeleton().ear_left - rig.skeleton().head) - (t.ear_left - t.head)
+        };
+        // Quay nửa vòng trong 0,25 giây.
+        let mut worst = 0.0_f32;
+        let mut pose = still_pose();
+        for i in 1..=15 {
+            pose.heading = -PI * i as f32 / 15.0;
+            rig.update(DT, &pose, State::Walk, Vec3::ZERO);
+            worst = worst.max(ear(&rig, &pose).length());
+        }
+        assert!(worst > 0.8, "tai phải trễ theo cú quay: {worst}");
+        // Dừng trước lúc giật tai ngẫu nhiên đầu tiên (giây thứ 3).
+        settle(&mut rig, &pose, State::Idle, 1.5);
+        let rest = ear(&rig, &pose).length();
+        assert!(rest < 0.1, "{rest}");
+    }
+
+    #[test]
     fn tail_segments_keep_their_length() {
         let mut rig = Rig::new(&still_pose());
         for i in 0..600 {

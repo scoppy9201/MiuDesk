@@ -110,6 +110,10 @@ pub struct SettingsView {
     compact: bool,
     /// Nhóm đang lọc ở trang nhân vật; `None` là tất cả.
     char_group: Option<miu_render::Group>,
+    /// Ô tìm nhân vật theo tên, loài hay câu giới thiệu.
+    char_query: Entity<InputState>,
+    /// Số thẻ đang hiện; "Xem thêm" mở thêm một đợt.
+    char_limit: usize,
     status: Option<SharedString>,
     _subs: Vec<Subscription>,
 }
@@ -176,6 +180,17 @@ impl SettingsView {
                 }
             }));
         }
+        let char_query = cx.new(|cx| {
+            InputState::new(window, cx).placeholder("Tìm theo tên hoặc loài, ví dụ: cáo, Mun")
+        });
+        subs.push(
+            cx.subscribe_in(&char_query, window, |this, _, ev: &InputEvent, _, cx| {
+                if matches!(ev, InputEvent::Change) {
+                    this.char_limit = CHAR_PAGE;
+                    cx.notify();
+                }
+            }),
+        );
         let saved = cfg.clone();
         let stage = cx.new(|cx| StageView::new(&cfg, window, cx));
         let editor = editor::Editor::new(window, cx);
@@ -196,6 +211,8 @@ impl SettingsView {
             editor,
             compact: true,
             char_group: None,
+            char_query,
+            char_limit: CHAR_PAGE,
             status: None,
             _subs: subs,
         }
@@ -343,6 +360,9 @@ const CARD_BACKDROPS: [u32; 6] = [0xfbe4ea, 0xdcf1e8, 0xdfe9fa, 0xfaf0cf, 0xfde5
 
 /// Nền sân khấu trong trình tạo nhân vật, cho khác hẳn trang chọn nhân vật.
 const STUDIO_BACKDROP: u32 = 0xdcf1e8;
+
+/// Số thẻ nhân vật hiện thêm mỗi lần bấm "Xem thêm".
+const CHAR_PAGE: usize = 12;
 
 const CARD_RADIUS: f32 = 12.0;
 
@@ -978,39 +998,89 @@ impl SettingsView {
         let current = self.cfg.name.trim().to_lowercase();
         let roster = Appearance::roster();
         let total = roster.len();
-        let filter = self.char_group;
-        let mut grid = div().flex().flex_wrap().gap(px(12.));
-        for c in roster
+        let query = fold(self.char_query.read(cx).value().trim());
+        let found: Vec<_> = roster
             .into_iter()
+            .filter(|c| query.is_empty() || matches_query(c, &query))
+            .collect();
+        let count = |g: Option<miu_render::Group>| {
+            found
+                .iter()
+                .filter(|c| g.is_none_or(|g| g == c.group))
+                .count()
+        };
+        let filter = self.char_group;
+        let shown: Vec<_> = found
+            .iter()
             .filter(|c| filter.is_none_or(|g| g == c.group))
-        {
+            .cloned()
+            .collect();
+        let hidden = shown.len().saturating_sub(self.char_limit);
+        let mut grid = div().flex().flex_wrap().gap(px(12.));
+        for c in shown.iter().take(self.char_limit).cloned() {
             let picked = current == c.name.to_lowercase();
             grid = grid.child(self.character_card(p, c, picked, cx));
         }
-        let mut chips = seg_track(p).child(
-            seg(p, "group-all", "Tất cả", self.char_group.is_none()).on_click(cx.listener(
-                |this, _, _, cx| {
-                    this.char_group = None;
-                    cx.notify();
-                },
-            )),
+        let mut chips = seg_track(p).flex_wrap().child(
+            seg(
+                p,
+                "group-all",
+                &format!("Tất cả {}", count(None)),
+                self.char_group.is_none(),
+            )
+            .on_click(cx.listener(|this, _, _, cx| {
+                this.char_group = None;
+                this.char_limit = CHAR_PAGE;
+                cx.notify();
+            })),
         );
         for g in miu_render::Group::ALL {
             chips = chips.child(
                 seg(
                     p,
                     &format!("group-{g:?}"),
-                    g.name(),
+                    &format!("{} {}", g.name(), count(Some(g))),
                     self.char_group == Some(g),
                 )
                 .on_click(cx.listener(move |this, _, _, cx| {
                     this.char_group = Some(g);
+                    this.char_limit = CHAR_PAGE;
                     cx.notify();
                 })),
             );
         }
+        let footer =
+            h_flex()
+                .justify_center()
+                .items_center()
+                .gap(px(12.))
+                .pt(px(4.))
+                .child(div().text_size(px(12.5)).text_color(hsla(p.muted)).child(
+                    if shown.is_empty() {
+                        "Không có nhân vật nào khớp. Thử tên khác, hoặc tên loài như \"gấu\"."
+                            .to_string()
+                    } else {
+                        format!("Đang hiện {} / {}", shown.len() - hidden, shown.len())
+                    },
+                ))
+                .when(hidden > 0, |d| {
+                    d.child(
+                        seg_track(p).child(
+                            seg(
+                                p,
+                                "more",
+                                &format!("Xem thêm +{}", hidden.min(CHAR_PAGE)),
+                                false,
+                            )
+                            .on_click(cx.listener(|this, _, _, cx| {
+                                this.char_limit += CHAR_PAGE;
+                                cx.notify();
+                            })),
+                        ),
+                    )
+                });
         v_flex()
-            .gap(px(8.))
+            .gap(px(10.))
             .child(
                 h_flex()
                     .px(px(4.))
@@ -1018,10 +1088,9 @@ impl SettingsView {
                     .items_center()
                     .child(
                         div()
-                            .text_size(px(12.5))
+                            .text_size(px(15.))
                             .font_weight(FontWeight::SEMIBOLD)
-                            .text_color(hsla(p.muted))
-                            .child(format!("Nhân vật dựng sẵn ({total})")),
+                            .child(format!("Nhân vật dựng sẵn · {total}")),
                     )
                     .child(
                         seg_track(p).child(seg(p, "surprise", "Ngẫu nhiên", false).on_click(
@@ -1029,8 +1098,10 @@ impl SettingsView {
                         )),
                     ),
             )
+            .child(Input::new(&self.char_query).cleanable(true))
             .child(chips)
             .child(grid)
+            .child(footer)
             .into_any_element()
     }
 
@@ -1210,5 +1281,46 @@ impl Render for SettingsView {
             .text_color(hsla(p.text))
             .child(title)
             .child(body)
+    }
+}
+
+/// Chữ thường, bỏ dấu tiếng Việt, để tìm "ca" ra cả "Cáo" lẫn "Cá".
+fn fold(s: &str) -> String {
+    const FROM: &str = "àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ";
+    const TO: &str = "aaaaaaaaaaaaaaaaaeeeeeeeeeeeiiiiiooooooooooooooooouuuuuuuuuuuyyyyyd";
+    s.to_lowercase()
+        .chars()
+        .map(|ch| {
+            FROM.chars()
+                .position(|f| f == ch)
+                .and_then(|i| TO.chars().nth(i))
+                .unwrap_or(ch)
+        })
+        .collect()
+}
+
+fn matches_query(c: &miu_render::Character, query: &str) -> bool {
+    [c.name, c.look.species.name(), c.group.name(), c.note]
+        .iter()
+        .any(|t| fold(t).contains(query))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn folding_drops_vietnamese_marks() {
+        assert_eq!(fold("Gấu Trúc Đỏ"), "gau truc do");
+        assert_eq!(fold("Ưởng Ộ Ễ Ỹ"), "uong o e y");
+    }
+
+    #[test]
+    fn search_finds_by_species_without_marks() {
+        let roster = Appearance::roster();
+        let foxes: Vec<_> = roster.iter().filter(|c| matches_query(c, "cao")).collect();
+        assert!(!foxes.is_empty());
+        assert!(roster.iter().any(|c| matches_query(c, &fold(c.name))));
+        assert!(!roster.iter().any(|c| matches_query(c, "khongcoaiten")));
     }
 }

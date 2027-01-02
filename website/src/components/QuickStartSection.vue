@@ -16,14 +16,14 @@ const topics = [
     { label: 'Sử dụng hằng ngày', href: 'guide/usage' },
     { label: 'Tệp cấu hình', href: 'guide/configuration' },
     { label: 'Build từ mã nguồn', href: 'development/building' },
-    { label: 'Nhúng mèo vào web', href: 'development/web-embedding' },
+    { label: 'Nhúng nhân vật vào web', href: 'development/web-embedding' },
 ]
 </script>
 
 <template>
     <section class="mx-auto grid max-w-7xl items-start gap-10 px-4 py-24 sm:px-6 lg:grid-cols-[1fr_1.3fr]">
         <div>
-            <SectionHead title="Mở lên là mèo có mặt" body="Tải một tệp chạy, hoặc build bằng Cargo. Mọi tuỳ chỉnh nằm trong một tệp JSON; sửa xong mèo đổi ngay." />
+            <SectionHead title="Mở lên là có bạn ngay" body="Tải về giải nén là chạy, hoặc build bằng Cargo. Chọn nhân vật và tự tạo trong cửa sổ cài đặt; ai thích sửa tay thì mọi tuỳ chỉnh nằm trong một tệp JSON." />
             <ul class="mt-6 divide-y divide-line overflow-hidden rounded-lg border border-line bg-paper">
                 <li v-for="t in topics" :key="t.href">
                     <a :href="`${DOCS}/${t.href}`" class="flex items-center justify-between px-4 py-2.5 text-sm hover:bg-sky">

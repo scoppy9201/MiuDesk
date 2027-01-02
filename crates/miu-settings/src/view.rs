@@ -29,6 +29,7 @@ use miu_render::Appearance;
 use smallvec::SmallVec;
 
 mod editor;
+pub(crate) use editor::bind_keys;
 
 use crate::Hooks;
 use crate::preview::{Portrait, portrait_of};
@@ -110,6 +111,8 @@ pub struct SettingsView {
     compact: bool,
     /// Chỗ cũ của cửa sổ trước khi mở rộng cho trình tạo nhân vật.
     narrow: Option<gpui::Bounds<gpui::Pixels>>,
+    /// Tiêu điểm của trình tạo, để phím tắt hoàn tác tới được.
+    focus: gpui::FocusHandle,
     /// Nhóm đang lọc ở trang nhân vật; `None` là tất cả.
     char_group: Option<miu_render::Group>,
     /// Ô tìm nhân vật theo tên, loài hay câu giới thiệu.
@@ -213,6 +216,7 @@ impl SettingsView {
             editor,
             compact: true,
             narrow: None,
+            focus: cx.focus_handle(),
             char_group: None,
             char_query,
             char_limit: CHAR_PAGE,
@@ -1282,12 +1286,13 @@ impl Render for SettingsView {
                 .child(page)
                 .into_any_element()
         };
-        v_flex()
+        let root = v_flex()
             .size_full()
             .bg(hsla(p.page))
             .text_color(hsla(p.text))
             .child(title)
-            .child(body)
+            .child(body);
+        self.studio_keys(root, cx)
     }
 }
 

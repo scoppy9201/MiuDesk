@@ -2,6 +2,10 @@
 
 ## Chưa phát hành
 
+- Trình tạo nhân vật có phím tắt: Ctrl+Z hoàn tác, Ctrl+Y hoặc Ctrl+Shift+Z làm lại. Đang gõ tên thì Ctrl+Z vẫn chỉ hoàn tác chữ.
+
+- Trang web: phần Hành vi đổi thành "Mỗi bạn một nết riêng", khoe chín nết riêng theo loài, mỗi nết có một nhân vật làm mẫu và ghi loài nào làm được. Phần Bắt đầu nhanh, Tải về và Hỏi đáp viết lại theo app nhiều loài, có trình tạo nhân vật và cửa sổ cài đặt tách riêng.
+
 - Trong trình tạo nhân vật, kéo thanh trượt độ mũm mĩm, cỡ tai, cỡ mắt hay độ dài đuôi thì nhân vật đổi dáng mượt dần chứ không nhảy bậc.
 
 - Con trỏ đứng yên sát nhân vật thì nhân vật nghiêng đầu tò mò, một tai hơi cụp một tai dỏng.

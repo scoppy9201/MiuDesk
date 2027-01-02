@@ -416,11 +416,50 @@ fn sample_pose(kind: u32, t: f32) -> Pose {
             lean: 0.4,
             ..base
         },
+        // Động tác riêng theo loài, cho phần "Mỗi bạn một nết" trên trang web.
+        10 => Pose {
+            bound: 1.0,
+            binky: (t * 0.7).fract(),
+            ..base
+        },
+        11 => Pose { rear: 1.0, ..base },
+        12 => Pose {
+            chase_tail: 1.0,
+            ..base
+        },
+        13 => Pose {
+            sit: 1.0,
+            knead: 1.0,
+            blink: 0.6,
+            ..base
+        },
+        14 => Pose {
+            sit: 1.0,
+            wash: 1.0,
+            blink: 1.0,
+            ..base
+        },
+        15 => Pose {
+            rear: 1.0,
+            scratch: 1.0,
+            ..base
+        },
+        16 => Pose {
+            listen: 1.0,
+            ..base
+        },
+        17 => Pose { sniff: 1.0, ..base },
+        18 => Pose {
+            waggle: 1.0,
+            ..base
+        },
         _ => base,
     }
 }
 
 /// Vẽ chân dung mèo theo tên trong `miu_text_buffer` (dài `len` byte) với tư thế mẫu `kind`, tỉ lệ `scale`.
+/// `kind`: 0–9 như `miu_state`, 10 nhảy cẫng, 11 đứng hai chân, 12 đuổi đuôi, 13 nhồi bột,
+/// 14 rửa mặt, 15 gãi lưng, 16 nghe ngóng, 17 đánh hơi, 18 nhảy lắc.
 /// Không đụng tới chú mèo chính. Trả về ảnh RGBA alpha thường, cỡ `miu_portrait_width` × `miu_portrait_height`.
 #[unsafe(no_mangle)]
 pub extern "C" fn miu_portrait(len: u32, kind: u32, t: f32, scale: f32) -> *const u8 {

@@ -34,6 +34,7 @@ export const stateLabels = [
     'Nhảy lắc báo chỗ có mật',
     'Chụm tay xoa xoa',
     'Ngửa cổ tru a-ooo…',
+    'Giơ vòi phun nước',
 ]
 
 /** Món ăn vặt theo loài, thứ tự khớp `Food::ALL` (miu_food): nút cho ăn và dòng trạng thái. */
@@ -107,6 +108,7 @@ export const habits = [
     { kind: 19, who: 'Gai Gai', species: 'Nhím', title: 'Cuộn tròn', body: 'Giật mình là cuộn thành quả bóng gai, nằm im một lúc rồi mới hé mắt mở ra.' },
     { kind: 20, who: 'Rái Rái', species: 'Rái cá', title: 'Xoa tay', body: 'Ngồi chụm hai tay trước ngực xoa xoa như chà hòn sỏi, thỉnh thoảng ngẩng lên nhìn bạn.' },
     { kind: 21, who: 'Trăng Rằm', species: 'Sói con', title: 'Tru', body: 'Ngồi ưỡn ngực, ngửa cổ lên trời, nhắm mắt tru một tràng “a-ooo” thật dài.' },
+    { kind: 22, who: 'Vòi Vòi', species: 'Voi con', title: 'Phun nước', body: 'Ngẩng đầu giơ vòi, phun từng đợt tia nước thành vòng cung lấp lánh.' },
     { kind: 18, who: 'Mật Ngọt', species: 'Ong', title: 'Nhảy lắc', body: 'Lượn hình số 8, tới đoạn giữa thì lắc mông thật nhanh.' },
 ]
 

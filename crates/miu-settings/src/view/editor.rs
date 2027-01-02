@@ -288,14 +288,16 @@ impl SettingsView {
     /// nền, giữ phụ kiện đang chọn.
     fn species_group(&mut self, cx: &mut Context<Self>) -> AnyElement {
         let p = self.pal();
-        let mut grid = h_flex().gap(px(6.));
+        let compact = self.compact;
+        // Hộp nhỏ: bốn ô một hàng; cửa sổ rộng: cả tám loài trên một hàng.
+        let mut grid = h_flex().flex_wrap().gap(px(6.));
         for species in Species::ALL {
             let thumb = self.look_thumb(Appearance::from_style(&starter(species)));
             let picked = self.editor.draft.species == species;
             grid = grid.child(
                 tile(p, format!("species-{}", species.id()), picked)
-                    .flex_1()
-                    .min_w(px(0.))
+                    .when(compact, |d| d.w(px(92.)))
+                    .when(!compact, |d| d.flex_1().min_w(px(0.)))
                     .h(px(96.))
                     .child(
                         div()
@@ -444,7 +446,7 @@ impl SettingsView {
                     label,
                     (!hint.is_empty()).then_some(*hint),
                     h_flex()
-                        .w(px(260.))
+                        .w(px(self.slider_w()))
                         .flex_none()
                         .gap(px(12.))
                         .items_center()
@@ -475,6 +477,7 @@ impl SettingsView {
             .bg(hsla(p.card))
             .border_1()
             .border_color(hsla(p.line))
+            .flex_wrap()
             .child(div().w(px(200.)).child(Input::new(&self.editor.name)))
             .child(
                 seg_track(p)

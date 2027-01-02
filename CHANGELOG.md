@@ -2,6 +2,8 @@
 
 ## Chưa phát hành
 
+- Cửa sổ cài đặt mở ra là một hộp nhỏ ở góc phải dưới màn hình, có thanh tiêu đề riêng với nút thu nhỏ, phóng to, đóng của hệ điều hành. Hộp nhỏ dùng hàng tab trên cùng; phóng to hoặc kéo rộng thì có thanh danh mục bên trái. Màu nhấn chuyển vào mục Hiển thị.
+
 - Mục "Tạo nhân vật" trong cửa sổ cài đặt: chọn loài (mỗi loài có bộ lông khởi đầu), kiểu lông, màu lông (cả mã màu tự gõ), màu phụ, màu mắt, hai mắt khác màu, phụ kiện, dáng người; xem ngay trên sân khấu, nút Ngẫu nhiên, lưu, sửa, xoá tới 24 nhân vật.
 
 - Nhân vật tự tạo lưu trong `styles` của tệp cấu hình: loài, kiểu lông, màu lông, màu phụ, mắt (cả hai mắt khác màu), phụ kiện và dáng người. Màu bóng, bụng, viền tự suy ra từ màu lông.

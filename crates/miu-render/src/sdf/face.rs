@@ -61,14 +61,14 @@ pub(super) fn line(points: &[V2]) -> Option<Path> {
 }
 
 /// Đường cong bậc hai từ `a` qua điểm điều khiển `c` tới `b`.
-fn curve(a: V2, c: V2, b: V2) -> Option<Path> {
+pub(super) fn curve(a: V2, c: V2, b: V2) -> Option<Path> {
     let mut pb = PathBuilder::new();
     pb.move_to(a.x, a.y);
     pb.quad_to(c.x, c.y, b.x, b.y);
     pb.finish()
 }
 
-fn darken(c: Rgb, k: f32) -> Rgb {
+pub(super) fn darken(c: Rgb, k: f32) -> Rgb {
     [
         (c[0] as f32 * k) as u8,
         (c[1] as f32 * k) as u8,
@@ -173,7 +173,7 @@ pub fn draw(pm: &mut Pixmap, s: &Skeleton, pose: &Pose, look: &Appearance, f: &F
     draw_mouth(pm, &h, pose, look);
     draw_accessory(pm, &h, look);
     if pose.eat > 0.05 {
-        draw_carrot(pm, &h, pose, look);
+        draw_food(pm, &h, pose, look);
     }
 }
 
@@ -186,60 +186,21 @@ fn nose_spot(h: &Head, look: &Appearance) -> Spot {
     }
 }
 
-const CARROT: Rgb = [242, 132, 44];
-const CARROT_DARK: Rgb = [200, 94, 30];
-const CARROT_LEAF: Rgb = [96, 168, 72];
-
-/// Củ cà rốt ngậm ở miệng: chóp nhọn chạm miệng, bị gặm ngắn dần, đuôi lá xanh.
-fn draw_carrot(pm: &mut Pixmap, h: &Head, pose: &Pose, look: &Appearance) {
-    let k = h.f.scale;
+/// Món ăn vặt ngậm ở miệng, vẽ theo `pose.food` (xem `food`).
+fn draw_food(pm: &mut Pixmap, h: &Head, pose: &Pose, look: &Appearance) {
     let nose = nose_spot(h, look);
     if nose.vis <= 0.0 {
         return;
     }
-    let (up2, _) = h.screen_axes();
-    let a = smoothstep(0.05, 0.5, pose.eat) * smoothstep(0.0, 0.3, nose.vis);
-    let tip = nose.pos - up2 * (2.6 * k);
-    let forward = V2::new(pose.facing.signum(), 0.0);
-    let dir = (forward * 0.35 - up2 * 0.9).normalize_or(V2::new(0.0, 1.0));
-    let across = V2::new(-dir.y, dir.x);
-    let len = 19.0 * k * (1.0 - 0.8 * pose.bite);
-    let base = tip + dir * len;
-    // Đầu bị cắn thì cụt, không còn nhọn.
-    let bitten = (pose.bite * 6.0).min(1.0);
-    let w_tip = (0.5 + 1.3 * bitten) * k;
-    let w_base = 3.6 * k;
-    let Some(body) = line(&[
-        tip + across * w_tip,
-        base + across * w_base,
-        base + dir * (1.2 * k),
-        base - across * w_base,
-        tip - across * w_tip,
-    ]) else {
-        return;
+    let (up, _) = h.screen_axes();
+    let mouth = super::food::Mouth {
+        tip: nose.pos,
+        up,
+        forward: V2::new(pose.facing.signum(), 0.0),
+        k: h.f.scale,
+        a: smoothstep(0.05, 0.5, pose.eat) * smoothstep(0.0, 0.3, nose.vis),
     };
-    // Lá vẽ trước để thân cà rốt đè lên gốc lá.
-    for (i, spread) in [-0.55f32, 0.0, 0.55].into_iter().enumerate() {
-        let out = (dir + across * spread).normalize_or(dir);
-        let reach = if i == 1 { 7.0 } else { 5.5 } * k;
-        if let Some(leaf) = curve(
-            base,
-            base + out * (reach * 0.6) + across * (spread * 2.0 * k),
-            base + out * reach,
-        ) {
-            stroke(pm, &leaf, CARROT_LEAF, a, 1.8 * k.sqrt());
-        }
-    }
-    fill(pm, &body, CARROT, a);
-    // Vài khía ngang cho ra vỏ cà rốt.
-    for t in [0.35f32, 0.6, 0.82] {
-        let c = tip.lerp(base, t);
-        let w = (w_tip + (w_base - w_tip) * t) * 0.6;
-        if let Some(mark) = line(&[c + across * w, c + across * (w * 0.2) + dir * (0.6 * k)]) {
-            stroke(pm, &mark, CARROT_DARK, a * 0.8, 0.8 * k.sqrt());
-        }
-    }
-    stroke(pm, &body, darken(CARROT_DARK, 0.8), a, 1.0 * k.sqrt());
+    super::food::draw(pm, &mouth, pose);
 }
 
 fn draw_eyes(pm: &mut Pixmap, h: &Head, pose: &Pose, look: &Appearance, roll: f32) {

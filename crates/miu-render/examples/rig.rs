@@ -178,6 +178,7 @@ fn main() {
     toys(&dir, &mut r);
     toy_icons(&dir);
     carrot(&dir, &mut r);
+    foods(&dir, &mut r);
     hop(&dir, &mut r);
     pant(&dir, &mut r);
     dive(&dir, &mut r);
@@ -323,7 +324,6 @@ fn toy_icons(dir: &str) {
     println!("{path}");
 }
 
-/// Thỏ và mèo gặm cà rốt: hàng trên nhìn nghiêng, hàng dưới quay mặt ra.
 /// Thỏ nhảy cóc: hàng trên đi chậm, hàng giữa chạy, hàng dưới nhảy cẫng.
 fn hop(dir: &str, r: &mut CatRenderer) {
     let shots: Vec<f32> = (0..8).map(|i| 1.2 + i as f32 * 0.05).collect();
@@ -503,17 +503,40 @@ fn trick_sheet(
     println!("{path}");
 }
 
+/// Thỏ, cáo, mèo gặm cà rốt (món mặc định): hàng giữa quay mặt sang trái.
 fn carrot(dir: &str, r: &mut CatRenderer) {
+    let looks = ["Bánh Bao", "Hạt Dẻ", "Miu"].map(|n| (Appearance::from_name(n), false));
+    eat_sheet(dir, r, &looks, "rig-carrot.png");
+}
+
+/// Mỗi loài gặm món của mình: mỗi hàng một loài, hàng lẻ quay mặt sang trái.
+fn foods(dir: &str, r: &mut CatRenderer) {
+    let mut looks: Vec<(Appearance, bool)> = Vec::new();
+    for (_, look) in Appearance::characters() {
+        if !looks.iter().any(|(l, _)| l.species == look.species) {
+            looks.push((look, true));
+        }
+    }
+    eat_sheet(dir, r, &looks, "rig-foods.png");
+}
+
+/// Bảng ảnh ăn vặt theo thời gian cho từng dáng `looks`; `true` là chọn món theo loài.
+fn eat_sheet(dir: &str, r: &mut CatRenderer, looks: &[(Appearance, bool)], file: &str) {
     let shots = [0.4, 1.2, 2.0, 3.0, 4.0, 4.8];
     let (cw, ch) = r.size();
-    let looks = ["Bánh Bao", "Hạt Dẻ", "Miu"];
     let mut sheet =
         Pixmap::new(cw * shots.len() as u32, ch * looks.len() as u32).expect("kích thước ảnh");
     sheet.fill(Color::from_rgba8(251, 245, 236, 255));
-    for (row, name) in looks.into_iter().enumerate() {
-        r.set_appearance(Appearance::from_name(name));
-        let mut pet = Pet::new(PetConfig::default(), Vec2::ZERO);
-        let cursor = Vec2::new(if row == 2 { -60.0 } else { 60.0 }, -20.0);
+    for (row, (look, tune)) in looks.iter().enumerate() {
+        let mut cfg = PetConfig::default();
+        if *tune {
+            look.species.tune(&mut cfg);
+        }
+        cfg.snack_chance = 0.0;
+        cfg.toy = None;
+        r.set_appearance(look.clone());
+        let mut pet = Pet::new(cfg, Vec2::ZERO);
+        let cursor = Vec2::new(if row % 2 == 1 { -60.0 } else { 60.0 }, -20.0);
         for _ in 0..240 {
             pet.update(1.0 / 120.0, Input::at(cursor));
         }
@@ -535,7 +558,7 @@ fn carrot(dir: &str, r: &mut CatRenderer) {
             );
         }
     }
-    let path = format!("{dir}/rig-carrot.png");
+    let path = format!("{dir}/{file}");
     sheet.save_png(&path).expect("ghi ảnh");
     println!("{path}");
 }

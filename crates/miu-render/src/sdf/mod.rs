@@ -5,6 +5,7 @@
 //! nhau và có viền đều ở mọi tỉ lệ. Mặt và phụ kiện vẽ bằng hình vector đặt theo trục đầu.
 
 mod face;
+mod food;
 mod fx;
 mod geom;
 mod raster;

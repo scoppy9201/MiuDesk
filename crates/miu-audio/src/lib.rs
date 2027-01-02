@@ -35,10 +35,12 @@ pub enum Sound {
     Lick,
     /// Nhai tre rắc rắc, giòn gắt.
     Crack,
+    /// Tiếng tru "a-ooo" dài của sói: cao dần, ngân, rồi hạ xuống.
+    Howl,
 }
 
 impl Sound {
-    pub const ALL: [Sound; 10] = [
+    pub const ALL: [Sound; 11] = [
         Sound::Meow,
         Sound::Mew,
         Sound::Chirp,
@@ -49,6 +51,7 @@ impl Sound {
         Sound::Gnaw,
         Sound::Lick,
         Sound::Crack,
+        Sound::Howl,
     ];
 
     /// Tiếng cắn một miếng của món ăn vặt `food`.

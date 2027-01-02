@@ -83,6 +83,9 @@ impl StageView {
         let now = Instant::now();
         let dt = (now - self.last_tick).as_secs_f32().min(0.1);
         self.last_tick = now;
+        if let Some(b) = self.bounds.get() {
+            self.stage.set_width(f32::from(b.size.width));
+        }
         let f = self.stage.step(dt);
         if let Some(im) = to_image(&f.image)
             && let Some((old, _, _)) = self.frame.replace((im, f.x, f.y))
@@ -100,7 +103,8 @@ impl Render for StageView {
         div()
             .id("stage")
             .relative()
-            .w(px(stage::WIDTH))
+            .w_full()
+            .min_w(px(stage::WIDTH))
             .h(px(stage::HEIGHT))
             .flex_none()
             .overflow_hidden()

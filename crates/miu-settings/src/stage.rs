@@ -48,7 +48,7 @@ impl Stage {
     pub fn new(cfg: &Config) -> Self {
         let home = Vec2::new(WIDTH * 0.5, GROUND);
         let mut renderer = CatRenderer::new(SCALE, Palette::default());
-        let look = crate::look::appearance(cfg);
+        let look = miu_render::appearance(cfg);
         let species = look.species;
         renderer.set_appearance(look);
         Self {
@@ -61,7 +61,7 @@ impl Stage {
 
     /// Áp dụng cấu hình mới: ngoại hình, tốc độ, đồ chơi.
     pub fn configure(&mut self, cfg: &Config) {
-        self.show(cfg, crate::look::appearance(cfg));
+        self.show(cfg, miu_render::appearance(cfg));
     }
 
     /// Cho sân khấu vẽ một ngoại hình bất kỳ, như bản nháp trong trình tạo nhân vật.

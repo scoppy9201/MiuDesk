@@ -34,7 +34,7 @@ impl Look {
         player: &mut Option<Player>,
         tray: &Tray,
     ) -> Result<(), Box<dyn Error>> {
-        renderer.set_appearance(miu_settings::appearance(&self.cfg));
+        renderer.set_appearance(miu_render::appearance(&self.cfg));
         renderer.set_scale(self.cfg.render_scale(self.dpi));
         let (w, h) = renderer.size();
         overlay.resize(w, h)?;

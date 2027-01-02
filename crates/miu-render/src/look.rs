@@ -1,8 +1,9 @@
 //! Đổi qua lại giữa kiểu lưu trong cấu hình (`SavedStyle`) và kiểu để vẽ (`Style`), và chọn
-//! ngoại hình cho tên đang dùng.
+//! ngoại hình cho tên đang dùng. Nằm ở đây để cả con vật lẫn cửa sổ cài đặt dùng chung
+//! mà con vật không phải kéo theo bộ giao diện.
 
+use crate::{Accessory, Appearance, Pattern, Species, Style};
 use miu_config::{Config, SavedStyle};
-use miu_render::{Accessory, Appearance, Pattern, Species, Style};
 
 /// Ngoại hình ứng với cấu hình: kiểu tự tạo trùng tên, nếu không thì theo tên.
 pub fn appearance(cfg: &Config) -> Appearance {

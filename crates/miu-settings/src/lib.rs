@@ -3,7 +3,6 @@
 //! Chạy được trên Windows, Linux và macOS. Phần riêng của từng hệ điều hành (chạy cùng
 //! Windows) được truyền vào qua `Hooks`, nên crate này không phụ thuộc `miu-platform`.
 
-mod look;
 mod preview;
 mod stage;
 mod stage_view;
@@ -16,7 +15,7 @@ use gpui::{
 };
 use gpui_component::{Root, TitleBar};
 
-pub use look::{appearance, to_saved, to_style};
+pub use miu_render::{appearance, to_saved, to_style};
 pub use preview::{Portrait, portrait, portrait_of};
 
 /// Những việc phụ thuộc hệ điều hành, do app truyền vào.

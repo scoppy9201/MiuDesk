@@ -283,7 +283,7 @@ impl SettingsView {
             styles: self.cfg.styles.clone(),
             ..Config::default()
         };
-        self.look_thumb(crate::look::appearance(&cfg))
+        self.look_thumb(miu_render::appearance(&cfg))
     }
 
     /// Ảnh của một ngoại hình, vẽ một lần rồi giữ lại theo chính ngoại hình đó.
@@ -596,7 +596,7 @@ impl SettingsView {
         let p = self.pal();
         let current = self.cfg.name.trim().to_string();
         let icon = self.thumb(&current).or_else(|| self.thumb("Miu"));
-        let look = crate::look::appearance(&self.cfg);
+        let look = miu_render::appearance(&self.cfg);
         let who = if current.is_empty() {
             "Miu".to_string()
         } else {
@@ -656,7 +656,7 @@ impl SettingsView {
         let look = if self.tab == Tab::Create {
             Appearance::from_style(&self.editor.draft)
         } else {
-            crate::look::appearance(&self.cfg)
+            miu_render::appearance(&self.cfg)
         };
         v_flex()
             .items_center()

@@ -19,8 +19,8 @@ use miu_render::{
 };
 
 use super::{CARD_RADIUS, SettingsView, Tab, group, row, seg, seg_track, tile};
-use crate::look::{to_saved, to_style};
 use crate::theme::{Palette, hsla};
+use miu_render::{to_saved, to_style};
 
 /// Màu nào của bản nháp đang được chọn.
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -545,7 +545,7 @@ impl SettingsView {
     }
 
     fn draft_from_current(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let style = Style::from_appearance(&crate::look::appearance(&self.cfg));
+        let style = Style::from_appearance(&miu_render::appearance(&self.cfg));
         let name = self.cfg.custom().map(|s| s.name.clone());
         self.editor.load(style, name, window, cx);
         self.show_draft(cx);

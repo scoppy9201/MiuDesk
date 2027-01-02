@@ -4234,8 +4234,15 @@ dependencies = [
  "miu-core",
  "miu-platform",
  "miu-render",
- "miu-settings",
  "tray-icon",
+]
+
+[[package]]
+name = "miudesk-settings"
+version = "0.1.0"
+dependencies = [
+ "miu-platform",
+ "miu-settings",
 ]
 
 [[package]]

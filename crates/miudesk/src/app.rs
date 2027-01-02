@@ -91,7 +91,8 @@ fn voice_of(species: Species) -> Voice {
         | Species::Mouse
         | Species::Deer
         | Species::Bee
-        | Species::Squirrel => Voice::Bunny,
+        | Species::Squirrel
+        | Species::Hedgehog => Voice::Bunny,
         Species::Bear | Species::Panda | Species::Pig | Species::Koala => Voice::Bear,
         Species::Puppy => Voice::Dog,
     }

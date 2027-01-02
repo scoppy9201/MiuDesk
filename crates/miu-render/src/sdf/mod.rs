@@ -85,10 +85,14 @@ pub fn draw(
             };
             raster::draw_layer(&mut canvas, layer, &surf);
         }
+        if layer.kind == LayerKind::Body {
+            species::draw_quill_coat(pm, skel, look, &frame);
+        }
         if layer.kind == LayerKind::Head {
             face::draw(pm, skel, pose, look, &frame);
         }
     }
+    species::draw_curled_ball(pm, skel, look, &frame, pose.curl);
     // Đồ chơi luôn nằm trước nhân vật: nó bị vả về phía người xem.
     if let Some(t) = &pose.toy {
         toy::draw(pm, t, ground.origin, scale);

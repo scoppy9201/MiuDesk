@@ -102,6 +102,7 @@ export const habits = [
     { kind: 14, who: 'Su Su', species: 'Thỏ, hamster, chuột, gấu mèo, sóc', title: 'Rửa mặt', body: 'Ngồi dựng lên, hai chân trước xoa mặt, mắt nhắm tịt.' },
     { kind: 16, who: 'Cam Cam', species: 'Cáo, thỏ, chuột, hươu, bê, dê, sóc', title: 'Nghe ngóng', body: 'Dỏng tai, nghiêng đầu chậm sang trái rồi sang phải.' },
     { kind: 17, who: 'Ủn Ỉn', species: 'Heo, cún', title: 'Đánh hơi', body: 'Cúi mõm sát đất, quét qua hai bên, mũi hít từng nhịp ngắn.' },
+    { kind: 19, who: 'Gai Gai', species: 'Nhím', title: 'Cuộn tròn', body: 'Giật mình là cuộn thành quả bóng gai, nằm im một lúc rồi mới hé mắt mở ra.' },
     { kind: 18, who: 'Mật Ngọt', species: 'Ong', title: 'Nhảy lắc', body: 'Lượn hình số 8, tới đoạn giữa thì lắc mông thật nhanh.' },
 ]
 

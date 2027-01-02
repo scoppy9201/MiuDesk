@@ -26,6 +26,43 @@ pub struct Frame {
     pub image: Portrait,
     pub x: f32,
     pub y: f32,
+    /// Co giãn ngang, dọc quanh điểm chạm đất `foot`; 1 là giữ nguyên.
+    pub squash: (f32, f32),
+    pub foot: (f32, f32),
+}
+
+impl Frame {
+    /// Góc trên trái và cỡ ảnh sau khi co giãn quanh điểm chạm đất.
+    pub fn placed(&self) -> (f32, f32, f32, f32) {
+        let (sx, sy) = self.squash;
+        let (fx, fy) = self.foot;
+        (
+            fx + (self.x - fx) * sx,
+            fy + (self.y - fy) * sy,
+            self.image.width as f32 * sx,
+            self.image.height as f32 * sy,
+        )
+    }
+}
+
+/// Đổi loài: nhún xuống chừng này giây rồi đổi hình...
+const SWAP_DOWN: f32 = 0.12;
+/// ...rồi bật lên, nảy quá một chút, chừng này giây.
+const SWAP_UP: f32 = 0.24;
+
+/// Co giãn (ngang, dọc) ở giây `t` của lần đổi loài.
+fn swap_squash(t: f32) -> (f32, f32) {
+    let sy = if t < SWAP_DOWN {
+        let u = t / SWAP_DOWN;
+        1.0 - 0.55 * u * u
+    } else {
+        let u = ((t - SWAP_DOWN) / SWAP_UP).min(1.0) - 1.0;
+        // Ra kiểu "back": vượt quá 1 một chút rồi về đúng 1.
+        let (c1, c3) = (1.70158, 2.70158);
+        0.45 + 0.55 * (1.0 + c3 * u * u * u + c1 * u * u)
+    };
+    // Giữ thể tích: dẹt xuống thì bè ra, vươn lên thì thon lại.
+    (1.0 + (1.0 - sy) * 0.4, sy)
 }
 
 pub struct Stage {
@@ -37,6 +74,8 @@ pub struct Stage {
     tap: Option<Vec2>,
     /// Ngoại hình đích. Số đo dáng trên sân khấu nhích dần về đây, không nhảy bậc.
     goal: Appearance,
+    /// Đang đổi loài: số giây đã qua. Hết nửa đầu mới đổi sang hình loài mới.
+    swap: Option<f32>,
     /// Hình ở khung trước thò sang trái, sang phải điểm chạm đất bao xa. Dùng để giữ cả
     /// hình trong sân khấu: gấu quay ngang, rồng xoè cánh rộng hơn nhiều so với chiều cao.
     reach: (f32, f32),
@@ -65,6 +104,7 @@ impl Stage {
             target: home + Vec2::new(30.0, -40.0),
             tap: None,
             goal: look,
+            swap: None,
             reach: (0.0, 0.0),
             width: WIDTH,
         }
@@ -80,8 +120,11 @@ impl Stage {
         let species = look.species;
         let cur = self.renderer.appearance();
         if cur.species != species {
-            // Đổi loài là đổi hẳn hình, không uốn dần từ loài cũ.
-            self.renderer.set_appearance(look.clone());
+            // Đổi loài: con cũ nhún xuống, đổi hình ở đáy cú nhún, con mới bật lên.
+            // Đang nhún dở mà đổi tiếp thì đi tiếp từ chỗ đang nhún.
+            self.swap = Some(self.swap.filter(|&t| t < SWAP_DOWN).unwrap_or(0.0));
+        } else if self.swap.is_some_and(|t| t < SWAP_DOWN) {
+            // Chưa tới lúc đổi hình: đích mới sẽ được áp ở đáy cú nhún.
         } else if *cur != look {
             // Màu, hoa văn, phụ kiện đổi ngay; chỉ số đo dáng là chuyển dần.
             let shape = (cur.chubby, cur.ear_size, cur.eye_size, cur.tail_length);
@@ -93,14 +136,32 @@ impl Stage {
         self.pet.set_config(pet_config(cfg, species));
     }
 
-    /// Đang chuyển dáng dở dang về bản nháp.
+    /// Đang chuyển dáng dở dang về bản nháp, hoặc đang nhún đổi loài.
     fn morphing(&self) -> bool {
-        *self.renderer.appearance() != self.goal
+        self.swap.is_some() || *self.renderer.appearance() != self.goal
+    }
+
+    /// Chạy cú nhún đổi loài; trả về co giãn của khung này.
+    fn step_swap(&mut self, dt: f32) -> (f32, f32) {
+        let Some(t) = self.swap else {
+            return (1.0, 1.0);
+        };
+        let next = t + dt;
+        if t < SWAP_DOWN && next >= SWAP_DOWN {
+            self.renderer.set_appearance(self.goal.clone());
+        }
+        if next >= SWAP_DOWN + SWAP_UP {
+            self.swap = None;
+            return (1.0, 1.0);
+        }
+        self.swap = Some(next);
+        swap_squash(next)
     }
 
     /// Nhích số đo dáng về đích, đi gần hết quãng trong chừng 0,25 giây.
     fn ease_shape(&mut self, dt: f32) {
-        if !self.morphing() {
+        // Đang nhún trước lúc đổi hình thì giữ nguyên con cũ.
+        if self.swap.is_some_and(|t| t < SWAP_DOWN) || !self.morphing() {
             return;
         }
         let cur = self.renderer.appearance();
@@ -160,6 +221,7 @@ impl Stage {
             self.pet.update(dt, Input::at(self.target));
         }
         self.pet.drain_events().for_each(drop);
+        let squash = self.step_swap(dt);
         self.ease_shape(dt);
         let h = self.pet.config().body_height * 0.9;
         let (left, right) = (self.reach.0.max(h) + 2.0, self.reach.1.max(h) + 2.0);
@@ -181,6 +243,8 @@ impl Stage {
             // Khung đầu sau khi đổi dáng chưa kịp đẩy nhân vật vào: dời hình cho khỏi bị cắt.
             x: x.clamp(0.0, (self.width - w).max(0.0)),
             y: pos.y - oy + cy as f32,
+            squash,
+            foot: (pos.x, pos.y),
             image,
         }
     }
@@ -300,6 +364,51 @@ mod tests {
         run(&mut stage, 1.0);
         assert!(!stage.morphing());
         assert!((stage.renderer.appearance().ear_size - (start + 0.4)).abs() < 1e-6);
+    }
+
+    #[test]
+    fn switching_species_squashes_then_pops() {
+        let cfg = Config::default();
+        let mut stage = Stage::new(&cfg);
+        run(&mut stage, 0.5);
+        let mut look = Appearance::from_name("Bánh Bao");
+        look.chubby = stage.goal.chubby;
+        let old = stage.renderer.appearance().species;
+        assert_ne!(look.species, old);
+        stage.show(&cfg, look.clone());
+        // Đầu cú nhún: vẫn là con cũ, đang dẹt xuống.
+        let f = stage.step(0.06);
+        assert_eq!(stage.renderer.appearance().species, old);
+        assert!(f.squash.1 < 1.0 && f.squash.0 > 1.0, "{:?}", f.squash);
+        // Qua đáy cú nhún là thành loài mới, rồi về đúng cỡ.
+        stage.step(0.08);
+        assert_eq!(stage.renderer.appearance().species, look.species);
+        let mut peak: f32 = 0.0;
+        for _ in 0..20 {
+            peak = peak.max(stage.step(1.0 / 60.0).squash.1);
+        }
+        assert!(peak > 1.0, "phải nảy quá một chút: {peak}");
+        let f = run(&mut stage, 0.5);
+        assert_eq!(f.squash, (1.0, 1.0));
+        assert!(!stage.morphing());
+    }
+
+    #[test]
+    fn squash_keeps_the_feet_on_the_ground() {
+        let f = Frame {
+            image: Portrait {
+                width: 100,
+                height: 80,
+                rgba: Vec::new(),
+            },
+            x: 150.0,
+            y: 120.0,
+            squash: (1.2, 0.5),
+            foot: (200.0, 200.0),
+        };
+        let (x, y, w, h) = f.placed();
+        assert!((y + h - 200.0).abs() < 1e-3, "chân rời đất: {}", y + h);
+        assert!((x + w * 0.5 - 200.0).abs() < 1e-3);
     }
 
     #[test]

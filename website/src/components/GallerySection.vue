@@ -134,8 +134,8 @@ const intro = `${characters.length} nhân vật dựng sẵn thuộc ${speciesLi
                         :aria-pressed="isPicked(n)"
                         @click="setName(n)"
                     >
-                        <span class="flex h-9 w-10 items-end justify-center overflow-hidden">
-                            <CatPortrait :name="n" :kind="0" :size="0.3" :animate="false" />
+                        <span class="flex h-12 w-12 items-end [&_canvas]:-mb-2 justify-center overflow-hidden [&_canvas]:!h-[72px] [&_canvas]:!w-[86px] [&_canvas]:max-w-none">
+                            <CatPortrait :name="n" :kind="0" :size="0.5" :animate="false" />
                         </span>
                         {{ n }}
                     </button>

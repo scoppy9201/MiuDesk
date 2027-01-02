@@ -198,6 +198,7 @@ fn nose_spot(h: &Head, look: &Appearance) -> Spot {
             h.spot(0.95, 0.0, -0.22, 2.6)
         }
         Species::Raccoon | Species::Mouse => h.spot(0.97, 0.0, -0.24, 2.4),
+        Species::Hedgehog => h.spot(0.98, 0.0, -0.3, 2.8),
         Species::Goat => h.spot(0.93, 0.0, -0.34, 2.4),
         Species::Cow => h.spot(0.95, 0.0, -0.4, 3.0),
         Species::Pig => h.spot(0.98, 0.0, -0.2, 4.0),

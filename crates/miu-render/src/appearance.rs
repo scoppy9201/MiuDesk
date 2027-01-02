@@ -110,10 +110,12 @@ pub enum Species {
     Lion,
     /// Sóc: tai nhọn nhỏ, đuôi thật to xù cong vút lên lưng.
     Squirrel,
+    /// Nhím: lưng phủ gai xoè, mõm nhọn mũi đen, tai tròn nhỏ; giật mình thì cuộn tròn.
+    Hedgehog,
 }
 
 impl Species {
-    pub const ALL: [Species; 20] = [
+    pub const ALL: [Species; 21] = [
         Species::Cat,
         Species::Fox,
         Species::Bunny,
@@ -134,6 +136,7 @@ impl Species {
         Species::Bee,
         Species::Lion,
         Species::Squirrel,
+        Species::Hedgehog,
     ];
 
     /// Mã lưu trong tệp cấu hình.
@@ -159,6 +162,7 @@ impl Species {
             Species::Bee => "bee",
             Species::Lion => "lion",
             Species::Squirrel => "squirrel",
+            Species::Hedgehog => "hedgehog",
         }
     }
 
@@ -189,6 +193,7 @@ impl Species {
             Species::Bee => "Ong",
             Species::Lion => "Sư tử con",
             Species::Squirrel => "Sóc",
+            Species::Hedgehog => "Nhím",
         }
     }
 
@@ -242,6 +247,11 @@ impl Species {
         c.sniffs = matches!(self, Species::Pig | Species::Puppy);
         // Ong báo chỗ có mật bằng điệu nhảy lắc hình số 8.
         c.waggles = self == Species::Bee;
+        // Nhím giật mình thì cuộn tròn thành quả bóng gai, nằm im một lúc mới mở ra.
+        c.curls_up = self == Species::Hedgehog;
+        if c.curls_up {
+            c.startle_time = 2.0;
+        }
     }
 
     /// Món ăn vặt của loài: mèo và hổ gặm cá khô, cún gặm xương, gấu liếm mật ong,
@@ -261,7 +271,11 @@ impl Species {
             Species::Bear | Species::Bee => Food::Honey,
             // Koala nhai lá; gần nhất trong các món là cành tre lá xanh.
             Species::Panda | Species::RedPanda | Species::Koala => Food::Bamboo,
-            Species::Fox | Species::Raccoon | Species::Pig | Species::Squirrel => Food::Berry,
+            Species::Fox
+            | Species::Raccoon
+            | Species::Pig
+            | Species::Squirrel
+            | Species::Hedgehog => Food::Berry,
         }
     }
 
@@ -277,6 +291,8 @@ impl Species {
             Species::Fox | Species::Deer => (1.12, 1.15),
             Species::Mouse | Species::Squirrel => (1.18, 1.4),
             Species::Hamster => (0.9, 1.3),
+            // Nhím chân ngắn: đi lon ton không nhanh, nhưng khởi động và dừng gấp.
+            Species::Hedgehog => (0.8, 1.25),
             _ => (1.0, 1.0),
         };
         c.max_speed *= speed;
@@ -304,6 +320,7 @@ impl Species {
             Species::Pig => 0.35,
             Species::Cow => 0.15,
             Species::Squirrel => 0.4,
+            Species::Hedgehog => 0.25,
             _ => 0.0,
         }
     }

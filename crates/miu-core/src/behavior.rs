@@ -295,6 +295,8 @@ pub struct PetConfig {
     pub sniffs: bool,
     /// Lúc rảnh thỉnh thoảng nhảy điệu lắc hình số 8 (ong).
     pub waggles: bool,
+    /// Giật mình thì cuộn tròn thành quả bóng thay vì nảy lên (nhím).
+    pub curls_up: bool,
     /// Đuổi đuôi: xoay chừng này giây, rồi loạng choạng thêm `CHASE_WOBBLE` giây.
     pub chase_tail_time: f32,
     pub knead_time: f32,
@@ -375,6 +377,7 @@ impl Default for PetConfig {
             listens: false,
             sniffs: false,
             waggles: false,
+            curls_up: false,
             chase_tail_time: 2.2,
             knead_time: 3.6,
             wash_time: 2.6,
@@ -1599,7 +1602,16 @@ impl Pet {
         p.sit = approach(p.sit, f32::from(sitting), 5.0, dt);
         p.sleep = approach(p.sleep, f32::from(state == State::Sleep), 2.5, dt);
         // Giật mình bật lên tức thì nhưng hạ xuống từ tốn (khoảng 0,2 giây).
-        p.startle = ease(p.startle, f32::from(startle_on), 18.0, 9.0, dt);
+        // Nhím không nảy lên mà cuộn tròn, nằm im gần hết lúc giật mình rồi từ từ mở ra.
+        let curl_on = state == State::Startled && c.curls_up && t < c.startle_time * 0.8;
+        p.startle = ease(
+            p.startle,
+            f32::from(startle_on && !c.curls_up),
+            18.0,
+            9.0,
+            dt,
+        );
+        p.curl = ease(p.curl, f32::from(curl_on), 16.0, 3.5, dt);
         p.yawn = approach(p.yawn, yawn_target, 12.0, dt);
         p.groom = approach(p.groom, f32::from(state == State::Groom), 6.0, dt);
         // Vươn: duỗi ra, giữ một nhịp, rồi thu về.
@@ -2463,6 +2475,32 @@ mod tests {
                 assert_ne!(pet.state(), want, "{trick:?} không tự kết thúc");
             }
         }
+    }
+
+    #[test]
+    fn hedgehog_curls_up_instead_of_jumping() {
+        let cfg = PetConfig {
+            curls_up: true,
+            startle_time: 2.0,
+            ..PetConfig::default()
+        };
+        let mut pet = Pet::new(cfg, Vec2::ZERO);
+        let cursor = Vec2::new(60.0, 0.0);
+        run(&mut pet, cursor, 1.0);
+        pet.perform(Trick::Startle);
+        run(&mut pet, cursor, 0.5);
+        assert!(pet.pose().curl > 0.9, "{}", pet.pose().curl);
+        assert!(pet.pose().startle < 0.05);
+        run(&mut pet, cursor, 0.8);
+        assert!(pet.pose().curl > 0.9, "vẫn phải nằm cuộn");
+        run(&mut pet, cursor, 2.5);
+        assert!(pet.pose().curl < 0.1, "phải mở ra lại");
+
+        let mut cat = Pet::new(PetConfig::default(), Vec2::ZERO);
+        run(&mut cat, cursor, 1.0);
+        cat.perform(Trick::Startle);
+        run(&mut cat, cursor, 0.2);
+        assert_eq!(cat.pose().curl, 0.0);
     }
 
     #[test]

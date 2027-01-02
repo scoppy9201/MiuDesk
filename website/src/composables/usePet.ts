@@ -27,6 +27,10 @@ interface MiuExports {
     miu_portrait(len: number, kind: number, t: number, scale: number): number
     miu_portrait_width(): number
     miu_portrait_height(): number
+    miu_style_of(len: number): number
+    miu_catalog(which: number): number
+    miu_portrait_style(len: number, kind: number, t: number, scale: number, turn: number): number
+    miu_set_style(len: number): number
 }
 
 // Trạng thái dùng chung cho cả trang: chỉ có một chú mèo.
@@ -281,4 +285,53 @@ export function drawPortrait(canvas: HTMLCanvasElement, name: string, kind: numb
     const pixels = new Uint8ClampedArray(w.memory.buffer, ptr, width * height * 4)
     canvas.getContext('2d')!.putImageData(new ImageData(pixels, width, height), 0, 0)
     return true
+}
+
+function readText(w: MiuExports, len: number): string {
+    return new TextDecoder().decode(new Uint8Array(w.memory.buffer, w.miu_text_buffer(), len))
+}
+
+/** Kiểu dạng chữ (xem miu-wasm `style_text`) của nhân vật dựng sẵn mang tên `name`. */
+export function styleOf(name: string): string {
+    if (!wasm) return ''
+    return readText(wasm, wasm.miu_style_of(writeName(wasm, name)))
+}
+
+/** Danh mục `[mã, tên]`: 0 loài, 1 kiểu lông, 2 phụ kiện, 3 màu lông, 4 màu phụ, 5 màu mắt, 6 khoảng dáng. */
+export function catalog(which: number): [string, string][] {
+    if (!wasm) return []
+    return readText(wasm, wasm.miu_catalog(which))
+        .split('\n')
+        .filter(Boolean)
+        .map((l) => {
+            const i = l.indexOf(':')
+            return [l.slice(0, i), l.slice(i + 1)] as [string, string]
+        })
+}
+
+/** Vẽ nhân vật theo kiểu dạng chữ, xoay thêm `turn` radian. */
+export function drawStyle(canvas: HTMLCanvasElement, style: string, kind: number, t: number, size: number, turn: number): boolean {
+    if (!wasm) return false
+    const w = wasm
+    const dpr = Math.min(window.devicePixelRatio || 1, 2)
+    const ptr = w.miu_portrait_style(writeName(w, style), kind, t, size * dpr, turn)
+    const width = w.miu_portrait_width()
+    const height = w.miu_portrait_height()
+    if (canvas.width !== width || canvas.height !== height) {
+        canvas.width = width
+        canvas.height = height
+        canvas.style.width = `${width / dpr}px`
+        canvas.style.height = `${height / dpr}px`
+    }
+    const pixels = new Uint8ClampedArray(w.memory.buffer, ptr, width * height * 4)
+    canvas.getContext('2d')!.putImageData(new ImageData(pixels, width, height), 0, 0)
+    return true
+}
+
+/** Cho chú thú chạy theo chuột mang kiểu tự tạo, hiển thị với tên `name`. */
+export function applyStyle(name: string, style: string) {
+    petName.value = name
+    if (!wasm) return
+    petDescription.value = readText(wasm, wasm.miu_set_style(writeName(wasm, style)))
+    petFood.value = wasm.miu_food()
 }

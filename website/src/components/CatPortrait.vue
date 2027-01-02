@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { drawPortrait, petReady } from '../composables/usePet'
+import { drawPortrait, drawStyle, petReady } from '../composables/usePet'
 import { subscribe } from '../composables/useTicker'
 
-const props = withDefaults(defineProps<{ name: string; kind?: number; size?: number; animate?: boolean }>(), {
+const props = withDefaults(defineProps<{ name: string; style?: string; kind?: number; size?: number; animate?: boolean }>(), {
     kind: 0,
     size: 1,
     animate: true,
@@ -18,7 +18,9 @@ let observer: IntersectionObserver | undefined
 const offset = Math.random() * 10
 
 function paint(t: number) {
-    if (canvas.value) drawPortrait(canvas.value, props.name, props.kind, t + offset, props.size)
+    if (!canvas.value) return
+    if (props.style) drawStyle(canvas.value, props.style, props.kind, t + offset, props.size, 0)
+    else drawPortrait(canvas.value, props.name, props.kind, t + offset, props.size)
 }
 
 function sync() {
@@ -36,7 +38,7 @@ onMounted(() => {
     })
     if (canvas.value) observer.observe(canvas.value)
 })
-watch(() => [petReady.value, props.name, props.kind, props.size, props.animate], sync)
+watch(() => [petReady.value, props.name, props.style, props.kind, props.size, props.animate], sync)
 onBeforeUnmount(() => {
     unsubscribe?.()
     observer?.disconnect()

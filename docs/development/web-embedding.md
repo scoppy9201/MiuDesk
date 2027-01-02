@@ -44,7 +44,8 @@ Gọi `miu_hits(x, y)` trong `pointerdown` và `wheel`. Nếu trúng mèo thì `
 | `miu_render_rgba()` | Vẽ, trả con trỏ tới ảnh RGBA |
 | `miu_width()`, `miu_height()` | Kích thước ảnh |
 | `miu_left()`, `miu_top()` | Vị trí góc trên trái của ảnh |
-| `miu_state()` | 0 đứng, 1 đi, 2 chạy, 3 ngồi, 4 ngủ, 5 giật mình, 6 ngáp, 7 liếm chân, 8 rình, 9 vồ, 10 được vuốt ve, 11 vả, 12 nằm ngửa, 13 bị xách, 14 chóng mặt, 15 vươn vai, 16 chơi đồ chơi |
+| `miu_state()` | 0 đứng, 1 đi, 2 chạy, 3 ngồi, 4 ngủ, 5 giật mình, 6 ngáp, 7 liếm chân, 8 rình, 9 vồ, 10 được vuốt ve, 11 vả, 12 nằm ngửa, 13 bị xách, 14 chóng mặt, 15 vươn vai, 16 chơi đồ chơi, 17 ăn, 18 chạy vòng, 19 nhảy cẫng, 20 đứng hai chân, 21 đuổi đuôi, 22 nhồi bột, 23 rửa mặt, 24 gãi lưng, 25 nghe ngóng |
+| `miu_tricks()` | Bit thứ `i` bật nghĩa là động tác thứ `i` trong `Trick::ALL` hợp với loài đang hiện |
 | `miu_set_toy(kind)` | Đồ chơi khi rảnh: 0 không chơi, 1 cuộn len, 2 chuột đồ chơi, 3 lông vũ, 4 cá bông, 5 bất ngờ |
 | `miu_text_buffer()`, `miu_set_name(len)` | Ghi tên (UTF-8) rồi đổi mèo; bộ đệm trả về mô tả |
 | `miu_take_events()` | Bit: 1 thức dậy, 2 giật mình, 4 vồ, 8 ngáp, 16 đang gừ gừ, 32 được vuốt ve, 64 vả, 128 nằm ngửa, 256 bị nhấc lên, 512 được thả, 1024 chóng mặt |

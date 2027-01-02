@@ -1,9 +1,12 @@
 use std::f32::consts::{PI, TAU};
 
-use crate::math::{Vec2, approach};
+use crate::emotion::{Emotion, Sense};
+use crate::food::Food;
+use crate::math::{Vec2, approach, ease};
 use crate::math3::{Vec3, angle_diff};
 use crate::pose::Pose;
 use crate::rig::Rig;
+use crate::spring::{Spring, SpringParams};
 use crate::toy::{Toy, ToyKind};
 
 /// Trạng thái hành vi của thú cưng.
@@ -37,7 +40,7 @@ pub enum State {
     Stretch,
     /// Chơi một mình với đồ chơi (cuộn len, chuột, lông vũ) khi rảnh.
     Play,
-    /// Ngồi ôm củ cà rốt gặm từng miếng nhỏ.
+    /// Ngồi ôm món ăn vặt của loài (`PetConfig::food`) gặm từng miếng nhỏ.
     Eat,
     /// Hứng lên chạy vòng vòng quanh con trỏ đang đứng yên.
     Zoom,
@@ -45,9 +48,43 @@ pub enum State {
     Binky,
     /// Đứng thẳng trên hai chân sau, ngó nghiêng (kiểu gấu).
     Rear,
+    /// Xoay vòng tại chỗ đuổi theo đuôi mình, rồi loạng choạng một chút (mèo, cún, hổ).
+    ChaseTail,
+    /// Ngồi nhồi bột: hai chân trước thay nhau ấn xuống, lim dim gừ gừ (mèo, hổ).
+    Knead,
+    /// Ngồi dựng lên, hai chân trước xoa mặt (thỏ, hamster).
+    FaceWash,
+    /// Đứng hai chân, ngả lưng ra sau và ngoáy hông gãi lưng (gấu, gấu trúc).
+    BackScratch,
+    /// Đứng im nghe ngóng: nghiêng đầu qua lại, dỏng tai (cáo, thỏ).
+    Listen,
 }
 
 impl State {
+    /// Các trạng thái ngồi bệt xuống.
+    fn sits(self) -> bool {
+        matches!(
+            self,
+            State::Sit | State::Petted | State::Dizzy | State::Eat | State::Knead | State::FaceWash
+        )
+    }
+
+    /// Đang mải làm việc riêng nên không nhìn theo con trỏ.
+    fn looks_away(self) -> bool {
+        matches!(
+            self,
+            State::Sleep
+                | State::Groom
+                | State::Yawn
+                | State::Petted
+                | State::Dizzy
+                | State::ChaseTail
+                | State::Knead
+                | State::FaceWash
+                | State::Listen
+        )
+    }
+
     /// Các trạng thái "nghỉ": mèo không đuổi theo, có thể chuyển sang hành động rảnh rỗi.
     fn is_resting(self) -> bool {
         matches!(
@@ -59,6 +96,10 @@ impl State {
                 | State::Stretch
                 | State::Eat
                 | State::Rear
+                | State::Knead
+                | State::FaceWash
+                | State::BackScratch
+                | State::Listen
         )
     }
 }
@@ -80,10 +121,15 @@ pub enum Trick {
     Zoom,
     Binky,
     Rear,
+    ChaseTail,
+    Knead,
+    FaceWash,
+    BackScratch,
+    Listen,
 }
 
 impl Trick {
-    pub const ALL: [Trick; 14] = [
+    pub const ALL: [Trick; 19] = [
         Trick::Sit,
         Trick::Sleep,
         Trick::Yawn,
@@ -98,7 +144,28 @@ impl Trick {
         Trick::Zoom,
         Trick::Binky,
         Trick::Rear,
+        Trick::ChaseTail,
+        Trick::Knead,
+        Trick::FaceWash,
+        Trick::BackScratch,
+        Trick::Listen,
     ];
+
+    /// Động tác có hợp với loài này không: thỏ mới nhảy cẫng, gấu mới đứng hai chân…
+    /// Cửa sổ cài đặt và trang web chỉ hiện các động tác hợp loài.
+    pub fn available(self, c: &PetConfig) -> bool {
+        match self {
+            Trick::Binky => c.hop_gait,
+            Trick::Rear => c.rears_up,
+            Trick::Zoom => c.zoom_chance > 0.0,
+            Trick::ChaseTail => c.chases_tail,
+            Trick::Knead => c.kneads,
+            Trick::FaceWash => c.washes_face,
+            Trick::BackScratch => c.scratches_back,
+            Trick::Listen => c.listens,
+            _ => true,
+        }
+    }
 
     /// Tên hiển thị tiếng Việt.
     pub fn label(self) -> &'static str {
@@ -113,10 +180,15 @@ impl Trick {
             Trick::Roll => "Lăn ngửa",
             Trick::Startle => "Giật mình",
             Trick::Dizzy => "Chóng mặt",
-            Trick::Eat => "Ăn cà rốt",
+            Trick::Eat => "Ăn vặt",
             Trick::Zoom => "Chạy vòng",
             Trick::Binky => "Nhảy cẫng",
             Trick::Rear => "Đứng hai chân",
+            Trick::ChaseTail => "Đuổi đuôi",
+            Trick::Knead => "Nhồi bột",
+            Trick::FaceWash => "Rửa mặt",
+            Trick::BackScratch => "Gãi lưng",
+            Trick::Listen => "Nghe ngóng",
         }
     }
 }
@@ -127,9 +199,9 @@ pub enum Event {
     Startled,
     Woke,
     Yawned,
-    /// Bắt đầu gặm cà rốt.
+    /// Bắt đầu ăn vặt.
     Ate,
-    /// Cắn một miếng cà rốt.
+    /// Cắn một miếng món ăn vặt.
     Munched,
     Pounced,
     Petted,
@@ -141,6 +213,11 @@ pub enum Event {
     Dropped,
     Dizzy,
 }
+
+/// Đuổi đuôi xong loạng choạng thêm chừng này giây.
+pub const CHASE_WOBBLE: f32 = 0.9;
+/// Tốc độ xoay khi đuổi đuôi, radian mỗi giây (chừng 2,5 vòng trong 2,2 giây).
+const CHASE_SPIN: f32 = 7.2;
 
 /// Vòng chạy quanh con trỏ dẹt theo chiều dọc bấy nhiêu lần.
 const ZOOM_SQUASH: f32 = 0.45;
@@ -173,9 +250,11 @@ pub struct PetConfig {
     pub yawn_time: f32,
     pub groom_time: f32,
     pub stretch_time: f32,
-    /// Gặm hết một củ cà rốt mất chừng này giây.
+    /// Gặm hết một món ăn vặt mất chừng này giây.
     pub eat_time: f32,
-    /// Tỉ lệ chọn ăn cà rốt trong các động tác rảnh rỗi, 0..1 (thỏ thích ăn).
+    /// Món ăn vặt của loài: mèo gặm cá khô, cún gặm xương, thỏ gặm cà rốt...
+    pub food: Food,
+    /// Tỉ lệ chọn ăn vặt trong các động tác rảnh rỗi, 0..1 (thỏ thích ăn).
     pub snack_chance: f32,
     /// Đi bằng cách nhảy cóc (thỏ) thay vì bước từng chân.
     pub hop_gait: bool,
@@ -187,6 +266,22 @@ pub struct PetConfig {
     pub rears_up: bool,
     /// Mỗi lần đứng hai chân kéo dài chừng này giây.
     pub rear_time: f32,
+    /// Lúc rảnh thỉnh thoảng xoay vòng đuổi theo đuôi (mèo, cún, hổ).
+    pub chases_tail: bool,
+    /// Lúc rảnh thỉnh thoảng ngồi nhồi bột, gừ gừ (mèo, hổ).
+    pub kneads: bool,
+    /// Lúc rảnh thỉnh thoảng ngồi dựng lên xoa mặt (thỏ, hamster).
+    pub washes_face: bool,
+    /// Lúc rảnh thỉnh thoảng đứng lên gãi lưng (gấu, gấu trúc).
+    pub scratches_back: bool,
+    /// Lúc rảnh thỉnh thoảng đứng im nghe ngóng (cáo, thỏ).
+    pub listens: bool,
+    /// Đuổi đuôi: xoay chừng này giây, rồi loạng choạng thêm `CHASE_WOBBLE` giây.
+    pub chase_tail_time: f32,
+    pub knead_time: f32,
+    pub wash_time: f32,
+    pub scratch_time: f32,
+    pub listen_time: f32,
     /// Tỉ lệ nổi hứng chạy vòng quanh con trỏ trong các động tác rảnh rỗi, 0..1.
     pub zoom_chance: f32,
     /// Mỗi lần chạy vòng kéo dài chừng này giây.
@@ -245,12 +340,23 @@ impl Default for PetConfig {
             groom_time: 2.8,
             stretch_time: 1.8,
             eat_time: 5.0,
+            food: Food::Carrot,
             snack_chance: 0.0,
             hop_gait: false,
             happy_wag: false,
             dive_pounce: false,
             rears_up: false,
             rear_time: 2.6,
+            chases_tail: false,
+            kneads: false,
+            washes_face: false,
+            scratches_back: false,
+            listens: false,
+            chase_tail_time: 2.2,
+            knead_time: 3.6,
+            wash_time: 2.6,
+            scratch_time: 3.0,
+            listen_time: 2.6,
             zoom_chance: 0.12,
             zoom_time: 3.5,
             binky_time: 0.75,
@@ -371,7 +477,8 @@ pub struct Pet {
     rng: u64,
     prev_vel: Vec2,
     accel_smooth: Vec2,
-    tail_swing_v: f32,
+    /// Lò xo hất đuôi theo gia tốc, tích phân bước cố định nên không phụ thuộc nhịp khung.
+    tail_swing: Spring,
     events: Vec<Event>,
     pose: Pose,
     rig: Rig,
@@ -392,7 +499,7 @@ pub struct Pet {
     /// Góc hiện tại trên vòng chạy quanh con trỏ và chiều chạy (+1 hoặc -1).
     zoom_angle: f32,
     zoom_dir: f32,
-    /// Miếng cà rốt vừa cắn, -1 là chưa cắn miếng nào.
+    /// Miếng vừa cắn, -1 là chưa cắn miếng nào.
     last_bite: i32,
     /// Còn thở hổn hển bấy nhiêu giây sau lần chạy gần nhất.
     pant_timer: f32,
@@ -404,6 +511,8 @@ pub struct Pet {
     aside: Option<f32>,
     /// Chỗ con trỏ lúc nhường. Con trỏ còn ở đó thì không đi theo lại.
     made_room_for: Option<Vec2>,
+    /// Cảm xúc và tình cảm với người dùng.
+    emotion: Emotion,
 }
 
 const BLINK_DURATION: f32 = 0.16;
@@ -443,7 +552,7 @@ impl Pet {
                 ^ u64::from(pos.y.to_bits()),
             prev_vel: Vec2::ZERO,
             accel_smooth: Vec2::ZERO,
-            tail_swing_v: 0.0,
+            tail_swing: Spring::new(0.0),
             events: Vec::new(),
             pose: Pose::default(),
             rig: Rig::default(),
@@ -465,6 +574,7 @@ impl Pet {
             cover_time: 0.0,
             aside: None,
             made_room_for: None,
+            emotion: Emotion::default(),
         }
     }
 
@@ -505,7 +615,8 @@ impl Pet {
 
     /// Mèo đang gừ gừ (khi ngủ hoặc được vuốt ve).
     pub fn is_purring(&self) -> bool {
-        (self.state == State::Sleep && self.pose.sleep > 0.6) || self.state == State::Petted
+        (self.state == State::Sleep && self.pose.sleep > 0.6)
+            || matches!(self.state, State::Petted | State::Knead)
     }
 
     /// Điểm `p` có nằm trên mèo không (vùng elip bao quanh thân và đầu).
@@ -535,6 +646,16 @@ impl Pet {
     /// Đồ chơi đang chơi (toạ độ màn hình), nếu có.
     pub fn toy(&self) -> Option<&Toy> {
         self.toy.as_ref()
+    }
+
+    /// Cảm xúc và tình cảm hiện tại.
+    pub fn emotion(&self) -> &Emotion {
+        &self.emotion
+    }
+
+    /// Đặt tình cảm, 0..1 (ví dụ khôi phục từ lần chạy trước).
+    pub fn set_affection(&mut self, v: f32) {
+        self.emotion.set_affection(v);
     }
 
     pub fn is_held(&self) -> bool {
@@ -594,6 +715,34 @@ impl Pet {
                 self.still_time = self.still_time.max(self.cfg.sit_after + 0.1);
                 self.restart(State::Rear);
             }
+            Trick::ChaseTail => self.restart(State::ChaseTail),
+            Trick::Knead => self.sit_and(State::Knead),
+            Trick::FaceWash => self.sit_and(State::FaceWash),
+            Trick::BackScratch => self.sit_and(State::BackScratch),
+            Trick::Listen => self.restart(State::Listen),
+        }
+    }
+
+    /// Dừng hẳn rồi làm động tác tại chỗ: xong thì ngồi lại chứ không đứng dậy.
+    fn sit_and(&mut self, state: State) {
+        self.still_time = self.still_time.max(self.cfg.sit_after + 0.1);
+        self.restart(state);
+    }
+
+    /// Thời lượng các động tác tại chỗ, tính bằng giây.
+    fn timed_length(&self) -> f32 {
+        let c = &self.cfg;
+        match self.state {
+            State::Yawn => c.yawn_time,
+            State::Stretch => c.stretch_time,
+            State::Eat => c.eat_time,
+            State::Rear => c.rear_time,
+            State::ChaseTail => c.chase_tail_time + CHASE_WOBBLE,
+            State::Knead => c.knead_time,
+            State::FaceWash => c.wash_time,
+            State::BackScratch => c.scratch_time,
+            State::Listen => c.listen_time,
+            _ => c.groom_time,
         }
     }
 
@@ -759,31 +908,16 @@ impl Pet {
             State::Zoom => self.zoom(dt, input.cursor),
             State::Binky => self.binky(dt),
             State::Dragged => {}
-            State::Yawn | State::Groom | State::Stretch | State::Eat | State::Rear => {
-                self.vel = self.vel * (-10.0 * dt).exp();
-                let length = match self.state {
-                    State::Yawn => self.cfg.yawn_time,
-                    State::Stretch => self.cfg.stretch_time,
-                    State::Eat => self.cfg.eat_time,
-                    State::Rear => self.cfg.rear_time,
-                    _ => self.cfg.groom_time,
-                };
-                self.still_time += dt;
-                // Đang vươn vai thì vươn gần xong rồi mới đi.
-                // Đang gặm dở thì chỉ bỏ đi khi con trỏ đi thật xa.
-                let busy = (self.state == State::Stretch && self.state_time < length * 0.7)
-                    || (self.state == State::Eat && dist < self.cfg.follow_distance * 4.0);
-                if dist > self.cfg.follow_distance * 1.6 && !busy {
-                    self.chase(dt, to, dist);
-                } else if self.sleepy() {
-                    self.enter(State::Sleep);
-                } else if self.state_time >= length {
-                    let rest = self.resting_state();
-                    self.enter(rest);
-                } else {
-                    self.watch_for_play(dt, moved, dist);
-                }
-            }
+            State::Yawn
+            | State::Groom
+            | State::Stretch
+            | State::Eat
+            | State::Rear
+            | State::ChaseTail
+            | State::Knead
+            | State::FaceWash
+            | State::BackScratch
+            | State::Listen => self.timed_action(dt, moved, to, dist),
             _ => {
                 // Vừa nhường chỗ mà con trỏ vẫn ở đó: đứng yên, không quay lại che.
                 let dist = match self.made_room_for {
@@ -792,6 +926,7 @@ impl Pet {
                 };
                 self.chase(dt, to, dist);
                 if self.state.is_resting() {
+                    self.wait_for_attention(to.x);
                     self.watch_for_play(dt, moved, dist);
                     self.maybe_idle_action(dt);
                 }
@@ -802,6 +937,29 @@ impl Pet {
             self.pos += self.vel * dt;
         }
         self.update_pose(dt, to, dist);
+    }
+
+    /// Các động tác tại chỗ có thời hạn: ngáp, liếm lông, vươn vai, ăn, động tác riêng của loài.
+    fn timed_action(&mut self, dt: f32, moved: f32, to: Vec2, dist: f32) {
+        self.vel = self.vel * (-10.0 * dt).exp();
+        let length = self.timed_length();
+        self.still_time += dt;
+        // Đang vươn vai thì vươn gần xong rồi mới đi.
+        // Đang gặm dở thì chỉ bỏ đi khi con trỏ đi thật xa.
+        // Đang xoay đuổi đuôi thì xoay cho hết, không chạy đi giữa chừng.
+        let busy = (self.state == State::Stretch && self.state_time < length * 0.7)
+            || (self.state == State::Eat && dist < self.cfg.follow_distance * 4.0)
+            || self.state == State::ChaseTail;
+        if dist > self.cfg.follow_distance * 1.6 && !busy {
+            self.chase(dt, to, dist);
+        } else if self.sleepy() {
+            self.enter(State::Sleep);
+        } else if self.state_time >= length {
+            let rest = self.resting_state();
+            self.enter(rest);
+        } else {
+            self.watch_for_play(dt, moved, dist);
+        }
     }
 
     fn enter(&mut self, state: State) {
@@ -1173,6 +1331,10 @@ impl Pet {
             self.restart(State::Binky);
             return;
         }
+        if let Some(state) = self.pick_species_trick() {
+            self.enter(state);
+            return;
+        }
         // Chỉ chạy vòng khi con trỏ đã yên một lúc, để không chạy loạn lúc người dùng làm việc.
         if self.cfg.zoom_chance > 0.0
             && self.quiet_time > 2.0
@@ -1204,10 +1366,32 @@ impl Pet {
         }
     }
 
+    /// Động tác riêng của loài lúc rảnh (đuổi đuôi, nhồi bột, rửa mặt, gãi lưng, nghe ngóng).
+    /// Loài không có động tác riêng thì không bốc thêm số ngẫu nhiên.
+    fn pick_species_trick(&mut self) -> Option<State> {
+        let c = &self.cfg;
+        let options: Vec<State> = [
+            (c.chases_tail, State::ChaseTail),
+            (c.kneads, State::Knead),
+            (c.washes_face, State::FaceWash),
+            (c.scratches_back, State::BackScratch),
+            (c.listens, State::Listen),
+        ]
+        .into_iter()
+        .filter_map(|(on, s)| on.then_some(s))
+        .collect();
+        if options.is_empty() || self.next_random() >= 0.25 {
+            return None;
+        }
+        let i = (self.next_random() * options.len() as f32) as usize;
+        Some(options[i.min(options.len() - 1)])
+    }
+
     fn chase(&mut self, dt: f32, to: Vec2, dist: f32) {
         let c = &self.cfg;
-        let desired = if dist > c.follow_distance {
-            let k = ((dist - c.follow_distance) / c.slow_radius).clamp(0.0, 1.0);
+        let follow = c.follow_distance * self.emotion.follow_scale();
+        let desired = if dist > follow {
+            let k = ((dist - follow) / c.slow_radius).clamp(0.0, 1.0);
             to * (c.max_speed * k / dist)
         } else {
             Vec2::ZERO
@@ -1278,12 +1462,34 @@ impl Pet {
             (0.0, 0.0)
         };
         let dive = f32::from(c.dive_pounce);
-        let rear = f32::from(self.state == State::Rear);
+        let rear = f32::from(matches!(self.state, State::Rear | State::BackScratch));
         let p = &mut self.pose;
+        p.food = c.food;
         p.dive = dive;
         p.rear = approach(p.rear, rear, 5.0, dt);
         p.wag = approach(p.wag, wag, 4.0, dt);
         p.pant = approach(p.pant, pant, 5.0, dt);
+        self.feel(dt, dist);
+    }
+
+    /// Lâu không được ngó ngàng: đứng yên thì quay về phía con trỏ, chờ đợi.
+    fn wait_for_attention(&mut self, dx: f32) {
+        if self.emotion.expectant() && self.vel.length() < self.cfg.still_speed {
+            self.face(dx);
+        }
+    }
+
+    /// Cảm xúc theo trạng thái và con trỏ: vui, tò mò, buồn ngủ, mồ hôi, bong bóng.
+    fn feel(&mut self, dt: f32, dist: f32) {
+        let sense = Sense {
+            state: self.state,
+            state_time: self.state_time,
+            dist,
+            follow_distance: self.cfg.follow_distance,
+            quiet_time: self.quiet_time,
+            sleep_after: self.cfg.sleep_after,
+        };
+        self.emotion.update(dt, sense, &mut self.pose);
     }
 
     /// Mỗi miếng cắn (lúc răng khép lại, xem `chew`) báo một tiếng rộp.
@@ -1297,6 +1503,24 @@ impl Pet {
             self.events.push(Event::Munched);
         }
         self.last_bite = bite;
+    }
+
+    /// Nghiêng thân và hất đuôi theo gia tốc (đã làm mượt) dọc hướng mặt.
+    fn sway(&mut self, dt: f32) {
+        if dt > 0.0 {
+            let a = (self.vel - self.prev_vel) * (1.0 / dt);
+            self.accel_smooth.x = approach(self.accel_smooth.x, a.x, 10.0, dt);
+            self.accel_smooth.y = approach(self.accel_smooth.y, a.y, 10.0, dt);
+        }
+        self.prev_vel = self.vel;
+        let forward_accel = (self.accel_smooth.x * self.facing / self.cfg.accel).clamp(-1.0, 1.0);
+        let p = &mut self.pose;
+        p.lean = approach(p.lean, forward_accel * 7.0, 8.0, dt);
+        // Lò xo tắt dần: đuôi bị hất ngược khi tăng tốc rồi đung đưa về chỗ cũ.
+        p.tail_swing = self
+            .tail_swing
+            .step(-forward_accel, TAIL_SWING, dt)
+            .clamp(-1.0, 1.0);
     }
 
     fn update_pose(&mut self, dt: f32, to: Vec2, dist: f32) {
@@ -1313,6 +1537,7 @@ impl Pet {
         let startle_on = state == State::Startled && t < c.startle_time * 0.7;
         self.count_bites();
         self.mood(dt, dist);
+        self.sway(dt);
         let c = &self.cfg;
         // Ngáp: há dần, giữ, rồi khép lại.
         let yawn_target = if state == State::Yawn {
@@ -1326,39 +1551,22 @@ impl Pet {
             0.0
         };
 
-        // Gia tốc làm mượt, dùng cho nghiêng thân và lò xo đuôi.
-        if dt > 0.0 {
-            let a = (self.vel - self.prev_vel) * (1.0 / dt);
-            self.accel_smooth.x = approach(self.accel_smooth.x, a.x, 10.0, dt);
-            self.accel_smooth.y = approach(self.accel_smooth.y, a.y, 10.0, dt);
-        }
-        self.prev_vel = self.vel;
-        let forward_accel = (self.accel_smooth.x * self.facing / c.accel).clamp(-1.0, 1.0);
-
         let swat = self.swat_progress();
         let land = Self::landing(&mut self.land_timer, dt);
         let landing = self.land_timer > 0.0;
         let p = &mut self.pose;
         p.time += dt;
         p.facing = approach(p.facing, self.facing, 16.0, dt);
-        p.lean = approach(p.lean, forward_accel * 7.0, 8.0, dt);
-        // Lò xo tắt dần: đuôi bị hất ngược khi tăng tốc rồi đung đưa về chỗ cũ.
-        let target = -forward_accel;
-        let force = (target - p.tail_swing) * 70.0 - self.tail_swing_v * 7.0;
-        self.tail_swing_v += force * dt;
-        p.tail_swing = (p.tail_swing + self.tail_swing_v * dt).clamp(-1.0, 1.0);
         let stride = stride * (1.0 + (crate::rig::RUN_STRIDE - 1.0) * p.run);
         p.gait_phase = (p.gait_phase + speed * dt / stride * TAU) % TAU;
         p.gait = approach(p.gait, (speed / walk_full).clamp(0.0, 1.0), 10.0, dt);
         let run_target = ((speed - run_speed * 0.8) / (run_speed * 0.6)).clamp(0.0, 1.0);
         p.run = approach(p.run, run_target, 6.0, dt);
-        let sitting = matches!(
-            state,
-            State::Sit | State::Petted | State::Dizzy | State::Eat
-        ) || (state == State::Groom && p.sit > 0.5);
+        let sitting = state.sits() || (state == State::Groom && p.sit > 0.5);
         p.sit = approach(p.sit, f32::from(sitting), 5.0, dt);
         p.sleep = approach(p.sleep, f32::from(state == State::Sleep), 2.5, dt);
-        p.startle = approach(p.startle, f32::from(startle_on), 18.0, dt);
+        // Giật mình bật lên tức thì nhưng hạ xuống từ tốn (khoảng 0,2 giây).
+        p.startle = ease(p.startle, f32::from(startle_on), 18.0, 9.0, dt);
         p.yawn = approach(p.yawn, yawn_target, 12.0, dt);
         p.groom = approach(p.groom, f32::from(state == State::Groom), 6.0, dt);
         // Vươn: duỗi ra, giữ một nhịp, rồi thu về.
@@ -1370,10 +1578,12 @@ impl Pet {
         p.stretch = approach(p.stretch, stretch_target, 6.0, dt);
         chew(p, (state == State::Eat).then_some(t / c.eat_time), dt);
         p.bound = approach(p.bound, f32::from(c.hop_gait), 4.0, dt);
-        p.crouch = approach(
+        let release = if landing { 14.0 } else { 8.0 };
+        p.crouch = ease(
             p.crouch,
             f32::from(state == State::Crouch).max(land),
             14.0,
+            release,
             dt,
         );
         p.hop = hop;
@@ -1392,17 +1602,14 @@ impl Pet {
         // Vừa thả thì rơi nhanh xuống thay vì từ từ hạ chân.
         let drop_rate = if landing { 22.0 } else { 10.0 };
         p.dangle = approach(p.dangle, f32::from(state == State::Dragged), drop_rate, dt);
-        p.dizzy = approach(p.dizzy, f32::from(state == State::Dizzy), 5.0, dt);
+        species_pose(p, state, t > c.chase_tail_time, dt);
         p.tail_phase += dt
             * (1.8 + 4.0 * p.gait + 4.0 * p.startle + 6.0 * p.crouch + 2.0 * p.pet + 9.0 * p.wag)
             * (1.0 - 0.8 * p.sleep);
         p.tail_phase %= TAU * 8.0;
         p.breath = (p.breath + dt * (2.4 - 1.1 * p.sleep + 9.0 * p.pant)) % TAU;
 
-        let look_target = if matches!(
-            state,
-            State::Sleep | State::Groom | State::Yawn | State::Petted | State::Dizzy
-        ) {
+        let look_target = if state.looks_away() {
             Vec2::ZERO
         } else {
             to * (1.0 / (dist + walk_full * 4.0))
@@ -1438,7 +1645,12 @@ impl Pet {
             }
         }
         let p = &mut self.pose;
-        let squint = (p.yawn * 1.3).min(1.0).max(p.groom * 0.9).max(p.pet * 0.95);
+        let squint = (p.yawn * 1.3)
+            .min(1.0)
+            .max(p.groom * 0.9)
+            .max(p.pet * 0.95)
+            .max(p.knead * 0.6)
+            .max(p.wash * 0.85);
         p.blink = blink.max(p.sleep).max(squint);
     }
 
@@ -1452,6 +1664,12 @@ impl Pet {
         } else {
             FACE_VIEWER_LEFT
         };
+        // Đuổi đuôi: xoay tròn tại chỗ theo một chiều; hết vòng xoay thì quay mặt ra.
+        if self.state == State::ChaseTail && self.state_time <= c.chase_tail_time {
+            let spin = self.facing * CHASE_SPIN * dt;
+            self.pose.heading = angle_diff(0.0, self.pose.heading + spin);
+            return;
+        }
         let target = match self.state {
             State::Crouch | State::Pounce => Some(toward(to)),
             // Chơi: nghiêng 3/4 về phía đồ chơi để thấy cả mặt lẫn chân vả.
@@ -1463,7 +1681,7 @@ impl Pet {
             State::Swat if to.x.abs() < c.follow_distance * 0.8 => Some(side),
             State::Swat => Some(toward(Vec2::new(to.x, to.y.max(0.0)))),
             State::Sleep | State::Startled | State::Dragged | State::Rolling => None,
-            State::Petted | State::Dizzy => Some(side),
+            State::Petted | State::Dizzy | State::ChaseTail => Some(side),
             _ if speed > c.still_speed * 1.5 => Some(toward(self.vel)),
             _ if self.still_time > 0.35 => Some(side),
             _ => None,
@@ -1484,7 +1702,24 @@ impl Pet {
     }
 }
 
-/// Gặm cà rốt theo tiến trình `progress` (0..1), `None` là không ăn.
+/// Chóng mặt và các động tác riêng của loài. `spun` là đã xoay đuổi đuôi xong.
+fn species_pose(p: &mut Pose, state: State, spun: bool, dt: f32) {
+    let wobbling = state == State::ChaseTail && spun;
+    p.dizzy = approach(
+        p.dizzy,
+        f32::from(state == State::Dizzy || wobbling),
+        5.0,
+        dt,
+    );
+    let spinning = state == State::ChaseTail && !spun;
+    p.chase_tail = approach(p.chase_tail, f32::from(spinning), 8.0, dt);
+    p.knead = approach(p.knead, f32::from(state == State::Knead), 6.0, dt);
+    p.wash = approach(p.wash, f32::from(state == State::FaceWash), 7.0, dt);
+    p.scratch = approach(p.scratch, f32::from(state == State::BackScratch), 5.0, dt);
+    p.listen = approach(p.listen, f32::from(state == State::Listen), 8.0, dt);
+}
+
+/// Gặm món ăn vặt theo tiến trình `progress` (0..1), `None` là không ăn.
 fn chew(p: &mut Pose, progress: Option<f32>, dt: f32) {
     let eating = progress.filter(|&x| x < 1.0);
     p.eat = approach(p.eat, f32::from(eating.is_some()), 7.0, dt);
@@ -1505,11 +1740,14 @@ fn smoothstep_fast(x: f32) -> f32 {
     x * x * (3.0 - 2.0 * x)
 }
 
-/// Số miếng cắn hết một củ cà rốt.
+/// Số miếng cắn hết một món ăn vặt.
 const BITES: f32 = 7.0;
 
 /// Thời gian từ lúc thả tới khi đứng vững, giây.
 const LAND_TIME: f32 = 0.5;
+
+/// Lò xo hất đuôi theo gia tốc: mềm, nảy quá đích một chút rồi lặng.
+const TAIL_SWING: SpringParams = SpringParams::new(1.35, 0.42);
 
 #[cfg(test)]
 mod tests {
@@ -1538,6 +1776,84 @@ mod tests {
             }
         }
         seen
+    }
+
+    /// Chạy sang phải, dừng, rồi quay đầu chạy sang trái; con trỏ theo thời gian.
+    fn run_stop_turn(t: f32) -> Vec2 {
+        if t < 1.0 {
+            Vec2::new(900.0, 0.0)
+        } else if t < 1.8 {
+            Vec2::new(300.0, 0.0)
+        } else {
+            Vec2::new(-600.0, 0.0)
+        }
+    }
+
+    /// Chụp chóp tai, chóp đuôi (tính từ hông) và độ hất đuôi ở các thời điểm `shots`.
+    fn springy_parts(fps: f32, shots: &[f32]) -> Vec<(Vec3, Vec3, f32)> {
+        let dt = 1.0 / fps;
+        let mut pet = Pet::new(PetConfig::default(), Vec2::ZERO);
+        let mut out = Vec::new();
+        for i in 0.. {
+            let t = i as f32 * dt;
+            if out.len() == shots.len() {
+                break;
+            }
+            pet.update(dt, Input::at(run_stop_turn(t)));
+            // Sau lần cập nhật này, thời gian của nhân vật là t + dt.
+            if t + dt * 1.5 >= shots[out.len()] {
+                let s = pet.rig().skeleton();
+                // Đưa về hệ toạ độ của thân để không tính phần xoay người.
+                let body = |q: Vec3| q.rotate_z(-pet.pose().heading);
+                out.push((
+                    body(s.ear_left - s.head),
+                    body(s.tail[crate::rig::TAIL_SEGMENTS] - s.hips),
+                    pet.pose().tail_swing,
+                ));
+            }
+        }
+        out
+    }
+
+    #[test]
+    fn ears_and_tail_springs_match_at_60_and_120_hz() {
+        let shots = [0.3, 0.9, 1.2, 1.5, 1.9, 2.2, 2.6];
+        let (a, b) = (springy_parts(60.0, &shots), springy_parts(120.0, &shots));
+        for (t, (x, y)) in shots.iter().zip(a.iter().zip(&b)) {
+            assert!(
+                (x.0 - y.0).length() < 1.0,
+                "tai lúc {t}s: {:?} / {:?}",
+                x.0,
+                y.0
+            );
+            // Đuôi dài chừng 40 đơn vị; giữa cú quay người được lệch tới 3 (khoảng 4°).
+            assert!(
+                (x.1 - y.1).length() < 3.0,
+                "đuôi lúc {t}s: {:?} / {:?}",
+                x.1,
+                y.1
+            );
+            assert!(
+                (x.2 - y.2).abs() < 0.1,
+                "hất đuôi lúc {t}s: {} / {}",
+                x.2,
+                y.2
+            );
+        }
+    }
+
+    #[test]
+    fn tail_swings_back_on_a_sudden_start_and_settles_when_still() {
+        let mut pet = Pet::new(PetConfig::default(), Vec2::ZERO);
+        let mut low = 0.0_f32;
+        for i in 0..30 {
+            pet.update(DT, Input::at(run_stop_turn(i as f32 * DT)));
+            low = low.min(pet.pose().tail_swing);
+        }
+        assert!(low < -0.2, "tăng tốc thì đuôi hất ngược: {low}");
+        let here = pet.position();
+        run(&mut pet, here, 4.0);
+        assert!(pet.pose().tail_swing.abs() < 0.05);
     }
 
     #[test]
@@ -1823,7 +2139,8 @@ mod tests {
             let p = pet.pose();
             for v in [
                 p.gait, p.run, p.sit, p.sleep, p.startle, p.blink, p.yawn, p.groom, p.crouch,
-                p.hop, p.pet, p.swat, p.roll, p.dangle, p.dizzy,
+                p.hop, p.pet, p.swat, p.roll, p.dangle, p.dizzy, p.happy, p.curious, p.sleepy,
+                p.sweat, p.fed, p.note, p.wonder,
             ] {
                 assert!(
                     (0.0..=1.0).contains(&v),
@@ -1883,17 +2200,18 @@ mod tests {
     }
 
     #[test]
-    fn carrot_is_eaten_bite_by_bite_then_put_away() {
+    fn snack_is_eaten_bite_by_bite_then_put_away() {
         let cursor = Vec2::new(0.0, 0.0);
         let mut pet = settled(cursor);
         pet.perform(Trick::Eat);
+        assert_eq!(pet.pose().food, Food::Carrot, "mặc định vẫn là cà rốt");
         assert!(pet.drain_events().any(|e| e == Event::Ate));
         let mut last = 0.0;
         let mut t = 0.0;
         while t < pet.config().eat_time - 0.05 {
             pet.update(DT, Input::at(cursor));
             t += DT;
-            assert!(pet.pose().bite >= last, "cà rốt không mọc lại");
+            assert!(pet.pose().bite >= last, "món ăn không mọc lại");
             last = pet.pose().bite;
         }
         assert!(pet.pose().eat > 0.9 && last > 0.8, "{last}");
@@ -1905,16 +2223,24 @@ mod tests {
     }
 
     #[test]
-    fn every_bite_of_the_carrot_makes_a_crunch() {
+    fn every_bite_of_every_food_makes_a_sound() {
         let cursor = Vec2::new(0.0, 0.0);
-        let mut pet = settled(cursor);
-        pet.perform(Trick::Eat);
-        let mut crunches = 0;
-        for _ in 0..(pet.config().eat_time / DT) as usize + 60 {
-            pet.update(DT, Input::at(cursor));
-            crunches += pet.drain_events().filter(|e| *e == Event::Munched).count();
+        for food in Food::ALL {
+            let mut pet = settled(cursor);
+            let mut cfg = pet.config().clone();
+            cfg.food = food;
+            pet.set_config(cfg);
+            pet.perform(Trick::Eat);
+            let mut bites = 0;
+            for _ in 0..(pet.config().eat_time / DT) as usize + 60 {
+                pet.update(DT, Input::at(cursor));
+                bites += pet.drain_events().filter(|e| *e == Event::Munched).count();
+                if pet.state() == State::Eat {
+                    assert_eq!(pet.pose().food, food, "tư thế mang đúng món đang ăn");
+                }
+            }
+            assert_eq!(bites, BITES as usize, "{food:?}");
         }
-        assert_eq!(crunches, BITES as usize);
     }
 
     #[test]
@@ -2084,6 +2410,11 @@ mod tests {
                 Trick::Zoom => State::Zoom,
                 Trick::Binky => State::Binky,
                 Trick::Rear => State::Rear,
+                Trick::ChaseTail => State::ChaseTail,
+                Trick::Knead => State::Knead,
+                Trick::FaceWash => State::FaceWash,
+                Trick::BackScratch => State::BackScratch,
+                Trick::Listen => State::Listen,
             };
             assert_eq!(pet.state(), want, "{trick:?}");
             pet.update(DT, Input::at(cursor));
@@ -2095,6 +2426,109 @@ mod tests {
                 assert_ne!(pet.state(), want, "{trick:?} không tự kết thúc");
             }
         }
+    }
+
+    #[test]
+    fn species_tricks_show_only_with_their_flag() {
+        let plain = PetConfig::default();
+        for t in [
+            Trick::Binky,
+            Trick::Rear,
+            Trick::ChaseTail,
+            Trick::Knead,
+            Trick::FaceWash,
+            Trick::BackScratch,
+            Trick::Listen,
+        ] {
+            assert!(!t.available(&plain), "{t:?}");
+        }
+        assert!(Trick::Eat.available(&plain) && Trick::Zoom.available(&plain));
+        let no_zoom = PetConfig {
+            zoom_chance: 0.0,
+            ..PetConfig::default()
+        };
+        assert!(!Trick::Zoom.available(&no_zoom));
+        let all = PetConfig {
+            chases_tail: true,
+            kneads: true,
+            washes_face: true,
+            scratches_back: true,
+            listens: true,
+            ..PetConfig::default()
+        };
+        assert!(Trick::ChaseTail.available(&all) && Trick::Listen.available(&all));
+    }
+
+    /// Nhân vật rảnh rất lâu, không đồ chơi, không chạy vòng: các trạng thái đã thấy.
+    fn idle_states(cfg: PetConfig) -> Vec<State> {
+        let cfg = PetConfig {
+            toy: None,
+            zoom_chance: 0.0,
+            sleep_after: f32::INFINITY,
+            ..cfg
+        };
+        let mut pet = Pet::new(cfg, Vec2::ZERO);
+        states_seen(&mut pet, |_| Vec2::new(40.0, 0.0), 240.0)
+    }
+
+    #[test]
+    fn idle_picks_species_tricks_only_when_flagged() {
+        let extra = [
+            State::ChaseTail,
+            State::Knead,
+            State::FaceWash,
+            State::BackScratch,
+            State::Listen,
+        ];
+        let plain = idle_states(PetConfig::default());
+        assert!(!plain.iter().any(|s| extra.contains(s)), "{plain:?}");
+        let cat = idle_states(PetConfig {
+            chases_tail: true,
+            kneads: true,
+            ..PetConfig::default()
+        });
+        assert!(cat.contains(&State::ChaseTail), "{cat:?}");
+        assert!(cat.contains(&State::Knead), "{cat:?}");
+        assert!(!cat.contains(&State::FaceWash), "{cat:?}");
+        let bear = idle_states(PetConfig {
+            scratches_back: true,
+            ..PetConfig::default()
+        });
+        assert!(bear.contains(&State::BackScratch), "{bear:?}");
+    }
+
+    #[test]
+    fn chasing_the_tail_spins_a_few_turns_then_wobbles() {
+        let cursor = Vec2::new(0.0, 0.0);
+        let mut pet = settled(cursor);
+        pet.perform(Trick::ChaseTail);
+        let mut turned = 0.0;
+        let mut last = pet.pose().heading;
+        let spin_frames = (pet.config().chase_tail_time / DT) as usize;
+        for _ in 0..spin_frames {
+            pet.update(DT, Input::at(cursor));
+            turned += angle_diff(last, pet.pose().heading);
+            last = pet.pose().heading;
+        }
+        let turns = turned.abs() / TAU;
+        assert!((2.0..3.2).contains(&turns), "xoay {turns} vòng");
+        assert!(pet.position().length() < 1.0, "phải xoay tại chỗ");
+        run(&mut pet, cursor, CHASE_WOBBLE * 0.6);
+        assert_eq!(pet.state(), State::ChaseTail);
+        assert!(pet.pose().dizzy > 0.5, "xoay xong phải loạng choạng");
+        run(&mut pet, cursor, 1.0);
+        assert_ne!(pet.state(), State::ChaseTail);
+    }
+
+    #[test]
+    fn kneading_sits_and_purrs() {
+        let cursor = Vec2::new(0.0, 0.0);
+        let mut pet = settled(cursor);
+        pet.perform(Trick::Knead);
+        run(&mut pet, cursor, 1.0);
+        assert!(pet.is_purring());
+        assert!(pet.pose().sit > 0.9 && pet.pose().knead > 0.9);
+        assert!(pet.pose().blink > 0.5, "nhồi bột thì lim dim");
     }
 
     #[test]
@@ -2467,5 +2901,62 @@ mod tests {
         assert_eq!(pet.state(), State::Swat);
         // sin(heading) < 0 nghĩa là mặt quay về phía người xem.
         assert!(pet.pose().heading.sin() < -0.3, "{}", pet.pose().heading);
+    }
+
+    #[test]
+    fn petting_and_feeding_make_it_happy_and_fond() {
+        let mut pet = settled(Vec2::new(60.0, -20.0));
+        let before = pet.emotion().affection();
+        pet.perform(Trick::Pet);
+        run(&mut pet, Vec2::new(60.0, -20.0), 1.0);
+        assert!(pet.pose().happy > 0.8, "happy = {}", pet.pose().happy);
+        pet.perform(Trick::Eat);
+        run(&mut pet, Vec2::new(60.0, -20.0), 0.6);
+        assert!(pet.pose().fed > 0.8);
+        assert!(pet.emotion().affection() > before);
+    }
+
+    #[test]
+    fn being_carried_makes_it_sweat() {
+        let mut pet = settled(Vec2::new(60.0, -20.0));
+        let hold = |c: Vec2, press: bool| Input {
+            press: press.then_some(Button::Left),
+            held: true,
+            ..Input::at(c)
+        };
+        pet.update(DT, hold(ON_BODY, true));
+        for i in 0..60 {
+            pet.update(
+                DT,
+                hold(ON_BODY + Vec2::new(i as f32 * 2.0, -i as f32), false),
+            );
+        }
+        assert_eq!(pet.state(), State::Dragged);
+        assert!(pet.pose().sweat > 0.5, "sweat = {}", pet.pose().sweat);
+    }
+
+    #[test]
+    fn a_still_cursor_beside_it_raises_a_question_mark() {
+        let mut pet = settled(Vec2::new(90.0, -20.0));
+        let mut most = 0.0f32;
+        for _ in 0..(5.0 / DT) as usize {
+            pet.update(DT, Input::at(Vec2::new(90.0, -20.0)));
+            most = most.max(pet.pose().wonder);
+        }
+        assert!(most > 0.8, "wonder = {most}");
+        // Chỉ hiện một lúc rồi tắt, không treo mãi.
+        run(&mut pet, Vec2::new(90.0, -20.0), 3.0);
+        assert!(pet.pose().wonder < 0.1);
+    }
+
+    #[test]
+    fn a_fond_pet_follows_closer() {
+        let rest_gap = |affection: f32| {
+            let mut pet = Pet::new(PetConfig::default(), Vec2::ZERO);
+            pet.set_affection(affection);
+            run(&mut pet, Vec2::new(600.0, 0.0), 6.0);
+            600.0 - pet.position().x
+        };
+        assert!(rest_gap(1.0) < rest_gap(0.3) - 8.0);
     }
 }

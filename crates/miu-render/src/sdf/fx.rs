@@ -1,5 +1,8 @@
 //! Hiệu ứng kiểu truyện tranh quanh đầu nhân vật: chữ "z" khi ngủ, tim khi được vuốt ve,
-//! sao quay vòng khi chóng mặt và bong bóng "!" khi giật mình.
+//! sao quay vòng khi chóng mặt, bong bóng "!" khi giật mình, "?" khi thắc mắc,
+//! tim khi được cho ăn, nốt nhạc khi vui và giọt mồ hôi khi bị xách.
+//!
+//! Bong bóng bật ra hơi quá cỡ rồi co về (xem `pop`), tắt thì mờ và nhỏ lại.
 //!
 //! Mọi hình đều có viền trắng như nhân vật để đọc rõ trên mọi nền. Độ đậm theo tư thế
 //! nên hiệu ứng hiện và tắt dần cùng động tác.
@@ -17,6 +20,8 @@ const INK: Rgb = [58, 52, 72];
 const HEART: Rgb = [242, 92, 124];
 const STAR: Rgb = [250, 196, 58];
 const SNORE: Rgb = [92, 110, 160];
+const NOTE: Rgb = [96, 124, 214];
+const SWEAT: Rgb = [132, 196, 240];
 
 pub fn draw(pm: &mut Pixmap, s: &Skeleton, pose: &Pose, f: &Frame) {
     let head = f.to_screen(s.head);
@@ -41,6 +46,15 @@ pub fn draw(pm: &mut Pixmap, s: &Skeleton, pose: &Pose, f: &Frame) {
     }
     if pose.startle > 0.3 {
         fx.exclaim(pm, smoothstep(0.3, 0.8, pose.startle));
+    } else if pose.wonder > 0.05 {
+        fx.question(pm, pose.wonder);
+    } else if pose.fed > 0.05 {
+        fx.fed(pm, pose.time, pose.fed);
+    } else if pose.note > 0.05 {
+        fx.note(pm, pose.time, pose.note);
+    }
+    if pose.sweat > 0.05 {
+        fx.sweat(pm, pose.time, pose.sweat);
     }
 }
 
@@ -116,15 +130,12 @@ impl Fx {
         }
     }
 
-    /// Bong bóng thoại có dấu chấm than, phía trước trên đầu.
-    fn exclaim(&self, pm: &mut Pixmap, a: f32) {
+    /// Bong bóng thoại phía trước trên đầu, co giãn theo `scale`. Trả về tâm và hai bán trục.
+    fn speech(&self, pm: &mut Pixmap, a: f32, scale: f32) -> (V2, f32, f32) {
         let c = self.head + V2::new(self.side * self.r * 1.25, -self.r * 1.45);
-        let (rx, ry) = (self.r * 0.62, self.r * 0.55);
+        let (rx, ry) = (self.r * 0.62 * scale, self.r * 0.55 * scale);
         let tip = self.head + V2::new(self.side * self.r * 0.7, -self.r * 0.85);
         let base = c + V2::new(-self.side * rx * 0.25, ry * 0.7);
-        let Some(bubble) = ellipse(c, rx, ry, 0.0) else {
-            return;
-        };
         if let Some(tail) = line(&[
             base + V2::new(-rx * 0.2, 0.0),
             tip,
@@ -133,8 +144,16 @@ impl Fx {
             stroke(pm, &tail, INK, a, self.line_w * 2.2);
             fill(pm, &tail, PAPER, a);
         }
-        stroke(pm, &bubble, INK, a, self.line_w * 2.0);
-        fill(pm, &bubble, PAPER, a);
+        if let Some(bubble) = ellipse(c, rx, ry, 0.0) {
+            stroke(pm, &bubble, INK, a, self.line_w * 2.0);
+            fill(pm, &bubble, PAPER, a);
+        }
+        (c, rx, ry)
+    }
+
+    /// Bong bóng thoại có dấu chấm than.
+    fn exclaim(&self, pm: &mut Pixmap, a: f32) {
+        let (c, _, ry) = self.speech(pm, a, 1.0);
         // Dấu chấm than: thanh vát nhọn phía dưới và một chấm tròn.
         let w = ry * 0.16;
         if let Some(bar) = line(&[
@@ -150,6 +169,121 @@ impl Fx {
             fill(pm, &dot, INK, a);
         }
     }
+
+    /// Bong bóng dấu hỏi, bật ra rồi mờ đi.
+    fn question(&self, pm: &mut Pixmap, v: f32) {
+        let a = smoothstep(0.0, 0.35, v);
+        let (c, _, ry) = self.speech(pm, a, pop(v));
+        let s = ry * 0.32;
+        let mut pb = PathBuilder::new();
+        pb.move_to(c.x - s, c.y - s * 0.9);
+        pb.cubic_to(
+            c.x - s,
+            c.y - s * 2.1,
+            c.x + s * 1.1,
+            c.y - s * 2.1,
+            c.x + s,
+            c.y - s * 0.9,
+        );
+        pb.quad_to(c.x + s * 0.9, c.y - s * 0.2, c.x, c.y + s * 0.1);
+        pb.line_to(c.x, c.y + s * 0.6);
+        if let Some(hook) = pb.finish() {
+            stroke(pm, &hook, INK, a, (s * 0.5).max(self.line_w));
+        }
+        if let Some(dot) = ellipse(c + V2::new(0.0, s * 1.5), s * 0.3, s * 0.3, 0.0) {
+            fill(pm, &dot, INK, a);
+        }
+    }
+
+    /// Một trái tim to bật ra trước đầu khi được cho ăn, khẽ nhịp đập.
+    fn fed(&self, pm: &mut Pixmap, time: f32, v: f32) {
+        let beat = 1.0 + 0.08 * (time * 9.0).sin().max(0.0);
+        let c = self.head + V2::new(self.side * self.r * 1.15, -self.r * 1.4);
+        let size = self.r * 0.46 * pop(v) * beat;
+        if let Some(h) = heart(c, size) {
+            self.sticker(pm, &h, HEART, smoothstep(0.0, 0.35, v));
+        }
+    }
+
+    /// Nốt nhạc móc đơn nhún nhảy phía trên, lắc qua lại theo nhịp.
+    fn note(&self, pm: &mut Pixmap, time: f32, v: f32) {
+        let a = smoothstep(0.0, 0.35, v);
+        let bob = (time * 6.0).sin();
+        let s = self.r * 0.3 * pop(v);
+        let c = self.head + V2::new(self.side * self.r * 1.1, -self.r * (1.35 + 0.08 * bob));
+        let tilt = -0.35 + 0.15 * bob;
+        let top = c + V2::new(s * 0.9, -s * 2.4);
+        let Some(head) = ellipse(c, s * 0.95, s * 0.7, tilt) else {
+            return;
+        };
+        let stem = line(&[c + V2::new(s * 0.85, -s * 0.1), top]);
+        let flag = {
+            let mut pb = PathBuilder::new();
+            pb.move_to(top.x, top.y);
+            pb.quad_to(
+                top.x + s * 1.3,
+                top.y + s * 0.5,
+                top.x + s * 0.9,
+                top.y + s * 1.5,
+            );
+            pb.finish()
+        };
+        // Viền trắng cho cả nốt trước, rồi mới tô, để các nét không đè viền lên nhau.
+        let w = (s * 0.32).max(self.line_w);
+        for p in [&stem, &flag].into_iter().flatten() {
+            stroke(pm, p, PAPER, a, w + self.line_w * 2.6);
+        }
+        stroke(pm, &head, PAPER, a, self.line_w * 2.6);
+        fill(pm, &head, NOTE, a);
+        for p in [&stem, &flag].into_iter().flatten() {
+            stroke(pm, p, NOTE, a, w);
+        }
+    }
+
+    /// Giọt mồ hôi bên thái dương phía sau, khẽ trượt xuống.
+    fn sweat(&self, pm: &mut Pixmap, time: f32, v: f32) {
+        let a = smoothstep(0.0, 0.35, v);
+        let slide = (time * 1.5).fract();
+        let c = self.head + V2::new(-self.side * self.r * 0.95, -self.r * (0.75 - 0.25 * slide));
+        let s = self.r * 0.2 * pop(v);
+        let mut pb = PathBuilder::new();
+        pb.move_to(c.x, c.y - s * 1.6);
+        pb.cubic_to(
+            c.x + s * 0.3,
+            c.y - s * 0.6,
+            c.x + s,
+            c.y,
+            c.x + s,
+            c.y + s * 0.4,
+        );
+        pb.cubic_to(
+            c.x + s,
+            c.y + s * 1.0,
+            c.x - s,
+            c.y + s * 1.0,
+            c.x - s,
+            c.y + s * 0.4,
+        );
+        pb.cubic_to(
+            c.x - s,
+            c.y,
+            c.x - s * 0.3,
+            c.y - s * 0.6,
+            c.x,
+            c.y - s * 1.6,
+        );
+        pb.close();
+        if let Some(drop) = pb.finish() {
+            self.sticker(pm, &drop, SWEAT, a);
+            stroke(pm, &drop, INK, a * 0.6, self.line_w * 0.7);
+        }
+    }
+}
+
+/// Bật ra: từ 0 phình quá cỡ một chút rồi co về 1 khi `v` đi từ 0 tới 1.
+fn pop(v: f32) -> f32 {
+    let t = v.clamp(0.0, 1.0) - 1.0;
+    1.0 + 2.7 * t * t * t + 1.7 * t * t
 }
 
 /// Trái tim tâm `c`, nửa bề ngang `s`.

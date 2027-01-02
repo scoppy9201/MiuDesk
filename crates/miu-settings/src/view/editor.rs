@@ -289,15 +289,14 @@ impl SettingsView {
     fn species_group(&mut self, cx: &mut Context<Self>) -> AnyElement {
         let p = self.pal();
         let compact = self.compact;
-        // Hộp nhỏ: bốn ô một hàng; cửa sổ rộng: cả tám loài trên một hàng.
+        // Ô cố định bề rộng, xuống dòng theo bề rộng cửa sổ.
         let mut grid = h_flex().flex_wrap().gap(px(6.));
         for species in Species::ALL {
             let thumb = self.look_thumb(Appearance::from_style(&starter(species)));
             let picked = self.editor.draft.species == species;
             grid = grid.child(
                 tile(p, format!("species-{}", species.id()), picked)
-                    .when(compact, |d| d.w(px(92.)))
-                    .when(!compact, |d| d.flex_1().min_w(px(0.)))
+                    .w(px(if compact { 92. } else { 100. }))
                     .h(px(96.))
                     .child(
                         div()
@@ -424,7 +423,7 @@ impl SettingsView {
                 ),
             );
         }
-        let mut rows = vec![row(p, "Đeo trên cổ", None, kinds)];
+        let mut rows = vec![row(p, "Đeo", None, kinds)];
         if d.accessory != Accessory::None {
             let colors = self.palette_row(Paint::Accessory, &TRIM_SWATCHES, d.accessory_color, cx);
             rows.push(stacked(p, "Màu phụ kiện", "", colors));
@@ -725,6 +724,7 @@ fn starter(species: Species) -> Style {
 fn short_name(species: Species) -> &'static str {
     match species {
         Species::Hamster => "Hamster",
+        Species::RedPanda => "Gấu đỏ",
         s => s.name(),
     }
 }

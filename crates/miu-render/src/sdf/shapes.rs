@@ -229,6 +229,7 @@ fn tail_layer(s: &Skeleton, look: &Appearance, f: &Frame) -> Layer {
         Species::Bunny => Some(7.0),
         Species::Hamster => Some(3.2),
         Species::Bear | Species::Panda => Some(4.5),
+        Species::Goat => Some(3.6),
         _ => None,
     };
     if let Some(r) = pom {
@@ -246,6 +247,12 @@ fn tail_layer(s: &Skeleton, look: &Appearance, f: &Frame) -> Layer {
                 (3.6 + 5.2 * (std::f32::consts::PI * t.min(0.95)).sin().powf(0.7) - 1.0 * t) * k
             }
             Species::Puppy => (5.0 - 1.6 * t) * k,
+            // Đuôi gấu mèo, gấu trúc đỏ: xù đều, to gần hết chiều dài, chóp tròn.
+            Species::Raccoon => (4.0 + 2.2 * (std::f32::consts::PI * t).sin().powf(0.5)) * k,
+            Species::RedPanda => (4.2 + 2.8 * (std::f32::consts::PI * t).sin().powf(0.5)) * k,
+            // Đuôi chuột dài, mảnh như sợi dây.
+            Species::Mouse => (1.9 - 0.9 * t) * k,
+            Species::Dragon => (5.0 - 3.6 * t) * k,
             _ => (4.4 - 1.4 * t + 0.6 * ((t - 0.85).max(0.0) / 0.15)) * k,
         }
     };
@@ -265,6 +272,18 @@ fn tail_layer(s: &Skeleton, look: &Appearance, f: &Frame) -> Layer {
                 k0: j as f32 / n,
                 k1: (j + 1) as f32 / n,
             },
+        ));
+    }
+    if look.species == Species::Dragon {
+        // Chóp đuôi rồng hình lá: khối nón to ở gốc, nhọn dần ra ngoài.
+        let (a, b) = (s.tail[segments - 1], s.tail[segments]);
+        let dir = (b - a).normalize_or(Vec3::new(-1.0, 0.0, 0.0));
+        tail.prims.push(prim(
+            sc(b + dir * 1.5),
+            sc(b + dir * 10.0),
+            5.2 * k,
+            0.6 * k,
+            Part::Tail { k0: 1.0, k1: 1.0 },
         ));
     }
     tail
@@ -305,6 +324,11 @@ fn head_layer(s: &Skeleton, look: &Appearance, f: &Frame) -> Layer {
         Species::Bear | Species::Panda | Species::Puppy => {
             (fwd * 9.5 - up * 5.5, fwd * 12.5 - up * 5.5, 7.0, 6.2)
         }
+        Species::Raccoon | Species::Mouse => {
+            (fwd * 9.0 - up * 5.0, fwd * 14.0 - up * 5.5, 5.8, 2.8)
+        }
+        Species::Goat => (fwd * 9.0 - up * 5.5, fwd * 13.0 - up * 7.0, 6.0, 5.0),
+        Species::Dragon => (fwd * 9.5 - up * 5.0, fwd * 13.0 - up * 5.0, 6.6, 5.6),
         _ => (fwd * 9.0 - up * 5.5, fwd * 11.5 - up * 5.0, 5.5, 4.8),
     };
     head.prims.push(prim(
@@ -317,10 +341,10 @@ fn head_layer(s: &Skeleton, look: &Appearance, f: &Frame) -> Layer {
     let size = look.ear_size;
     for (ear, side) in [(s.ear_left, 1.0), (s.ear_right, -1.0)] {
         // Tách hai tai ra hai bên và ngả một tai về trước để nhìn nghiêng vẫn thấy đủ hai tai.
-        let spread = if look.species == Species::Bunny {
-            0.15
-        } else {
-            0.35
+        let spread = match look.species {
+            Species::Bunny => 0.15,
+            Species::Mouse => 0.55,
+            _ => 0.35,
         };
         let dir =
             ((ear - s.head).normalize_or(up) + left * (spread * side) + fwd * (0.1 + 0.3 * side))
@@ -342,6 +366,27 @@ fn head_layer(s: &Skeleton, look: &Appearance, f: &Frame) -> Layer {
                 (left * (1.02 * side) - up * 0.2 + fwd * 0.12) * HEAD_R,
                 5.6,
                 5.2,
+            ),
+            Species::Raccoon => (dir * (HEAD_R * 0.62), dir * (HEAD_R * 1.18), 7.0, 2.8),
+            Species::RedPanda => (dir * (HEAD_R * 0.7), dir * (HEAD_R * 1.12), 7.2, 4.6),
+            // Chuột nhắt: tai tròn to gần bằng nửa cái đầu.
+            Species::Mouse => {
+                let c = dir * (HEAD_R * 0.98);
+                (c, c, 8.8, 8.8)
+            }
+            // Dê: tai dẹt chìa ngang, hơi rủ xuống.
+            Species::Goat => (
+                (up * 0.45 + left * (0.72 * side)) * HEAD_R,
+                (left * (1.28 * side) + up * 0.05 + fwd * 0.12) * HEAD_R,
+                3.2,
+                3.9,
+            ),
+            // Rồng: tai vây nhỏ vểnh ra sau.
+            Species::Dragon => (
+                (up * 0.5 + left * (0.66 * side)) * HEAD_R,
+                (left * (1.1 * side) + up * 0.42 - fwd * 0.3) * HEAD_R,
+                4.4,
+                1.0,
             ),
             Species::Cat => (
                 dir * (HEAD_R * 0.6),

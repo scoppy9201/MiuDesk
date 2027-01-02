@@ -19,10 +19,25 @@ export const stateLabels = [
     'Chóng mặt quá…',
     'Vươn vai một cái cho đã',
     'Đang chơi đồ chơi',
-    'Gặm cà rốt rộp rộp',
+    'Đang ăn vặt',
     'Chạy vòng vòng quanh bạn',
     'Nhảy cẫng vì vui quá!',
     'Đứng hai chân ngó nghiêng',
+    'Đuổi theo đuôi mình!',
+    'Nhồi bột, gừ gừ…',
+    'Rửa mặt cho sạch',
+    'Gãi lưng đã quá',
+    'Nghe ngóng gì đó…',
+]
+
+/** Món ăn vặt theo loài, thứ tự khớp `Food::ALL` (miu_food): nút cho ăn và dòng trạng thái. */
+export const foods = [
+    { feed: 'Cho ăn cà rốt', eating: 'Gặm cà rốt rộp rộp' },
+    { feed: 'Cho ăn cá khô', eating: 'Nhai cá khô nhóp nhép' },
+    { feed: 'Cho gặm xương', eating: 'Gặm xương rộp rộp' },
+    { feed: 'Cho ăn mật ong', eating: 'Liếm mật ong chùn chụt' },
+    { feed: 'Cho nhai tre', eating: 'Nhai tre rắc rắc' },
+    { feed: 'Cho ăn quả mọng', eating: 'Ăn quả mọng ngọt lịm' },
 ]
 
 export const toys = [
@@ -65,6 +80,34 @@ export const characters = [
     { name: 'Âm Dương', species: 'Mèo' },
     { name: 'Bánh Mì', species: 'Cún' },
     { name: 'Su Su', species: 'Chuột hamster' },
+    { name: 'Mây', species: 'Mèo' },
+    { name: 'Gừng', species: 'Mèo' },
+    { name: 'Mực', species: 'Mèo' },
+    { name: 'Kem Dâu', species: 'Mèo' },
+    { name: 'Ú', species: 'Mèo' },
+    { name: 'Sương', species: 'Mèo' },
+    { name: 'Mặt Nạ', species: 'Gấu mèo' },
+    { name: 'Lém', species: 'Gấu mèo' },
+    { name: 'Lửa', species: 'Gấu trúc đỏ' },
+    { name: 'Táo Đỏ', species: 'Gấu trúc đỏ' },
+    { name: 'Chít', species: 'Chuột nhắt' },
+    { name: 'Phô Mai', species: 'Chuột nhắt' },
+    { name: 'Be Be', species: 'Dê con' },
+    { name: 'Cỏ Non', species: 'Dê con' },
+    { name: 'Ngọc', species: 'Rồng con' },
+    { name: 'Than', species: 'Rồng con' },
+    { name: 'Băng', species: 'Gấu' },
+    { name: 'Nhọ', species: 'Cún' },
+    { name: 'Bắp', species: 'Chuột hamster' },
+    { name: 'Bạch Hổ', species: 'Hổ con' },
+    { name: 'Noel', species: 'Mèo' },
+    { name: 'Tuần Lộc', species: 'Cún' },
+    { name: 'Bông Tuyết', species: 'Gấu' },
+    { name: 'Rồng Tết', species: 'Rồng con' },
+    { name: 'Thỏ Ngọc', species: 'Thỏ' },
+    { name: 'Ma Lem', species: 'Mèo' },
+    { name: 'Tim', species: 'Mèo' },
+    { name: 'Xuân', species: 'Cáo' },
 ]
 
 /** Vài tên tự do, mỗi tên sinh một chú mèo riêng. */

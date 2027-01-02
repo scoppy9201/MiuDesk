@@ -2,6 +2,12 @@
 
 ## Chưa phát hành
 
+- Thêm nhím: mặt be mõm nhọn, tai tròn bé, lưng phủ gai sẫm xoè ra. Giật mình thì không nảy lên mà cuộn tròn thành quả bóng gai, nằm im một lúc rồi mới mở ra. Nhím đi lon ton, hay lôi quả mọng ra gặm. Bốn nhân vật: Gai Gai, Sữa Chua, Chôm Chôm và Giáp Gai.
+
+- Trình tạo nhân vật: đổi loài thì con cũ nhún xuống, con mới bật lên và nảy nhẹ thay vì đổi hình đánh rụp.
+
+- Trang web: các chip tên tự do hiện đủ cả con, không còn bị cắt mất đầu.
+
 - Trình tạo nhân vật có phím tắt: Ctrl+Z hoàn tác, Ctrl+Y hoặc Ctrl+Shift+Z làm lại. Đang gõ tên thì Ctrl+Z vẫn chỉ hoàn tác chữ.
 
 - Trang web: phần Hành vi đổi thành "Mỗi bạn một nết riêng", khoe chín nết riêng theo loài, mỗi nết có một nhân vật làm mẫu và ghi loài nào làm được. Phần Bắt đầu nhanh, Tải về và Hỏi đáp viết lại theo app nhiều loài, có trình tạo nhân vật và cửa sổ cài đặt tách riêng.

@@ -108,6 +108,8 @@ pub struct SettingsView {
     editor: editor::Editor,
     /// Đang là hộp nhỏ ở góc màn hình (tính lại mỗi lần vẽ theo bề rộng cửa sổ).
     compact: bool,
+    /// Nhóm đang lọc ở trang nhân vật; `None` là tất cả.
+    char_group: Option<miu_render::Group>,
     status: Option<SharedString>,
     _subs: Vec<Subscription>,
 }
@@ -193,6 +195,7 @@ impl SettingsView {
             stage,
             editor,
             compact: true,
+            char_group: None,
             status: None,
             _subs: subs,
         }
@@ -945,38 +948,41 @@ impl SettingsView {
         grid.into_any_element()
     }
 
+    /// Trang nhân vật: hàng lọc theo nhóm rồi lưới thẻ (ảnh, tên, loài, lời giới thiệu).
     fn characters(&mut self, cx: &mut Context<Self>) -> AnyElement {
         let p = self.pal();
         let current = self.cfg.name.trim().to_lowercase();
+        let roster = Appearance::roster();
+        let total = roster.len();
+        let filter = self.char_group;
         let mut grid = div().flex().flex_wrap().gap(px(8.));
-        for (name, look) in Appearance::characters() {
-            let picked = current == name.to_lowercase();
-            let thumb = self.thumb(name);
-            let label = format!("{name}, {}", look.species.name().to_lowercase());
-            grid = grid.child(
-                tile(p, format!("char-{name}"), picked)
-                    .w(px(88.))
-                    .h(px(100.))
-                    .child(
-                        div()
-                            .h(px(66.))
-                            .flex()
-                            .items_end()
-                            .justify_center()
-                            .children(thumb.map(|im| {
-                                img(im)
-                                    .max_h(px(64.))
-                                    .max_w(px(78.))
-                                    .object_fit(ObjectFit::Contain)
-                            })),
-                    )
-                    .child(div().text_size(px(12.)).child(name))
-                    .on_click(cx.listener(move |this, _, window, cx| {
-                        this.pick_name(name, window, cx);
-                    }))
-                    .tooltip(move |window, cx| {
-                        gpui_component::tooltip::Tooltip::new(label.clone()).build(window, cx)
-                    }),
+        for c in roster
+            .into_iter()
+            .filter(|c| filter.is_none_or(|g| g == c.group))
+        {
+            let picked = current == c.name.to_lowercase();
+            grid = grid.child(self.character_card(p, c, picked, cx));
+        }
+        let mut chips = seg_track(p).child(
+            seg(p, "group-all", "Tất cả", self.char_group.is_none()).on_click(cx.listener(
+                |this, _, _, cx| {
+                    this.char_group = None;
+                    cx.notify();
+                },
+            )),
+        );
+        for g in miu_render::Group::ALL {
+            chips = chips.child(
+                seg(
+                    p,
+                    &format!("group-{g:?}"),
+                    g.name(),
+                    self.char_group == Some(g),
+                )
+                .on_click(cx.listener(move |this, _, _, cx| {
+                    this.char_group = Some(g);
+                    cx.notify();
+                })),
             );
         }
         v_flex()
@@ -991,10 +997,7 @@ impl SettingsView {
                             .text_size(px(12.5))
                             .font_weight(FontWeight::SEMIBOLD)
                             .text_color(hsla(p.muted))
-                            .child(format!(
-                                "Nhân vật dựng sẵn ({})",
-                                Appearance::characters().len()
-                            )),
+                            .child(format!("Nhân vật dựng sẵn ({total})")),
                     )
                     .child(
                         seg_track(p).child(seg(p, "surprise", "Ngẫu nhiên", false).on_click(
@@ -1002,7 +1005,81 @@ impl SettingsView {
                         )),
                     ),
             )
+            .child(chips)
             .child(grid)
+            .into_any_element()
+    }
+
+    /// Một thẻ nhân vật: ảnh bên trái, tên, loài và một câu giới thiệu bên phải.
+    fn character_card(
+        &mut self,
+        p: &Palette,
+        c: miu_render::Character,
+        picked: bool,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let name = c.name;
+        let thumb = self.thumb(name);
+        let compact = self.compact;
+        tile(p, format!("char-{name}"), picked)
+            .when(compact, |d| d.w_full())
+            .when(!compact, |d| d.w(px(252.)))
+            .h(px(84.))
+            .child(
+                h_flex()
+                    .size_full()
+                    .gap(px(10.))
+                    .px(px(8.))
+                    .items_center()
+                    .child(
+                        div()
+                            .w(px(68.))
+                            .h(px(68.))
+                            .flex_none()
+                            .flex()
+                            .items_end()
+                            .justify_center()
+                            .children(thumb.map(|im| {
+                                img(im)
+                                    .max_h(px(66.))
+                                    .max_w(px(68.))
+                                    .object_fit(ObjectFit::Contain)
+                            })),
+                    )
+                    .child(
+                        v_flex()
+                            .flex_1()
+                            .min_w(px(0.))
+                            .gap(px(1.))
+                            .child(
+                                h_flex()
+                                    .gap(px(6.))
+                                    .items_baseline()
+                                    .child(
+                                        div()
+                                            .text_size(px(13.5))
+                                            .font_weight(FontWeight::SEMIBOLD)
+                                            .child(name),
+                                    )
+                                    .child(
+                                        div()
+                                            .text_size(px(11.5))
+                                            .text_color(hsla(p.muted))
+                                            .child(c.look.species.name()),
+                                    ),
+                            )
+                            .child(
+                                div()
+                                    .text_size(px(11.5))
+                                    .line_height(px(15.))
+                                    .text_color(hsla(p.muted))
+                                    .child(c.note),
+                            ),
+                    ),
+            )
+            .on_click(cx.listener(move |this, _, window, cx| {
+                this.pick_name(name, window, cx);
+            }))
             .into_any_element()
     }
 

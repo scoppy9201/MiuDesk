@@ -41,9 +41,9 @@ fn palette(index: u32) -> Palette {
 fn voice_of(species: Species) -> Voice {
     match species {
         Species::Cat => Voice::Cat,
-        Species::Tiger => Voice::Tiger,
-        Species::Fox => Voice::Fox,
-        Species::Bunny | Species::Hamster => Voice::Bunny,
+        Species::Tiger | Species::Goat | Species::Dragon => Voice::Tiger,
+        Species::Fox | Species::Raccoon | Species::RedPanda => Voice::Fox,
+        Species::Bunny | Species::Hamster | Species::Mouse => Voice::Bunny,
         Species::Bear | Species::Panda => Voice::Bear,
         Species::Puppy => Voice::Dog,
     }

@@ -1,8 +1,8 @@
 use std::f32::consts::{PI, TAU};
 
+use crate::emotion::{Emotion, Sense};
 use crate::food::Food;
 use crate::math::{Vec2, approach, ease};
-use crate::emotion::{Emotion, Sense};
 use crate::math3::{Vec3, angle_diff};
 use crate::pose::Pose;
 use crate::rig::Rig;

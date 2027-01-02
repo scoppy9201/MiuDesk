@@ -31,6 +31,22 @@ const EYE_AMBER: (&str, Rgb) = ("hổ phách", [236, 176, 60]);
 const EYE_COPPER: (&str, Rgb) = ("màu đồng", [214, 128, 60]);
 const ONE: [f32; 4] = [1.0, 1.0, 1.0, 1.0];
 
+/// Ong vàng sọc đen.
+const BEE_GOLD: [Rgb; 5] = [
+    [252, 204, 64],
+    [232, 176, 40],
+    [52, 42, 36],
+    [255, 236, 170],
+    [70, 50, 30],
+];
+const BEE_AMBER: [Rgb; 5] = [
+    [246, 160, 60],
+    [222, 130, 40],
+    [60, 40, 32],
+    [255, 222, 170],
+    [82, 48, 28],
+];
+
 /// Lông hươu nâu vàng, đốm trắng (màu vằn dùng cho đốm).
 const DEER_FAWN: [Rgb; 5] = [
     [206, 138, 82],
@@ -239,7 +255,7 @@ const FOX_RED: [Rgb; 5] = [
     [92, 44, 24],
 ];
 
-pub(super) const SPECS: [Spec; 38] = [
+pub(super) const SPECS: [Spec; 41] = [
     Spec {
         name: "Mây",
         group: Group::Cat,
@@ -733,5 +749,44 @@ pub(super) const SPECS: [Spec; 38] = [
         wear: (Accessory::Flower, "xanh lá", [110, 190, 100]),
         trims: [KOALA_SMOKE[0], KOALA_SMOKE[1], KOALA_SMOKE[3]],
         shape: [1.12, 1.05, 0.95, 1.0],
+    },
+    Spec {
+        name: "Mật Ngọt",
+        group: Group::Friend,
+        note: "Ong vàng sọc đen bay vo ve theo con trỏ, chẳng chích ai bao giờ.",
+        species: Species::Bee,
+        pattern: Pattern::Tabby,
+        fur_name: "vàng sọc đen",
+        coat: BEE_GOLD,
+        eye: EYE_DARK,
+        wear: NONE,
+        trims: [BEE_GOLD[2], BEE_GOLD[2], BEE_GOLD[2]],
+        shape: [1.1, 1.0, 1.05, 1.0],
+    },
+    Spec {
+        name: "Vo Ve",
+        group: Group::Friend,
+        note: "Ong hổ phách cài hoa, thấy cửa sổ nào sáng là ghé vào chơi.",
+        species: Species::Bee,
+        pattern: Pattern::Tabby,
+        fur_name: "hổ phách",
+        coat: BEE_AMBER,
+        eye: EYE_DARK,
+        wear: (Accessory::Flower, "hồng", [240, 130, 170]),
+        trims: [BEE_AMBER[2], BEE_AMBER[2], BEE_AMBER[2]],
+        shape: [1.08, 1.05, 1.05, 1.0],
+    },
+    Spec {
+        name: "Ong Chúa",
+        group: Group::Festive,
+        note: "Ong đội vòng hoa như vương miện, dẫn cả đàn đi chúc Tết.",
+        species: Species::Bee,
+        pattern: Pattern::Tabby,
+        fur_name: "vàng sọc đen",
+        coat: BEE_GOLD,
+        eye: EYE_DARK,
+        wear: (Accessory::FlowerCrown, "vàng", [250, 206, 80]),
+        trims: [BEE_GOLD[2], BEE_GOLD[2], BEE_GOLD[2]],
+        shape: [1.14, 1.0, 1.05, 1.0],
     },
 ];

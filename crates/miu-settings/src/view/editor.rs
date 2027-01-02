@@ -944,6 +944,8 @@ fn signature(c: &miu_core::PetConfig) -> Option<miu_core::Trick> {
     use miu_core::Trick;
     [
         Trick::Binky,
+        Trick::Waggle,
+        Trick::Sniff,
         Trick::Rear,
         Trick::Listen,
         Trick::FaceWash,

@@ -235,10 +235,13 @@ impl Species {
                 | Species::Deer
                 | Species::Squirrel
         );
-        // Heo con hay dụi mõm xuống đất đánh hơi như đang tìm đồ ăn.
+        // Heo con hay dụi mõm xuống đất đánh hơi như đang tìm đồ ăn; cún cũng mê đánh hơi.
         if self == Species::Pig {
             c.zoom_chance = 0.0;
         }
+        c.sniffs = matches!(self, Species::Pig | Species::Puppy);
+        // Ong báo chỗ có mật bằng điệu nhảy lắc hình số 8.
+        c.waggles = self == Species::Bee;
     }
 
     /// Món ăn vặt của loài: mèo và hổ gặm cá khô, cún gặm xương, gấu liếm mật ong,

@@ -58,6 +58,10 @@ pub enum State {
     BackScratch,
     /// Đứng im nghe ngóng: nghiêng đầu qua lại, dỏng tai (cáo, thỏ).
     Listen,
+    /// Cúi mõm sát đất đánh hơi, dụi qua dụi lại như tìm đồ ăn (heo).
+    Sniff,
+    /// Điệu nhảy lắc của ong: lượn hình số 8, lắc mông thật nhanh ở đoạn giữa.
+    Waggle,
 }
 
 impl State {
@@ -82,6 +86,7 @@ impl State {
                 | State::Knead
                 | State::FaceWash
                 | State::Listen
+                | State::Sniff
         )
     }
 
@@ -100,6 +105,8 @@ impl State {
                 | State::FaceWash
                 | State::BackScratch
                 | State::Listen
+                | State::Sniff
+                | State::Waggle
         )
     }
 }
@@ -126,10 +133,12 @@ pub enum Trick {
     FaceWash,
     BackScratch,
     Listen,
+    Sniff,
+    Waggle,
 }
 
 impl Trick {
-    pub const ALL: [Trick; 19] = [
+    pub const ALL: [Trick; 21] = [
         Trick::Sit,
         Trick::Sleep,
         Trick::Yawn,
@@ -149,6 +158,8 @@ impl Trick {
         Trick::FaceWash,
         Trick::BackScratch,
         Trick::Listen,
+        Trick::Sniff,
+        Trick::Waggle,
     ];
 
     /// Động tác có hợp với loài này không: thỏ mới nhảy cẫng, gấu mới đứng hai chân…
@@ -163,6 +174,8 @@ impl Trick {
             Trick::FaceWash => c.washes_face,
             Trick::BackScratch => c.scratches_back,
             Trick::Listen => c.listens,
+            Trick::Sniff => c.sniffs,
+            Trick::Waggle => c.waggles,
             _ => true,
         }
     }
@@ -189,6 +202,8 @@ impl Trick {
             Trick::FaceWash => "Rửa mặt",
             Trick::BackScratch => "Gãi lưng",
             Trick::Listen => "Nghe ngóng",
+            Trick::Sniff => "Đánh hơi",
+            Trick::Waggle => "Nhảy lắc",
         }
     }
 }
@@ -276,12 +291,18 @@ pub struct PetConfig {
     pub scratches_back: bool,
     /// Lúc rảnh thỉnh thoảng đứng im nghe ngóng (cáo, thỏ).
     pub listens: bool,
+    /// Lúc rảnh thỉnh thoảng cúi mõm đánh hơi dưới đất (heo).
+    pub sniffs: bool,
+    /// Lúc rảnh thỉnh thoảng nhảy điệu lắc hình số 8 (ong).
+    pub waggles: bool,
     /// Đuổi đuôi: xoay chừng này giây, rồi loạng choạng thêm `CHASE_WOBBLE` giây.
     pub chase_tail_time: f32,
     pub knead_time: f32,
     pub wash_time: f32,
     pub scratch_time: f32,
     pub listen_time: f32,
+    pub sniff_time: f32,
+    pub waggle_time: f32,
     /// Tỉ lệ nổi hứng chạy vòng quanh con trỏ trong các động tác rảnh rỗi, 0..1.
     pub zoom_chance: f32,
     /// Mỗi lần chạy vòng kéo dài chừng này giây.
@@ -352,11 +373,15 @@ impl Default for PetConfig {
             washes_face: false,
             scratches_back: false,
             listens: false,
+            sniffs: false,
+            waggles: false,
             chase_tail_time: 2.2,
             knead_time: 3.6,
             wash_time: 2.6,
             scratch_time: 3.0,
             listen_time: 2.6,
+            sniff_time: 3.2,
+            waggle_time: 3.0,
             zoom_chance: 0.12,
             zoom_time: 3.5,
             binky_time: 0.75,
@@ -720,6 +745,8 @@ impl Pet {
             Trick::FaceWash => self.sit_and(State::FaceWash),
             Trick::BackScratch => self.sit_and(State::BackScratch),
             Trick::Listen => self.restart(State::Listen),
+            Trick::Sniff => self.restart(State::Sniff),
+            Trick::Waggle => self.restart(State::Waggle),
         }
     }
 
@@ -742,6 +769,8 @@ impl Pet {
             State::FaceWash => c.wash_time,
             State::BackScratch => c.scratch_time,
             State::Listen => c.listen_time,
+            State::Sniff => c.sniff_time,
+            State::Waggle => c.waggle_time,
             _ => c.groom_time,
         }
     }
@@ -917,7 +946,9 @@ impl Pet {
             | State::Knead
             | State::FaceWash
             | State::BackScratch
-            | State::Listen => self.timed_action(dt, moved, to, dist),
+            | State::Listen
+            | State::Sniff
+            | State::Waggle => self.timed_action(dt, moved, to, dist),
             _ => {
                 // Vừa nhường chỗ mà con trỏ vẫn ở đó: đứng yên, không quay lại che.
                 let dist = match self.made_room_for {
@@ -1376,6 +1407,8 @@ impl Pet {
             (c.washes_face, State::FaceWash),
             (c.scratches_back, State::BackScratch),
             (c.listens, State::Listen),
+            (c.sniffs, State::Sniff),
+            (c.waggles, State::Waggle),
         ]
         .into_iter()
         .filter_map(|(on, s)| on.then_some(s))
@@ -1717,6 +1750,8 @@ fn species_pose(p: &mut Pose, state: State, spun: bool, dt: f32) {
     p.wash = approach(p.wash, f32::from(state == State::FaceWash), 7.0, dt);
     p.scratch = approach(p.scratch, f32::from(state == State::BackScratch), 5.0, dt);
     p.listen = approach(p.listen, f32::from(state == State::Listen), 8.0, dt);
+    p.sniff = approach(p.sniff, f32::from(state == State::Sniff), 6.0, dt);
+    p.waggle = approach(p.waggle, f32::from(state == State::Waggle), 6.0, dt);
 }
 
 /// Gặm món ăn vặt theo tiến trình `progress` (0..1), `None` là không ăn.
@@ -2415,6 +2450,8 @@ mod tests {
                 Trick::FaceWash => State::FaceWash,
                 Trick::BackScratch => State::BackScratch,
                 Trick::Listen => State::Listen,
+                Trick::Sniff => State::Sniff,
+                Trick::Waggle => State::Waggle,
             };
             assert_eq!(pet.state(), want, "{trick:?}");
             pet.update(DT, Input::at(cursor));
@@ -2439,6 +2476,8 @@ mod tests {
             Trick::FaceWash,
             Trick::BackScratch,
             Trick::Listen,
+            Trick::Sniff,
+            Trick::Waggle,
         ] {
             assert!(!t.available(&plain), "{t:?}");
         }
@@ -2454,9 +2493,12 @@ mod tests {
             washes_face: true,
             scratches_back: true,
             listens: true,
+            sniffs: true,
+            waggles: true,
             ..PetConfig::default()
         };
         assert!(Trick::ChaseTail.available(&all) && Trick::Listen.available(&all));
+        assert!(Trick::Sniff.available(&all) && Trick::Waggle.available(&all));
     }
 
     /// Nhân vật rảnh rất lâu, không đồ chơi, không chạy vòng: các trạng thái đã thấy.
@@ -2479,6 +2521,8 @@ mod tests {
             State::FaceWash,
             State::BackScratch,
             State::Listen,
+            State::Sniff,
+            State::Waggle,
         ];
         let plain = idle_states(PetConfig::default());
         assert!(!plain.iter().any(|s| extra.contains(s)), "{plain:?}");
@@ -2495,6 +2539,11 @@ mod tests {
             ..PetConfig::default()
         });
         assert!(bear.contains(&State::BackScratch), "{bear:?}");
+        let pig = idle_states(PetConfig {
+            sniffs: true,
+            ..PetConfig::default()
+        });
+        assert!(pig.contains(&State::Sniff), "{pig:?}");
     }
 
     #[test]

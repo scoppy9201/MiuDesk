@@ -649,6 +649,9 @@ fn species_gestures(s: &mut Skeleton, p: &Pose) {
     face_wash(s, p.wash, p.time);
     back_scratch(s, p.scratch, p.time);
     listen(s, p.listen, p.time);
+    sniff(s, p.sniff, p.time);
+    waggle(s, p.waggle, p.time);
+    wonder_tilt(s, p.wonder * (1.0 - p.listen) * (1.0 - p.sleep));
 }
 
 /// Đuổi đuôi: ngoái đầu về một bên phía sau, đuôi cong ra trước cùng bên cho gần miệng.
@@ -748,6 +751,83 @@ fn listen(s: &mut Skeleton, k: f32, time: f32) {
     s.ear_right += v(1.0, 0.0, 4.0 * k + 6.0 * tilt);
     s.head.y += 3.0 * tilt;
     s.snout += v(0.0, 4.0 * tilt, 1.5 * k);
+}
+
+/// Đánh hơi: cúi mõm sát đất, quét chậm qua hai bên, mũi hít hít từng nhịp ngắn.
+fn sniff(s: &mut Skeleton, k: f32, time: f32) {
+    if k <= 0.0 {
+        return;
+    }
+    let sweep = (time * 1.7).sin() * 6.0 * k;
+    // Hít ba nhịp nhanh rồi nghỉ, như mũi heo phập phồng.
+    let beat = (time * 3.0).fract();
+    let huff = if beat < 0.45 {
+        (beat * 40.0).sin().abs() * 1.4 * k
+    } else {
+        0.0
+    };
+    let down = v(2.0, sweep, -9.0) * k;
+    s.head += down;
+    s.ear_left += down;
+    s.ear_right += down;
+    s.snout += down + v(huff, sweep * 0.4, -4.0 * k);
+    s.neck += v(1.5, sweep * 0.4, -5.0) * k;
+    s.chest.z -= 2.5 * k;
+    // Tai cụp xuống che mắt một chút, đuôi ngoáy nhẹ vì đang mải.
+    s.ear_left.x += 2.0 * k;
+    s.ear_right.x += 2.0 * k;
+    let curl = (time * 6.0).sin() * 2.0 * k;
+    if let Some(tip) = s.tail.last_mut() {
+        tip.y += curl;
+    }
+}
+
+/// Nhảy lắc của ong: cả thân lượn hình số 8, đoạn giữa lắc mông thật nhanh.
+fn waggle(s: &mut Skeleton, k: f32, time: f32) {
+    if k <= 0.0 {
+        return;
+    }
+    let a = time * 2.2;
+    let drift = v(a.sin() * 7.0, (2.0 * a).sin() * 5.0, 0.0) * k;
+    // Lắc mạnh nhất khi bay qua giữa hình số 8.
+    let middle = a.cos().abs();
+    let shake = (time * 26.0).sin() * 5.0 * middle * k;
+    for j in [
+        &mut s.hips,
+        &mut s.spine,
+        &mut s.chest,
+        &mut s.neck,
+        &mut s.head,
+        &mut s.snout,
+        &mut s.ear_left,
+        &mut s.ear_right,
+    ] {
+        *j += drift;
+    }
+    for leg in &mut s.legs {
+        leg.root += drift;
+        leg.paw += drift;
+    }
+    s.hips.y += shake;
+    for leg in &mut s.legs[2..] {
+        leg.root.y += shake;
+        leg.paw.y += shake;
+    }
+    for t in &mut s.tail {
+        *t += drift + v(0.0, shake * 1.3, 0.0);
+    }
+}
+
+/// Tò mò: con trỏ dừng cạnh thì nghiêng đầu sang một bên, một tai cụp một tai dỏng.
+fn wonder_tilt(s: &mut Skeleton, k: f32) {
+    if k <= 0.0 {
+        return;
+    }
+    // Lệch nhẹ và đối xứng: lệch nhiều thì trục đầu (tính từ hai tai) xoay theo, mắt bị che.
+    s.ear_left.z -= 1.2 * k;
+    s.ear_right.z += 1.2 * k;
+    s.head.y += 0.6 * k;
+    s.snout.z -= 0.6 * k;
 }
 
 /// Nhảy cẫng: bật cao, giữa không trung vặn đầu một phía, hông một phía, đá hai chân sau.

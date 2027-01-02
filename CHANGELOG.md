@@ -2,6 +2,8 @@
 
 ## Chưa phát hành
 
+- Thêm nhóm nhân vật Anh hùng với hai phụ kiện mới: áo choàng bay phấp phới sau lưng và mặt nạ khoét lỗ mắt, có dải buộc phía sau. Tám nhân vật: Mèo Đỏ, Bóng Đêm, Khiên Xanh, Cáo Bạc, Rồng Lửa, Ong Sấm, Gấu Thép và Heo Dũng Sĩ. Cả hai phụ kiện đều chọn được trong phần tự tạo nhân vật.
+
 - Thêm ong, loài đầu tiên biết bay: thân bay lơ lửng trên bóng của mình và nhấp nhô nhẹ, đôi cánh trong suốt vỗ liên tục, râu có núm, thân vàng sọc đen; ngủ thì đáp xuống. Ba nhân vật: Mật Ngọt, Vo Ve và Ong Chúa. Ong thích mật ong.
 
 - Thêm hươu con (gạc có nhánh, tai thuôn, đốm trắng trên lưng) và koala (tai tròn thật to, mũi đen bầu dục, gần như không đuôi). Năm nhân vật mới: Nai Nhí, Sương Mai, Lộc Xuân, Bụt và Mây Xám. Koala không chạy vòng quanh con trỏ, hay đứng gãi lưng.

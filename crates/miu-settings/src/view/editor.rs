@@ -14,8 +14,8 @@ use gpui_component::switch::Switch;
 use gpui_component::{h_flex, v_flex};
 use miu_config::MAX_STYLES;
 use miu_render::{
-    Accessory, Appearance, EYE_SWATCHES, FUR_SWATCHES, Pattern, Rgb, SHAPE_RANGE, Species, Style,
-    TRIM_SWATCHES,
+    Accessory, Appearance, EDGE_PAPER, EDGE_RANGE, EYE_SWATCHES, FUR_SWATCHES, Pattern, Rgb,
+    SAYS_MAX, SHAPE_RANGE, Species, Style, TRIM_SWATCHES,
 };
 use std::time::{Duration, Instant};
 
@@ -31,7 +31,20 @@ pub(super) enum Paint {
     Eye,
     OddEye,
     Accessory,
+    Edge,
 }
+
+/// Màu viền sticker: giấy trắng, kem, vài màu kẹo và mực.
+const EDGE_SWATCHES: [(&str, Rgb); 8] = [
+    ("giấy trắng", EDGE_PAPER),
+    ("kem", [250, 236, 210]),
+    ("hồng", [255, 214, 226]),
+    ("vàng", [255, 234, 160]),
+    ("xanh bạc hà", [196, 240, 222]),
+    ("xanh trời", [200, 224, 255]),
+    ("tím nhạt", [226, 212, 255]),
+    ("mực", [46, 44, 54]),
+];
 
 /// Các nhóm chỉnh trong trình tạo nhân vật.
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -40,14 +53,18 @@ pub(super) enum Section {
     Face,
     Shape,
     Extras,
+    Sticker,
+    Cursor,
 }
 
 impl Section {
-    const ALL: [Section; 4] = [
+    const ALL: [Section; 6] = [
         Section::Coat,
         Section::Face,
         Section::Shape,
         Section::Extras,
+        Section::Sticker,
+        Section::Cursor,
     ];
 
     fn label(self) -> &'static str {
@@ -56,6 +73,8 @@ impl Section {
             Section::Face => "Khuôn mặt",
             Section::Shape => "Dáng người",
             Section::Extras => "Phụ kiện",
+            Section::Sticker => "Sticker",
+            Section::Cursor => "Con trỏ",
         }
     }
 }
@@ -83,6 +102,10 @@ pub(super) struct Editor {
     name: Entity<InputState>,
     hex: Entity<InputState>,
     shape: [Entity<SliderState>; 4],
+    /// Thanh độ dày viền sticker.
+    edge: Entity<SliderState>,
+    /// Ô câu nói khi được vuốt ve.
+    says: Entity<InputState>,
     section: Section,
     /// Bản nháp đang hiện trên sân khấu, để biết lần đổi sau khác gì.
     shown: Style,
@@ -156,7 +179,17 @@ impl Editor {
                     .default_value(v)
             })
         });
+        let edge = cx.new(|_| {
+            SliderState::new()
+                .min(EDGE_RANGE.0)
+                .max(EDGE_RANGE.1)
+                .step(0.05)
+                .default_value(draft.edge)
+        });
+        let says = cx.new(|cx| InputState::new(window, cx).placeholder("Meo!"));
         Self {
+            edge,
+            says,
             draft: draft.clone(),
             trim_auto: true,
             editing: None,
@@ -225,6 +258,24 @@ impl Editor {
                 this.show_draft(cx);
             }));
         }
+        subs.push(cx.subscribe(&self.edge, |this, _, ev: &SliderEvent, cx| {
+            let v = match ev {
+                SliderEvent::Change(v) | SliderEvent::Release(v) => v.start(),
+            };
+            this.editor.draft.edge = v;
+            this.show_draft(cx);
+        }));
+        subs.push(
+            cx.subscribe_in(&self.says, window, |this, input, ev: &InputEvent, _, cx| {
+                if matches!(ev, InputEvent::Change) {
+                    let text: String = input.read(cx).value().chars().take(SAYS_MAX).collect();
+                    if text != this.editor.draft.says {
+                        this.editor.draft.says = text;
+                        this.show_draft(cx);
+                    }
+                }
+            }),
+        );
         subs
     }
 
@@ -262,6 +313,10 @@ impl Editor {
         }
         let fur = hex_of(style.fur);
         self.hex.update(cx, |s, cx| s.set_value(fur, window, cx));
+        let edge = style.edge;
+        self.edge.update(cx, |s, cx| s.set_value(edge, window, cx));
+        let says = style.says.clone();
+        self.says.update(cx, |s, cx| s.set_value(says, window, cx));
         self.draft = style;
         self.trim_auto = false;
     }
@@ -293,7 +348,11 @@ impl SettingsView {
         self.editor.record();
         let look = Appearance::from_style(&self.editor.draft);
         let cfg = self.cfg.clone();
-        self.stage.update(cx, |s, cx| s.show(&cfg, look, cx));
+        let says = self.editor.draft.says.clone();
+        self.stage.update(cx, |s, cx| {
+            s.set_says(says);
+            s.show(&cfg, look, cx)
+        });
         cx.notify();
     }
 
@@ -362,6 +421,7 @@ impl SettingsView {
             Paint::Eye => e.draft.eye = c,
             Paint::OddEye => e.draft.odd_eye = Some(c),
             Paint::Accessory => e.draft.accessory_color = c,
+            Paint::Edge => e.draft.edge_color = c,
         }
         self.show_draft(cx);
     }
@@ -543,6 +603,45 @@ impl SettingsView {
         group(p, Some("Phụ kiện"), rows).into_any_element()
     }
 
+    /// Viền sticker quanh nhân vật và câu nói khi được vuốt ve.
+    fn sticker_group(&mut self, cx: &mut Context<Self>) -> AnyElement {
+        let p = self.pal();
+        let d = self.editor.draft.clone();
+        let width = h_flex()
+            .w(px(self.slider_w()))
+            .flex_none()
+            .gap(px(12.))
+            .items_center()
+            .child(
+                div()
+                    .w(px(40.))
+                    .text_size(px(12.5))
+                    .text_color(hsla(p.muted))
+                    .text_right()
+                    .child(format!("{:.2}", d.edge)),
+            )
+            .child(div().flex_1().child(Slider::new(&self.editor.edge)));
+        let colors = self.palette_row(Paint::Edge, &EDGE_SWATCHES, d.edge_color, cx);
+        let says = div()
+            .w(px(self.slider_w()))
+            .child(Input::new(&self.editor.says));
+        group(
+            p,
+            Some("Sticker"),
+            vec![
+                row(p, "Độ dày viền", Some("Kéo về 0 để bỏ viền."), width),
+                stacked(p, "Màu viền", "", colors),
+                row(
+                    p,
+                    "Câu nói",
+                    Some("Hiện trong bong bóng khi bạn vuốt ve. Để trống là không nói."),
+                    says,
+                ),
+            ],
+        )
+        .into_any_element()
+    }
+
     fn shape_group(&mut self) -> AnyElement {
         let p = self.pal();
         let d = &self.editor.draft;
@@ -657,6 +756,9 @@ impl SettingsView {
             ear_size: 0.9 + dice.next() * 0.25,
             eye_size: 0.92 + dice.next() * 0.2,
             tail_length: 0.9 + dice.next() * 0.25,
+            edge: self.editor.draft.edge,
+            edge_color: self.editor.draft.edge_color,
+            says: self.editor.draft.says.clone(),
         };
         if dice.next() < 0.15 {
             style.odd_eye = Some(dice.pick(&EYE_SWATCHES).1);
@@ -930,6 +1032,10 @@ impl SettingsView {
             Section::Face => vec![self.eyes_group(cx)],
             Section::Shape => vec![self.shape_group()],
             Section::Extras => vec![self.accessory_group(cx)],
+            Section::Sticker => vec![self.sticker_group(cx)],
+            // Con trỏ dùng chung các nhóm của mục Hiển thị và Đồ chơi: chỉnh ở đâu cũng là
+            // một cấu hình.
+            Section::Cursor => vec![self.display_group(cx), self.calm_group(cx), self.toys(cx)],
         }
     }
 

@@ -76,12 +76,19 @@ pub struct Stage {
     goal: Appearance,
     /// Đang đổi loài: số giây đã qua. Hết nửa đầu mới đổi sang hình loài mới.
     swap: Option<f32>,
+    /// Góc nhìn người dùng kéo xoay, radian. Chỉ đổi cách vẽ, không đổi hành vi.
+    turn: f32,
     /// Hình ở khung trước thò sang trái, sang phải điểm chạm đất bao xa. Dùng để giữ cả
     /// hình trong sân khấu: gấu quay ngang, rồng xoè cánh rộng hơn nhiều so với chiều cao.
     reach: (f32, f32),
     /// Bề rộng sân khấu đang hiện, pixel.
     width: f32,
 }
+
+/// Góc nhìn mặc định: nghiêng ba phần tư về phía người xem.
+pub const DEFAULT_TURN: f32 = -0.85;
+/// Kéo một điểm ảnh thì xoay bấy nhiêu radian.
+const TURN_PER_PX: f32 = 0.012;
 
 fn pet_config(cfg: &Config, species: Species) -> PetConfig {
     let mut c = PetConfig::default().scaled(SCALE);
@@ -105,6 +112,7 @@ impl Stage {
             tap: None,
             goal: look,
             swap: None,
+            turn: DEFAULT_TURN,
             reach: (0.0, 0.0),
             width: WIDTH,
         }
@@ -207,6 +215,21 @@ impl Stage {
         self.target = Vec2::new(to, GROUND - 40.0);
     }
 
+    /// Kéo ngang `dx` điểm ảnh để xoay góc nhìn.
+    pub fn drag_turn(&mut self, dx: f32) {
+        self.turn = (self.turn + dx * TURN_PER_PX).rem_euclid(std::f32::consts::TAU);
+    }
+
+    /// Trả góc nhìn về ba phần tư.
+    pub fn reset_view(&mut self) {
+        self.turn = DEFAULT_TURN;
+    }
+
+    #[cfg(test)]
+    fn turn(&self) -> f32 {
+        self.turn
+    }
+
     /// Bấm vào sân khấu tại `(x, y)`: trúng nhân vật là vuốt ve.
     pub fn tap(&mut self, x: f32, y: f32) {
         self.tap = Some(Vec2::new(x, y));
@@ -231,9 +254,10 @@ impl Stage {
         );
         let (ox, oy) = self.renderer.origin_px();
         let pos = self.pet.position();
-        let pm = self
-            .renderer
-            .render_rig(self.pet.rig().skeleton(), self.pet.pose(), 0.0, 0.0);
+        let mut pose = *self.pet.pose();
+        pose.heading += self.turn;
+        let skel = self.pet.rig().skeleton().turned(self.turn);
+        let pm = self.renderer.render_rig(&skel, &pose, 0.0, 0.0);
         // Cắt sát hình: ảnh nhỏ hơn nhiều lần, đẩy lên GPU ít hơn.
         let (image, cx, cy) = crop(pm.width(), pm.height(), pm.data(), 1);
         let x = pos.x - ox + cx as f32;
@@ -409,6 +433,23 @@ mod tests {
         let (x, y, w, h) = f.placed();
         assert!((y + h - 200.0).abs() < 1e-3, "chân rời đất: {}", y + h);
         assert!((x + w * 0.5 - 200.0).abs() < 1e-3);
+    }
+
+    #[test]
+    fn dragging_turns_the_view_and_reset_brings_it_back() {
+        let mut stage = Stage::new(&Config::default());
+        let before = run(&mut stage, 0.3);
+        stage.drag_turn(120.0);
+        assert!(
+            (stage.turn() - (DEFAULT_TURN + 120.0 * TURN_PER_PX).rem_euclid(std::f32::consts::TAU))
+                .abs()
+                < 1e-4
+        );
+        let after = stage.step(1.0 / 60.0);
+        assert_ne!(before.image.width, 0);
+        assert_ne!(after.image.width, 0);
+        stage.reset_view();
+        assert_eq!(stage.turn(), DEFAULT_TURN);
     }
 
     #[test]

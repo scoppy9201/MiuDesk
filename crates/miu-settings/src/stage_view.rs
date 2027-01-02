@@ -8,7 +8,8 @@ use std::time::{Duration, Instant};
 
 use gpui::prelude::*;
 use gpui::{
-    Bounds, Context, MouseButton, MouseDownEvent, Pixels, RenderImage, Window, canvas, div, img, px,
+    Bounds, Context, MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent, Pixels,
+    RenderImage, Window, canvas, div, img, px,
 };
 use miu_config::Config;
 use miu_core::Trick;
@@ -26,7 +27,19 @@ pub struct StageView {
     /// Vùng sân khấu trên cửa sổ, để đổi toạ độ chuột.
     bounds: Rc<Cell<Option<Bounds<Pixels>>>>,
     last_tick: Instant,
+    /// Đang giữ chuột: hoành độ lần trước và đã kéo đủ xa để tính là xoay chưa.
+    press: Option<(f32, bool)>,
+    /// Câu nhân vật nói khi được vuốt ve.
+    says: String,
+    /// Bong bóng câu nói hiện tới lúc này.
+    bubble_until: Option<Instant>,
 }
+
+/// Bong bóng câu nói hiện bấy lâu.
+const BUBBLE_FOR: Duration = Duration::from_millis(1800);
+
+/// Dịch quá bấy nhiêu điểm ảnh thì là kéo xoay, không còn là bấm vuốt ve.
+const DRAG_SLOP: f32 = 4.0;
 
 impl StageView {
     pub fn new(cfg: &Config, window: &mut Window, cx: &mut Context<Self>) -> Self {
@@ -56,11 +69,16 @@ impl StageView {
             frame: None,
             bounds: Rc::default(),
             last_tick: Instant::now(),
+            press: None,
+            says: String::new(),
+            bubble_until: None,
         }
     }
 
     pub fn configure(&mut self, cfg: &Config, cx: &mut Context<Self>) {
         self.stage.configure(cfg);
+        // Nhân vật tự tạo đang dùng thì nói câu của nó; nhân vật dựng sẵn thì không.
+        self.set_says(cfg.custom().map(|s| s.says.clone()).unwrap_or_default());
         cx.notify();
     }
 
@@ -80,6 +98,42 @@ impl StageView {
 
     pub fn perform(&mut self, trick: Trick) {
         self.stage.perform(trick);
+    }
+
+    /// Đặt câu nói khi được vuốt ve; trống là không nói.
+    pub fn set_says(&mut self, says: String) {
+        if says.is_empty() {
+            self.bubble_until = None;
+        }
+        self.says = says;
+    }
+
+    /// Trả góc nhìn về ba phần tư.
+    pub fn reset_view(&mut self, cx: &mut Context<Self>) {
+        self.stage.reset_view();
+        cx.notify();
+    }
+
+    /// Điểm `(x, y)` nằm trên hình nhân vật đang vẽ.
+    fn over_pet(&self, x: f32, y: f32) -> bool {
+        self.frame
+            .as_ref()
+            .is_some_and(|(_, (l, t, w, h))| x >= *l && x <= l + w && y >= *t && y <= t + h)
+    }
+
+    /// Câu nói đang hiện và chỗ đặt nhân vật, nếu bong bóng còn hạn.
+    fn bubble(&self) -> Option<(String, Placed)> {
+        let until = self.bubble_until?;
+        if Instant::now() >= until {
+            return None;
+        }
+        let (_, placed) = self.frame.as_ref()?;
+        Some((self.says.clone(), *placed))
+    }
+
+    fn local(&self, p: gpui::Point<Pixels>) -> Option<(f32, f32)> {
+        let b = self.bounds.get()?;
+        Some((f32::from(p.x - b.origin.x), f32::from(p.y - b.origin.y)))
     }
 
     fn tick(&mut self, cx: &mut Context<Self>) {
@@ -111,7 +165,11 @@ impl Render for StageView {
             .h(px(stage::HEIGHT))
             .flex_none()
             .overflow_hidden()
-            .cursor_pointer()
+            .cursor(if self.press.is_some_and(|(_, d)| d) {
+                gpui::CursorStyle::ClosedHand
+            } else {
+                gpui::CursorStyle::OpenHand
+            })
             .child(
                 canvas(move |b, _, _| bounds.set(Some(b)), |_, _, _, _| {})
                     .absolute()
@@ -126,13 +184,63 @@ impl Render for StageView {
                     .h(px(h))
                     .object_fit(gpui::ObjectFit::Fill)
             }))
+            .children(self.bubble().map(|(text, (x, y, w, _))| {
+                div()
+                    .absolute()
+                    .left(px((x + w * 0.5 - 80.0).clamp(4.0, stage::WIDTH - 164.0)))
+                    .top(px((y - 34.0).max(4.0)))
+                    .w(px(160.))
+                    .flex()
+                    .justify_center()
+                    .child(
+                        div()
+                            .px(px(12.))
+                            .py(px(5.))
+                            .rounded(px(14.))
+                            .bg(gpui::white())
+                            .border_2()
+                            .border_color(gpui::rgb(0x2e2c36))
+                            .text_size(px(13.))
+                            .font_weight(gpui::FontWeight::BOLD)
+                            .text_color(gpui::rgb(0x2e2c36))
+                            .child(text),
+                    )
+            }))
             .on_mouse_down(
                 MouseButton::Left,
-                cx.listener(|this, ev: &MouseDownEvent, _, cx| {
-                    if let Some(b) = this.bounds.get() {
-                        let x = f32::from(ev.position.x - b.origin.x);
-                        let y = f32::from(ev.position.y - b.origin.y);
+                cx.listener(|this, ev: &MouseDownEvent, _, _| {
+                    this.press = this.local(ev.position).map(|(x, _)| (x, false));
+                }),
+            )
+            .on_mouse_move(cx.listener(|this, ev: &MouseMoveEvent, _, cx| {
+                let Some((last, dragged)) = this.press else {
+                    return;
+                };
+                if ev.pressed_button != Some(MouseButton::Left) {
+                    this.press = None;
+                    return;
+                }
+                let Some((x, _)) = this.local(ev.position) else {
+                    return;
+                };
+                let dx = x - last;
+                if dragged || dx.abs() > DRAG_SLOP {
+                    this.stage.drag_turn(dx);
+                    this.press = Some((x, true));
+                    cx.notify();
+                }
+            }))
+            .on_mouse_up(
+                MouseButton::Left,
+                cx.listener(|this, ev: &MouseUpEvent, _, cx| {
+                    // Thả mà chưa kéo là một lần bấm: trúng nhân vật thì vuốt ve.
+                    if let Some((_, false)) = this.press.take()
+                        && let Some((x, y)) = this.local(ev.position)
+                    {
                         this.stage.tap(x, y);
+                        if !this.says.is_empty() && this.over_pet(x, y) {
+                            this.bubble_until = Some(Instant::now() + BUBBLE_FOR);
+                        }
                         cx.notify();
                     }
                 }),

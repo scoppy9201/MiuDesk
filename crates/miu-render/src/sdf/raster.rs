@@ -342,8 +342,12 @@ fn shade(base: [f32; 3], normal: V2, inside: f32, light: f32) -> [f32; 3] {
 /// lông nhạt mờ dần. Tính khoảng cách nhỏ nhất qua mọi lớp để chỗ các lớp chồng nhau
 /// không bị đậm lên.
 pub fn sticker(canvas: &mut Canvas, layers: &[Layer], surf: &Surface) {
-    let grow = 5.0 * surf.scale;
-    let soft = 3.0 * surf.scale;
+    let edge = surf.look.edge;
+    if edge <= 0.01 {
+        return;
+    }
+    let grow = 5.0 * surf.scale * edge;
+    let soft = 3.0 * surf.scale * edge.sqrt();
     let pad = grow + soft;
     let mut area: Option<(usize, usize, usize, usize)> = None;
     for layer in layers {
@@ -357,7 +361,7 @@ pub fn sticker(canvas: &mut Canvas, layers: &[Layer], surf: &Surface) {
     let Some((x0, y0, x1, y1)) = area else {
         return;
     };
-    let paper = [255.0, 253.0, 250.0];
+    let paper = rgb(surf.look.edge_color);
     // Quầng ngoài theo màu viền pha nhạt: lông trắng vẫn có mép ấm tách khỏi nền sáng.
     let fur = rgb(surf.look.palette.fur);
     let ink = rgb(surf.look.palette.outline);

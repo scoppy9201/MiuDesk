@@ -28,6 +28,9 @@ pub fn to_style(s: &SavedStyle) -> Style {
         ear_size: s.ear_size,
         eye_size: s.eye_size,
         tail_length: s.tail_length,
+        edge: s.edge,
+        edge_color: s.edge_color,
+        says: s.says.clone(),
     }
     .clamped()
 }
@@ -47,12 +50,32 @@ pub fn to_saved(name: &str, s: &Style) -> SavedStyle {
         ear_size: s.ear_size,
         eye_size: s.eye_size,
         tail_length: s.tail_length,
+        edge: s.edge,
+        edge_color: s.edge_color,
+        says: s.says.clone(),
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn long_sayings_and_wild_edges_are_tamed() {
+        let s = SavedStyle {
+            edge: f32::NAN,
+            says: "  một câu rất rất dài quá hai mươi bốn ký tự  ".into(),
+            ..SavedStyle::default()
+        };
+        let st = to_style(&s);
+        assert_eq!(st.edge, 1.0);
+        assert_eq!(st.says.chars().count(), miu_render_says_max());
+        assert!(!st.says.starts_with(' '));
+    }
+
+    fn miu_render_says_max() -> usize {
+        crate::SAYS_MAX
+    }
 
     #[test]
     fn a_style_survives_saving_and_loading() {
@@ -62,6 +85,9 @@ mod tests {
             odd_eye: Some([1, 2, 3]),
             accessory: Accessory::Scarf,
             chubby: 1.2,
+            edge: 1.5,
+            edge_color: [10, 20, 30],
+            says: "Meo!".into(),
             ..Style::default()
         };
         assert_eq!(to_style(&to_saved(" Lửa ", &style)), style);

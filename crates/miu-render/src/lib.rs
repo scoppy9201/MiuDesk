@@ -14,7 +14,9 @@ pub use appearance::{Accessory, Appearance, Patch, Pattern, Species};
 pub use look::{appearance, to_saved, to_style};
 pub use palette::{Palette, Rgb};
 pub use roster::{Character, Group};
-pub use style::{EYE_SWATCHES, FUR_SWATCHES, SHAPE_RANGE, Style, TRIM_SWATCHES};
+pub use style::{
+    EDGE_RANGE, EYE_SWATCHES, FUR_SWATCHES, SAYS_MAX, SHAPE_RANGE, Style, TRIM_SWATCHES,
+};
 pub use tiny_skia::Pixmap;
 
 /// Ảnh biểu tượng của một món đồ chơi, RGBA alpha nhân trước.
@@ -29,6 +31,9 @@ use tiny_skia::Color;
 /// Kích thước khung vẽ ở tỉ lệ 1, tính bằng pixel.
 /// Góc quay cho ảnh chân dung (thẻ nhân vật, ảnh giới thiệu): ba phần tư về phía người
 /// xem, thấy rõ hai mắt mà đuôi vẫn dựng phía sau.
+/// Màu giấy mặc định của viền sticker.
+pub const EDGE_PAPER: Rgb = [255, 253, 250];
+
 pub const PORTRAIT_HEADING: f32 = -1.2;
 
 pub const LOGICAL_SIZE: (f32, f32) = (240.0, 200.0);

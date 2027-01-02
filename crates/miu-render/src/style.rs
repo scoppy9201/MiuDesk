@@ -67,7 +67,17 @@ pub struct Style {
     pub ear_size: f32,
     pub eye_size: f32,
     pub tail_length: f32,
+    /// Độ dày viền sticker, 0..2.
+    pub edge: f32,
+    pub edge_color: Rgb,
+    /// Câu nhân vật nói khi được vuốt ve; trống là không nói.
+    pub says: String,
 }
+
+/// Câu nói dài nhất, ký tự.
+pub const SAYS_MAX: usize = 24;
+/// Khoảng độ dày viền sticker.
+pub const EDGE_RANGE: (f32, f32) = (0.0, 2.0);
 
 impl Default for Style {
     fn default() -> Self {
@@ -97,6 +107,9 @@ impl Style {
             ear_size: a.ear_size,
             eye_size: a.eye_size,
             tail_length: a.tail_length,
+            edge: a.edge,
+            edge_color: a.edge_color,
+            says: String::new(),
         }
     }
 
@@ -121,6 +134,14 @@ impl Style {
         ] {
             *v = if v.is_finite() { v.clamp(lo, hi) } else { 1.0 };
         }
+        let (lo, hi) = EDGE_RANGE;
+        self.edge = if self.edge.is_finite() {
+            self.edge.clamp(lo, hi)
+        } else {
+            1.0
+        };
+        let says = self.says.trim();
+        self.says = says.chars().take(SAYS_MAX).collect();
         self
     }
 }
@@ -233,6 +254,8 @@ impl Appearance {
         if let Some(odd) = s.odd_eye {
             look = look.with_odd_eye(odd, nearest(&EYE_SWATCHES, odd));
         }
+        look.edge = s.edge;
+        look.edge_color = s.edge_color;
         look
     }
 }

@@ -86,10 +86,20 @@ pub enum Species {
     Tiger,
     /// Chuột hamster: tròn mập, tai tròn nhỏ, má phúng phính, đuôi cục xíu.
     Hamster,
+    /// Gấu mèo: mặt nạ đen quanh mắt, mõm nhọn, đuôi xù khoanh vằn.
+    Raccoon,
+    /// Gấu trúc đỏ: tai tròn viền trắng, đốm trắng trên mặt, đuôi to khoanh vằn.
+    RedPanda,
+    /// Chuột nhắt: tai tròn thật to, mõm nhọn, đuôi dài mảnh.
+    Mouse,
+    /// Dê con: sừng nhỏ cong ra sau, tai chìa ngang, chòm râu dưới cằm.
+    Goat,
+    /// Rồng con: sừng nhỏ, gai lưng, cánh non và đuôi chóp hình lá.
+    Dragon,
 }
 
 impl Species {
-    pub const ALL: [Species; 8] = [
+    pub const ALL: [Species; 13] = [
         Species::Cat,
         Species::Fox,
         Species::Bunny,
@@ -98,6 +108,11 @@ impl Species {
         Species::Panda,
         Species::Tiger,
         Species::Hamster,
+        Species::Raccoon,
+        Species::RedPanda,
+        Species::Mouse,
+        Species::Goat,
+        Species::Dragon,
     ];
 
     /// Mã lưu trong tệp cấu hình.
@@ -111,6 +126,11 @@ impl Species {
             Species::Panda => "panda",
             Species::Tiger => "tiger",
             Species::Hamster => "hamster",
+            Species::Raccoon => "raccoon",
+            Species::RedPanda => "red-panda",
+            Species::Mouse => "mouse",
+            Species::Goat => "goat",
+            Species::Dragon => "dragon",
         }
     }
 
@@ -129,6 +149,11 @@ impl Species {
             Species::Panda => "Gấu trúc",
             Species::Tiger => "Hổ con",
             Species::Hamster => "Chuột hamster",
+            Species::Raccoon => "Gấu mèo",
+            Species::RedPanda => "Gấu trúc đỏ",
+            Species::Mouse => "Chuột nhắt",
+            Species::Goat => "Dê con",
+            Species::Dragon => "Rồng con",
         }
     }
 
@@ -146,6 +171,8 @@ impl Species {
         match self {
             Species::Bunny => 0.4,
             Species::Hamster => 0.35,
+            Species::Mouse => 0.3,
+            Species::Goat => 0.2,
             _ => 0.0,
         }
     }
@@ -159,15 +186,27 @@ pub enum Accessory {
     Bow,
     Flower,
     Scarf,
+    /// Mũ Noel đỏ vành trắng.
+    SantaHat,
+    /// Kính tròn gọng mảnh.
+    Glasses,
+    /// Vòng hoa vắt qua đỉnh đầu.
+    FlowerCrown,
+    /// Nơ to buộc trên tai, có hai dải ruy băng.
+    EarBow,
 }
 
 impl Accessory {
-    pub const ALL: [Accessory; 5] = [
+    pub const ALL: [Accessory; 9] = [
         Accessory::None,
         Accessory::Bell,
         Accessory::Bow,
         Accessory::Flower,
         Accessory::Scarf,
+        Accessory::SantaHat,
+        Accessory::Glasses,
+        Accessory::FlowerCrown,
+        Accessory::EarBow,
     ];
 
     /// Mã lưu trong tệp cấu hình.
@@ -178,6 +217,10 @@ impl Accessory {
             Accessory::Bow => "bow",
             Accessory::Flower => "flower",
             Accessory::Scarf => "scarf",
+            Accessory::SantaHat => "santa-hat",
+            Accessory::Glasses => "glasses",
+            Accessory::FlowerCrown => "flower-crown",
+            Accessory::EarBow => "ear-bow",
         }
     }
 
@@ -193,6 +236,10 @@ impl Accessory {
             Accessory::Bow => "Nơ",
             Accessory::Flower => "Hoa",
             Accessory::Scarf => "Khăn",
+            Accessory::SantaHat => "Mũ Noel",
+            Accessory::Glasses => "Kính",
+            Accessory::FlowerCrown => "Vòng hoa",
+            Accessory::EarBow => "Nơ tai",
         }
     }
 }
@@ -538,12 +585,21 @@ impl Appearance {
             Accessory::Bow => format!(" · thắt nơ {}", self.accessory_color_name),
             Accessory::Flower => format!(" · cài hoa {}", self.accessory_color_name),
             Accessory::Scarf => format!(" · quàng khăn {}", self.accessory_color_name),
+            Accessory::SantaHat => " · đội mũ Noel".to_string(),
+            Accessory::Glasses => format!(" · đeo kính gọng {}", self.accessory_color_name),
+            Accessory::FlowerCrown => format!(" · đội vòng hoa {}", self.accessory_color_name),
+            Accessory::EarBow => format!(" · thắt nơ tai {}", self.accessory_color_name),
         }
     }
 
     /// Bộ nhân vật dựng sẵn, theo thứ tự hiện trong phần chọn nhân vật.
     pub fn characters() -> Vec<(&'static str, Appearance)> {
         crate::roster::all()
+    }
+
+    /// Bộ nhân vật dựng sẵn kèm nhóm và lời giới thiệu.
+    pub fn roster() -> Vec<crate::Character> {
+        crate::roster::entries()
     }
 
     /// Dựng một nhân vật từ các thông số rời (dùng cho bộ nhân vật dựng sẵn).
@@ -597,7 +653,7 @@ mod tests {
         for a in Accessory::ALL {
             assert_eq!(Accessory::from_id(a.id()), Some(a));
         }
-        assert_eq!(Species::from_id("dragon"), None);
+        assert_eq!(Species::from_id("unicorn"), None);
     }
 
     #[test]
@@ -625,12 +681,19 @@ mod tests {
     #[test]
     fn roster_has_every_species_and_unique_names() {
         let all = Appearance::characters();
-        assert!(all.len() >= 18, "{}", all.len());
+        assert!(all.len() >= 40, "{}", all.len());
         let species: HashSet<_> = all.iter().map(|c| c.1.species).collect();
         assert_eq!(species.len(), Species::ALL.len());
         let names: HashSet<_> = all.iter().map(|c| c.0).collect();
         assert_eq!(names.len(), all.len());
         assert_eq!(Appearance::from_name(" trúc ").species, Species::Panda);
+        let roster = Appearance::roster();
+        for g in crate::Group::ALL {
+            assert!(roster.iter().any(|c| c.group == g), "{g:?}");
+        }
+        assert!(roster.iter().all(|c| !c.note.is_empty()));
+        let worn: HashSet<_> = roster.iter().map(|c| c.look.accessory).collect();
+        assert_eq!(worn.len(), Accessory::ALL.len());
     }
 
     #[test]

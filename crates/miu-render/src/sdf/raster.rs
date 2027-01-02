@@ -191,7 +191,12 @@ fn base_color(pr: &Prim, t: f32, p: V2, s: &Surface) -> [f32; 3] {
         Part::Ear => {
             let ear = rgb(look.ear_color);
             // Tai cụp của cún rủ xuống, không thấy lòng tai.
-            if s.facing <= 0.05 || look.species == Species::Puppy {
+            if s.facing <= 0.05
+                || matches!(
+                    look.species,
+                    Species::Puppy | Species::Goat | Species::Dragon
+                )
+            {
                 return ear;
             }
             let (d, _) = round_cone(
@@ -224,6 +229,11 @@ fn base_color(pr: &Prim, t: f32, p: V2, s: &Surface) -> [f32; 3] {
             let tail = rgb(look.tail_color);
             if look.species == Species::Fox {
                 return mix(tail, cream, smoothstep(0.7, 0.78, k));
+            }
+            if matches!(look.species, Species::Raccoon | Species::RedPanda) {
+                // Đuôi khoanh vằn rõ, chóp sẫm.
+                let ring = stripe(k * 4.5, 0.2).max(smoothstep(0.88, 0.92, k));
+                return mix(tail, stripe_c, ring);
             }
             match look.pattern {
                 Pattern::Tabby => {

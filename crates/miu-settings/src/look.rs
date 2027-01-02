@@ -86,7 +86,7 @@ mod tests {
     #[test]
     fn unknown_ids_fall_back_instead_of_failing() {
         let s = SavedStyle {
-            species: "dragon".into(),
+            species: "unicorn".into(),
             pattern: "plaid".into(),
             accessory: "crown".into(),
             ..SavedStyle::default()

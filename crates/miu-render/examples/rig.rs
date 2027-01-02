@@ -539,6 +539,19 @@ fn species_tricks(dir: &str, r: &mut CatRenderer) {
     );
     let rub = [0.2, 0.6, 1.0, 1.5, 2.0, 2.8, 3.6, 4.4];
     trick_sheet(dir, r, "rig-paw-rub.png", "Rái Rái", Trick::PawRub, &rub);
+    let howl = [0.2, 0.5, 0.9, 1.4, 1.9, 2.5, 3.0, 3.6];
+    trick_sheet(dir, r, "rig-howl.png", "Trăng Rằm", Trick::Howl, &howl);
+    let spray = [0.2, 0.5, 0.8, 1.1, 1.5, 1.9, 2.4, 2.9];
+    trick_sheet(dir, r, "rig-spray.png", "Vòi Vòi", Trick::Spray, &spray);
+    trick_sheet(
+        dir,
+        r,
+        "rig-spray-pink.png",
+        "Hồng Hồng",
+        Trick::Spray,
+        &spray,
+    );
+    trick_sheet(dir, r, "rig-howl-white.png", "Bắc Cực", Trick::Howl, &howl);
     trick_sheet(
         dir,
         r,

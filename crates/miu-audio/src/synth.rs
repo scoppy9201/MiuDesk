@@ -256,6 +256,16 @@ pub fn synth_voice(voice: Voice, sound: Sound) -> Vec<f32> {
     if sound.is_eating() {
         return eating(sound);
     }
+    if sound == Sound::Howl {
+        // Giọng to con thì tru trầm hơn.
+        let pitch = match voice {
+            Voice::Bear => 0.7,
+            Voice::Tiger | Voice::Dog => 0.9,
+            Voice::Bunny | Voice::Fox => 1.25,
+            Voice::Cat => 1.1,
+        };
+        return howl(pitch);
+    }
     match voice {
         Voice::Cat => cat(sound, 1.0),
         Voice::Tiger => {
@@ -277,6 +287,7 @@ pub fn synth_voice(voice: Voice, sound: Sound) -> Vec<f32> {
 /// Cáo: "ét ét" cao, vui thì kêu "ké ké ké".
 fn fox(sound: Sound) -> Vec<f32> {
     match sound {
+        Sound::Howl => howl(1.25),
         Sound::Meow => {
             let yip = Tone::short(
                 0.11,
@@ -327,6 +338,7 @@ fn thump() -> Vec<f32> {
 /// Thỏ: "chít" khẽ, vui thì khịt mũi.
 fn bunny(sound: Sound) -> Vec<f32> {
     let mut buf = match sound {
+        Sound::Howl => howl(1.25),
         Sound::Meow => {
             let peep = Tone::short(0.08, &[(0.0, 1700.0), (1.0, 2000.0)], 1500.0, 3000.0, 0.45);
             join(&[peep.clone(), peep], 0.06)
@@ -355,6 +367,7 @@ fn bunny(sound: Sound) -> Vec<f32> {
 /// Gấu: gầm trầm, vui thì "hừm".
 fn bear(sound: Sound) -> Vec<f32> {
     match sound {
+        Sound::Howl => howl(0.7),
         Sound::Meow => render(
             &Tone {
                 seconds: 0.75,
@@ -402,6 +415,7 @@ fn bear(sound: Sound) -> Vec<f32> {
 /// Cún: "gâu gâu", vui thì rên "ư ư".
 fn dog(sound: Sound) -> Vec<f32> {
     match sound {
+        Sound::Howl => howl(0.9),
         Sound::Meow => {
             let woof = Tone::short(
                 0.15,
@@ -438,10 +452,35 @@ fn dog(sound: Sound) -> Vec<f32> {
     }
 }
 
+/// Tiếng tru "a-ooo": vào từ nốt trầm, vút lên, ngân có rung rồi hạ dần; nguyên âm đi
+/// từ "a" sang "ô" rồi "u" khi khép miệng.
+fn howl(pitch: f32) -> Vec<f32> {
+    render(
+        &Tone {
+            seconds: 1.7,
+            pitch: &[
+                (0.0, 330.0),
+                (0.18, 560.0),
+                (0.3, 640.0),
+                (0.72, 610.0),
+                (1.0, 400.0),
+            ],
+            f1: &[(0.0, 750.0), (0.3, 620.0), (0.8, 480.0), (1.0, 380.0)],
+            f2: &[(0.0, 1250.0), (0.3, 1000.0), (0.8, 820.0), (1.0, 700.0)],
+            envelope: &[(0.0, 0.0), (0.12, 0.85), (0.3, 1.0), (0.8, 0.8), (1.0, 0.0)],
+            breath: 0.07,
+            trill: (5.5, 0.12),
+            gain: 0.6,
+        },
+        pitch,
+    )
+}
+
 /// Tiếng mèo, cao độ nhân `pitch`.
 fn cat(sound: Sound, pitch: f32) -> Vec<f32> {
     let fade = [(0.0, 0.0), (0.08, 1.0), (0.7, 0.9), (1.0, 0.0)];
     match sound {
+        Sound::Howl => howl(pitch),
         s @ (Sound::Munch | Sound::Nibble | Sound::Gnaw | Sound::Lick | Sound::Crack) => eating(s),
         // "mi-ao": cao dần rồi hạ, nguyên âm i → a → u.
         Sound::Meow => render(

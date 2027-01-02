@@ -63,7 +63,7 @@ let purr: { source: AudioBufferSourceNode; gain: GainNode } | null = null
 /** Đọc mẫu âm thanh do miu-audio tổng hợp (trong WebAssembly) thành AudioBuffer. */
 function loadSounds(ctx: AudioContext, w: MiuExports): AudioBuffer[] {
     const rate = w.miu_sample_rate()
-    return [0, 1, 2, 3, 4, 5, 6].map((kind) => {
+    return [0, 1, 2, 3, 4, 5, 6, 7].map((kind) => {
         const ptr = w.miu_sound(kind)
         const samples = new Float32Array(w.memory.buffer, ptr, w.miu_sound_len())
         const buf = ctx.createBuffer(1, samples.length, rate)
@@ -114,6 +114,8 @@ function handleEvents(bits: number) {
     if (kind >= 0) play(buffers[kind])
     // 2048: cắn một miếng món ăn vặt, tiếng ăn phát chồng lên tiếng khác.
     if (bits & 2048) play(buffers[6])
+    // 4096: sói ngửa cổ tru.
+    if (bits & 4096) play(buffers[7])
     purr?.gain.gain.setTargetAtTime(bits & 16 ? 0.35 : 0, audio.currentTime, 0.3)
 }
 

@@ -31,6 +31,11 @@ pub(super) fn draw_face_marks(pm: &mut Pixmap, h: &Head, look: &Appearance, roll
             ([0.62, 0.34, 0.44], 0.19, 0.13, 0.2, pal.cream),
             ([0.7, 0.6, -0.3], 0.26, 0.21, 0.4, pal.cream),
         ],
+        // Sói: má sáng ôm xuống cằm và chấm mày sáng trên mắt, kiểu mặt nạ husky.
+        Species::Wolf => vec![
+            ([0.74, 0.46, -0.34], 0.36, 0.27, 0.35, pal.cream),
+            ([0.6, 0.3, 0.46], 0.15, 0.09, 0.2, pal.cream),
+        ],
         _ => return,
     };
     for (dir, rx, ry, tilt, color) in marks {

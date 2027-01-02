@@ -81,5 +81,13 @@
     { "name": "Rái Rái", "species": "Rái cá", "group": "Bạn thú", "note": "Rái cá nâu hay ngồi chụm tay xoa xoa, như đang chà một hòn sỏi quý." },
     { "name": "Sò Điệp", "species": "Rái cá", "group": "Bạn thú", "note": "Rái cá sẫm màu cài hoa, lướt theo con trỏ nhanh như bơi." },
     { "name": "Phao Bơi", "species": "Rái cá", "group": "Lễ hội", "note": "Rái cá quàng khăn đỏ, lướt đi chúc Tết từng cửa sổ." },
-    { "name": "Sóng Ngầm", "species": "Rái cá", "group": "Anh hùng", "note": "Rái cá đeo mặt nạ xanh biển, lặn một hơi đi cứu bạn." }
+    { "name": "Sóng Ngầm", "species": "Rái cá", "group": "Anh hùng", "note": "Rái cá đeo mặt nạ xanh biển, lặn một hơi đi cứu bạn." },
+    { "name": "Trăng Rằm", "species": "Sói con", "group": "Bạn thú", "note": "Sói xám hay ngồi ngửa cổ tru mỗi khi bạn rời tay khỏi chuột." },
+    { "name": "Bắc Cực", "species": "Sói con", "group": "Bạn thú", "note": "Sói trắng lông dày, lặng lẽ theo sau như một bóng tuyết." },
+    { "name": "Chú Cuội", "species": "Sói con", "group": "Lễ hội", "note": "Sói con đeo chuông, rằm Trung thu là tru gọi trăng." },
+    { "name": "Nanh Bạc", "species": "Sói con", "group": "Anh hùng", "note": "Sói khoác áo choàng xanh đêm, tru một tiếng là bạn bè kéo tới." },
+    { "name": "Vòi Vòi", "species": "Voi con", "group": "Bạn thú", "note": "Voi con xám mê nghịch nước, rảnh là ngẩng vòi phun một vòng." },
+    { "name": "Hồng Hồng", "species": "Voi con", "group": "Bạn thú", "note": "Voi hồng đeo nơ, đi chậm rãi lắc lư theo con trỏ." },
+    { "name": "Lộc Lộc", "species": "Voi con", "group": "Lễ hội", "note": "Voi con đội mũ Noel, phun nước thành tuyết giả." },
+    { "name": "Búa Tạ", "species": "Voi con", "group": "Anh hùng", "note": "Voi khoác áo choàng cam, khoẻ nhất hội, một vòi dập tắt mọi đám cháy." }
 ]

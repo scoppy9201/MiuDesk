@@ -93,8 +93,10 @@ fn voice_of(species: Species) -> Voice {
         | Species::Bee
         | Species::Squirrel
         | Species::Hedgehog => Voice::Bunny,
-        Species::Bear | Species::Panda | Species::Pig | Species::Koala => Voice::Bear,
-        Species::Puppy => Voice::Dog,
+        Species::Bear | Species::Panda | Species::Pig | Species::Koala | Species::Elephant => {
+            Voice::Bear
+        }
+        Species::Puppy | Species::Wolf => Voice::Dog,
     }
 }
 
@@ -383,6 +385,7 @@ fn play_sounds(pet: &mut Pet, player: &Option<Player>, cfg: &Config) {
             Event::Startled | Event::Picked | Event::Dizzy => ("calls", Sound::Mew),
             Event::Pounced | Event::Swatted | Event::Rolled => ("play", Sound::Chirp),
             Event::Yawned => ("yawn", Sound::Yawn),
+            Event::Howled => ("calls", Sound::Howl),
             // Vuốt ve thì gừ gừ (qua `is_purring`), thả xuống thì im lặng.
             Event::Petted | Event::Ate => ("purr", Sound::Happy),
             Event::Munched => ("purr", bite),

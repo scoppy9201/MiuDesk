@@ -194,6 +194,8 @@ fn base_color(pr: &Prim, t: f32, p: V2, s: &Surface) -> [f32; 3] {
         Part::Snout => match look.pattern {
             Pattern::Points if look.species == Species::Cat => rgb(look.ear_color),
             _ if look.species == Species::Cow => rgb(COW_MUZZLE),
+            // Vòi voi cùng màu da, không có mảng mõm sáng.
+            _ if look.species == Species::Elephant => fur,
             _ => cream,
         },
         Part::Ear => {

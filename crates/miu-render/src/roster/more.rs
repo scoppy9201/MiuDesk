@@ -88,6 +88,38 @@ const OTTER_DARK: [Rgb; 5] = [
     [220, 212, 204],
     [40, 30, 24],
 ];
+/// Sói xám: lưng xám khói, yếm và mặt sáng.
+const WOLF_GRAY: [Rgb; 5] = [
+    [150, 154, 162],
+    [124, 128, 138],
+    [92, 96, 108],
+    [242, 240, 234],
+    [50, 52, 62],
+];
+/// Sói tuyết: trắng ngà, bóng xám rất nhạt.
+const WOLF_WHITE: [Rgb; 5] = [
+    [236, 234, 228],
+    [212, 210, 204],
+    [176, 178, 182],
+    [255, 255, 252],
+    [96, 98, 106],
+];
+/// Voi xám xanh, bụng sáng.
+const ELEPHANT_GRAY: [Rgb; 5] = [
+    [170, 178, 192],
+    [144, 152, 168],
+    [112, 120, 138],
+    [236, 238, 244],
+    [64, 70, 86],
+];
+/// Voi hồng phấn.
+const ELEPHANT_PINK: [Rgb; 5] = [
+    [238, 198, 208],
+    [218, 174, 186],
+    [192, 142, 158],
+    [255, 240, 244],
+    [122, 82, 98],
+];
 /// Sóc xám bụng trắng.
 const SQUIRREL_GRAY: [Rgb; 5] = [
     [150, 146, 146],
@@ -320,7 +352,7 @@ const FOX_RED: [Rgb; 5] = [
     [92, 44, 24],
 ];
 
-pub(super) const SPECS: [Spec; 65] = [
+pub(super) const SPECS: [Spec; 73] = [
     Spec {
         name: "Mây",
         group: Group::Cat,
@@ -1164,6 +1196,110 @@ pub(super) const SPECS: [Spec; 65] = [
         eye: EYE_DARK,
         wear: (Accessory::Mask, "xanh biển", [40, 120, 190]),
         trims: [OTTER_DARK[0], OTTER_DARK[0], OTTER_DARK[3]],
+        shape: ONE,
+    },
+    Spec {
+        name: "Trăng Rằm",
+        group: Group::Friend,
+        note: "Sói xám hay ngồi ngửa cổ tru mỗi khi bạn rời tay khỏi chuột.",
+        species: Species::Wolf,
+        pattern: Pattern::Tuxedo,
+        fur_name: "xám",
+        coat: WOLF_GRAY,
+        eye: EYE_AMBER,
+        wear: NONE,
+        trims: [WOLF_GRAY[0], WOLF_GRAY[0], WOLF_GRAY[2]],
+        shape: [1.0, 1.05, 1.0, 1.05],
+    },
+    Spec {
+        name: "Bắc Cực",
+        group: Group::Friend,
+        note: "Sói trắng lông dày, lặng lẽ theo sau như một bóng tuyết.",
+        species: Species::Wolf,
+        pattern: Pattern::Tuxedo,
+        fur_name: "trắng",
+        coat: WOLF_WHITE,
+        eye: EYE_AMBER,
+        wear: (Accessory::Scarf, "xanh", [70, 130, 200]),
+        trims: [WOLF_WHITE[0], WOLF_WHITE[0], WOLF_WHITE[2]],
+        shape: ONE,
+    },
+    Spec {
+        name: "Chú Cuội",
+        group: Group::Festive,
+        note: "Sói con đeo chuông, rằm Trung thu là tru gọi trăng.",
+        species: Species::Wolf,
+        pattern: Pattern::Tuxedo,
+        fur_name: "xám",
+        coat: WOLF_GRAY,
+        eye: EYE_AMBER,
+        wear: (Accessory::Bell, "vàng", [240, 190, 60]),
+        trims: [WOLF_GRAY[0], WOLF_GRAY[0], WOLF_GRAY[2]],
+        shape: ONE,
+    },
+    Spec {
+        name: "Nanh Bạc",
+        group: Group::Hero,
+        note: "Sói khoác áo choàng xanh đêm, tru một tiếng là bạn bè kéo tới.",
+        species: Species::Wolf,
+        pattern: Pattern::Tuxedo,
+        fur_name: "xám",
+        coat: WOLF_GRAY,
+        eye: EYE_AMBER,
+        wear: (Accessory::Cape, "xanh đêm", [40, 60, 130]),
+        trims: [WOLF_GRAY[0], WOLF_GRAY[0], WOLF_GRAY[2]],
+        shape: ONE,
+    },
+    Spec {
+        name: "Vòi Vòi",
+        group: Group::Friend,
+        note: "Voi con xám mê nghịch nước, rảnh là ngẩng vòi phun một vòng.",
+        species: Species::Elephant,
+        pattern: Pattern::Solid,
+        fur_name: "xám",
+        coat: ELEPHANT_GRAY,
+        eye: EYE_DARK,
+        wear: NONE,
+        trims: [ELEPHANT_GRAY[0], ELEPHANT_GRAY[0], ELEPHANT_GRAY[0]],
+        shape: [1.1, 1.05, 1.0, 1.0],
+    },
+    Spec {
+        name: "Hồng Hồng",
+        group: Group::Friend,
+        note: "Voi hồng đeo nơ, đi chậm rãi lắc lư theo con trỏ.",
+        species: Species::Elephant,
+        pattern: Pattern::Solid,
+        fur_name: "hồng",
+        coat: ELEPHANT_PINK,
+        eye: EYE_DARK,
+        wear: (Accessory::EarBow, "hồng", [236, 100, 150]),
+        trims: [ELEPHANT_PINK[0], ELEPHANT_PINK[0], ELEPHANT_PINK[0]],
+        shape: ONE,
+    },
+    Spec {
+        name: "Lộc Lộc",
+        group: Group::Festive,
+        note: "Voi con đội mũ Noel, phun nước thành tuyết giả.",
+        species: Species::Elephant,
+        pattern: Pattern::Solid,
+        fur_name: "xám",
+        coat: ELEPHANT_GRAY,
+        eye: EYE_DARK,
+        wear: (Accessory::SantaHat, "đỏ", [214, 50, 50]),
+        trims: [ELEPHANT_GRAY[0], ELEPHANT_GRAY[0], ELEPHANT_GRAY[0]],
+        shape: ONE,
+    },
+    Spec {
+        name: "Búa Tạ",
+        group: Group::Hero,
+        note: "Voi khoác áo choàng cam, khoẻ nhất hội, một vòi dập tắt mọi đám cháy.",
+        species: Species::Elephant,
+        pattern: Pattern::Solid,
+        fur_name: "xám",
+        coat: ELEPHANT_GRAY,
+        eye: EYE_DARK,
+        wear: (Accessory::Cape, "cam", [240, 130, 40]),
+        trims: [ELEPHANT_GRAY[0], ELEPHANT_GRAY[0], ELEPHANT_GRAY[0]],
         shape: ONE,
     },
 ];

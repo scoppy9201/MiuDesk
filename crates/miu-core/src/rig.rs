@@ -653,6 +653,8 @@ fn species_gestures(s: &mut Skeleton, p: &Pose) {
     waggle(s, p.waggle, p.time);
     curl(s, p.curl, p.time);
     paw_rub(s, p.paw_rub, p.time);
+    howl(s, p.howl);
+    spray(s, p.spray, p.time);
     wonder_tilt(s, p.wonder * (1.0 - p.listen) * (1.0 - p.sleep));
 }
 
@@ -830,6 +832,45 @@ fn wonder_tilt(s: &mut Skeleton, k: f32) {
     s.ear_right.z += 1.2 * k;
     s.head.y += 0.6 * k;
     s.snout.z -= 0.6 * k;
+}
+
+/// Tru (sói): đang ngồi thì ưỡn ngực, ngửa cổ cho mõm chĩa lên trời, tai ngả ra sau.
+fn howl(s: &mut Skeleton, k: f32) {
+    if k <= 0.0 {
+        return;
+    }
+    s.chest += v(0.0, 0.0, 2.0) * k;
+    s.neck += v(-1.0, 0.0, 4.0) * k;
+    let lift = v(-3.0, 0.0, 7.0) * k;
+    s.head += lift;
+    // Mõm xoay từ hướng trước lên gần thẳng đứng.
+    let reach = (s.snout - s.head).length();
+    let up = (v(0.35, 0.0, 1.0)).normalize_or(v(0.0, 0.0, 1.0)) * reach;
+    let snout = s.head + up;
+    s.snout = (s.snout + lift).lerp(snout, k);
+    s.ear_left += lift + v(-4.0, 0.0, -2.0) * k;
+    s.ear_right += lift + v(-4.0, 0.0, -2.0) * k;
+}
+
+/// Phun nước (voi): đứng vững, ngẩng đầu cho vòi vươn lên trước, tai xoè ra, hai chân
+/// trước hơi khuỵu lấy đà; đầu gật nhẹ theo từng đợt phun.
+fn spray(s: &mut Skeleton, k: f32, time: f32) {
+    if k <= 0.0 {
+        return;
+    }
+    let pump = (time * 4.0).sin().max(0.0) * 1.5;
+    let lift = v(-2.0, 0.0, 5.0 + pump) * k;
+    s.neck += lift * 0.5;
+    s.head += lift;
+    let reach = (s.snout - s.head).length();
+    let up = v(0.45, 0.0, 1.0).normalize_or(v(0.0, 0.0, 1.0)) * reach;
+    s.snout = (s.snout + lift).lerp(s.head + up, k);
+    s.ear_left += lift + v(0.0, 2.0, 0.0) * k;
+    s.ear_right += lift + v(0.0, -2.0, 0.0) * k;
+    for leg in &mut s.legs[..2] {
+        leg.paw.x += 2.0 * k;
+    }
+    s.chest.z -= 1.0 * k;
 }
 
 /// Xoa tay (rái cá): đang ngồi thì chụm hai bàn tay trước ngực, xoa ngược chiều nhau như

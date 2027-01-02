@@ -85,6 +85,8 @@ pub struct Pose {
     pub waggle: f32,
     /// Mức cuộn tròn thành quả bóng khi giật mình (nhím), 0..1.
     pub curl: f32,
+    /// Mức nằm ngửa thư giãn xoa tay trên ngực (rái cá), 0..1.
+    pub paw_rub: f32,
     /// Mức vui, 0..1: mắt cong hình ^ ^, má hồng đậm hơn.
     pub happy: f32,
     /// Mức tò mò, 0..1: mắt mở to tròn, con ngươi to.
@@ -150,6 +152,7 @@ impl Default for Pose {
             sniff: 0.0,
             waggle: 0.0,
             curl: 0.0,
+            paw_rub: 0.0,
             happy: 0.0,
             curious: 0.0,
             sleepy: 0.0,

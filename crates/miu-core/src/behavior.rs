@@ -62,6 +62,8 @@ pub enum State {
     Sniff,
     /// Điệu nhảy lắc của ong: lượn hình số 8, lắc mông thật nhanh ở đoạn giữa.
     Waggle,
+    /// Ngồi chụm hai tay trước ngực xoa xoa như đang chà hòn sỏi (rái cá).
+    PawRub,
 }
 
 impl State {
@@ -69,7 +71,13 @@ impl State {
     fn sits(self) -> bool {
         matches!(
             self,
-            State::Sit | State::Petted | State::Dizzy | State::Eat | State::Knead | State::FaceWash
+            State::Sit
+                | State::Petted
+                | State::Dizzy
+                | State::Eat
+                | State::Knead
+                | State::FaceWash
+                | State::PawRub
         )
     }
 
@@ -87,6 +95,7 @@ impl State {
                 | State::FaceWash
                 | State::Listen
                 | State::Sniff
+                | State::PawRub
         )
     }
 
@@ -107,6 +116,7 @@ impl State {
                 | State::Listen
                 | State::Sniff
                 | State::Waggle
+                | State::PawRub
         )
     }
 }
@@ -135,10 +145,11 @@ pub enum Trick {
     Listen,
     Sniff,
     Waggle,
+    PawRub,
 }
 
 impl Trick {
-    pub const ALL: [Trick; 21] = [
+    pub const ALL: [Trick; 22] = [
         Trick::Sit,
         Trick::Sleep,
         Trick::Yawn,
@@ -160,6 +171,7 @@ impl Trick {
         Trick::Listen,
         Trick::Sniff,
         Trick::Waggle,
+        Trick::PawRub,
     ];
 
     /// Động tác có hợp với loài này không: thỏ mới nhảy cẫng, gấu mới đứng hai chân…
@@ -176,6 +188,7 @@ impl Trick {
             Trick::Listen => c.listens,
             Trick::Sniff => c.sniffs,
             Trick::Waggle => c.waggles,
+            Trick::PawRub => c.rubs_paws,
             _ => true,
         }
     }
@@ -204,6 +217,7 @@ impl Trick {
             Trick::Listen => "Nghe ngóng",
             Trick::Sniff => "Đánh hơi",
             Trick::Waggle => "Nhảy lắc",
+            Trick::PawRub => "Xoa tay",
         }
     }
 }
@@ -297,6 +311,8 @@ pub struct PetConfig {
     pub waggles: bool,
     /// Giật mình thì cuộn tròn thành quả bóng thay vì nảy lên (nhím).
     pub curls_up: bool,
+    /// Lúc rảnh thỉnh thoảng ngồi chụm tay xoa xoa trước ngực (rái cá).
+    pub rubs_paws: bool,
     /// Đuổi đuôi: xoay chừng này giây, rồi loạng choạng thêm `CHASE_WOBBLE` giây.
     pub chase_tail_time: f32,
     pub knead_time: f32,
@@ -305,6 +321,7 @@ pub struct PetConfig {
     pub listen_time: f32,
     pub sniff_time: f32,
     pub waggle_time: f32,
+    pub rub_time: f32,
     /// Tỉ lệ nổi hứng chạy vòng quanh con trỏ trong các động tác rảnh rỗi, 0..1.
     pub zoom_chance: f32,
     /// Mỗi lần chạy vòng kéo dài chừng này giây.
@@ -378,6 +395,7 @@ impl Default for PetConfig {
             sniffs: false,
             waggles: false,
             curls_up: false,
+            rubs_paws: false,
             chase_tail_time: 2.2,
             knead_time: 3.6,
             wash_time: 2.6,
@@ -385,6 +403,7 @@ impl Default for PetConfig {
             listen_time: 2.6,
             sniff_time: 3.2,
             waggle_time: 3.0,
+            rub_time: 4.5,
             zoom_chance: 0.12,
             zoom_time: 3.5,
             binky_time: 0.75,
@@ -750,6 +769,7 @@ impl Pet {
             Trick::Listen => self.restart(State::Listen),
             Trick::Sniff => self.restart(State::Sniff),
             Trick::Waggle => self.restart(State::Waggle),
+            Trick::PawRub => self.sit_and(State::PawRub),
         }
     }
 
@@ -774,6 +794,7 @@ impl Pet {
             State::Listen => c.listen_time,
             State::Sniff => c.sniff_time,
             State::Waggle => c.waggle_time,
+            State::PawRub => c.rub_time,
             _ => c.groom_time,
         }
     }
@@ -951,7 +972,8 @@ impl Pet {
             | State::BackScratch
             | State::Listen
             | State::Sniff
-            | State::Waggle => self.timed_action(dt, moved, to, dist),
+            | State::Waggle
+            | State::PawRub => self.timed_action(dt, moved, to, dist),
             _ => {
                 // Vừa nhường chỗ mà con trỏ vẫn ở đó: đứng yên, không quay lại che.
                 let dist = match self.made_room_for {
@@ -1412,6 +1434,7 @@ impl Pet {
             (c.listens, State::Listen),
             (c.sniffs, State::Sniff),
             (c.waggles, State::Waggle),
+            (c.rubs_paws, State::PawRub),
         ]
         .into_iter()
         .filter_map(|(on, s)| on.then_some(s))
@@ -1695,7 +1718,8 @@ impl Pet {
             .max(p.groom * 0.9)
             .max(p.pet * 0.95)
             .max(p.knead * 0.6)
-            .max(p.wash * 0.85);
+            .max(p.wash * 0.85)
+            .max(p.paw_rub * 0.3);
         p.blink = blink.max(p.sleep).max(squint);
     }
 
@@ -1764,6 +1788,7 @@ fn species_pose(p: &mut Pose, state: State, spun: bool, dt: f32) {
     p.listen = approach(p.listen, f32::from(state == State::Listen), 8.0, dt);
     p.sniff = approach(p.sniff, f32::from(state == State::Sniff), 6.0, dt);
     p.waggle = approach(p.waggle, f32::from(state == State::Waggle), 6.0, dt);
+    p.paw_rub = approach(p.paw_rub, f32::from(state == State::PawRub), 7.0, dt);
 }
 
 /// Gặm món ăn vặt theo tiến trình `progress` (0..1), `None` là không ăn.
@@ -2464,6 +2489,7 @@ mod tests {
                 Trick::Listen => State::Listen,
                 Trick::Sniff => State::Sniff,
                 Trick::Waggle => State::Waggle,
+                Trick::PawRub => State::PawRub,
             };
             assert_eq!(pet.state(), want, "{trick:?}");
             pet.update(DT, Input::at(cursor));
@@ -2516,6 +2542,7 @@ mod tests {
             Trick::Listen,
             Trick::Sniff,
             Trick::Waggle,
+            Trick::PawRub,
         ] {
             assert!(!t.available(&plain), "{t:?}");
         }
@@ -2561,6 +2588,7 @@ mod tests {
             State::Listen,
             State::Sniff,
             State::Waggle,
+            State::PawRub,
         ];
         let plain = idle_states(PetConfig::default());
         assert!(!plain.iter().any(|s| extra.contains(s)), "{plain:?}");
@@ -2582,6 +2610,11 @@ mod tests {
             ..PetConfig::default()
         });
         assert!(pig.contains(&State::Sniff), "{pig:?}");
+        let otter = idle_states(PetConfig {
+            rubs_paws: true,
+            ..PetConfig::default()
+        });
+        assert!(otter.contains(&State::PawRub), "{otter:?}");
     }
 
     #[test]

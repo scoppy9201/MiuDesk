@@ -297,12 +297,30 @@ impl SettingsView {
         cx.notify();
     }
 
+    /// Phím tắt của trình tạo: Ctrl+Z hoàn tác, Ctrl+Y hoặc Ctrl+Shift+Z làm lại.
+    /// Đang gõ trong ô tên thì ô tên nhận phím trước, hoàn tác chữ như thường.
+    pub(super) fn studio_keys(&self, root: gpui::Div, cx: &mut Context<Self>) -> gpui::Div {
+        if self.tab != Tab::Create {
+            return root;
+        }
+        root.key_context(STUDIO_KEYS)
+            .track_focus(&self.focus)
+            .on_action(
+                cx.listener(|this, _: &Undo, window, cx| this.step_history(true, window, cx)),
+            )
+            .on_action(
+                cx.listener(|this, _: &Redo, window, cx| this.step_history(false, window, cx)),
+            )
+    }
+
     /// Đổi mục: vào trình tạo thì sân khấu vẽ bản nháp, rời đi thì về nhân vật đang dùng.
     pub(super) fn open_tab(&mut self, tab: Tab, window: &mut Window, cx: &mut Context<Self>) {
         let was = self.tab;
         self.tab = tab;
         self.fit_window(window, cx);
         if tab == Tab::Create {
+            // Giữ tiêu điểm trong trình tạo để phím tắt hoàn tác tới được.
+            window.focus(&self.focus, cx);
             self.show_draft(cx);
         } else if was == Tab::Create {
             let cfg = self.cfg.clone();
@@ -847,6 +865,9 @@ impl SettingsView {
             .items_center()
             .child(
                 small_action(p, "undo".into(), "↶ Hoàn tác")
+                    .tooltip(|window, cx| {
+                        gpui_component::tooltip::Tooltip::new("Ctrl+Z").build(window, cx)
+                    })
                     .when(!can_undo, |d| d.opacity(0.4))
                     .on_click(
                         cx.listener(|this, _, window, cx| this.step_history(true, window, cx)),
@@ -854,6 +875,9 @@ impl SettingsView {
             )
             .child(
                 small_action(p, "redo".into(), "↷ Làm lại")
+                    .tooltip(|window, cx| {
+                        gpui_component::tooltip::Tooltip::new("Ctrl+Y").build(window, cx)
+                    })
                     .when(!can_redo, |d| d.opacity(0.4))
                     .on_click(
                         cx.listener(|this, _, window, cx| this.step_history(false, window, cx)),
@@ -1062,5 +1086,48 @@ mod tests {
             assert!((0.0..1.0).contains(&x));
             let _ = d.pick(&Pattern::ALL);
         }
+    }
+}
+
+gpui::actions!(miu_settings, [Undo, Redo]);
+
+/// Ngữ cảnh phím của trình tạo nhân vật.
+pub(crate) const STUDIO_KEYS: &str = "Studio";
+
+/// Phím tắt của trình tạo. GPUI bản này không hiểu "secondary", phải ghi rõ ctrl hay cmd;
+/// ghi sai thì cửa sổ cài đặt sập ngay lúc mở.
+#[cfg(target_os = "macos")]
+const STUDIO_SHORTCUTS: [(&str, bool); 3] =
+    [("cmd-z", true), ("cmd-shift-z", false), ("cmd-y", false)];
+#[cfg(not(target_os = "macos"))]
+const STUDIO_SHORTCUTS: [(&str, bool); 3] =
+    [("ctrl-z", true), ("ctrl-y", false), ("ctrl-shift-z", false)];
+
+/// Các phím tắt hoàn tác (`true`) và làm lại (`false`) của trình tạo nhân vật.
+fn studio_bindings() -> Vec<gpui::KeyBinding> {
+    use gpui::KeyBinding;
+    STUDIO_SHORTCUTS
+        .iter()
+        .map(|&(keys, back)| {
+            if back {
+                KeyBinding::new(keys, Undo, Some(STUDIO_KEYS))
+            } else {
+                KeyBinding::new(keys, Redo, Some(STUDIO_KEYS))
+            }
+        })
+        .collect()
+}
+
+/// Gắn phím tắt hoàn tác, làm lại cho trình tạo nhân vật.
+pub(crate) fn bind_keys(cx: &mut gpui::App) {
+    cx.bind_keys(studio_bindings());
+}
+
+#[cfg(test)]
+mod key_tests {
+    #[test]
+    fn studio_shortcuts_parse() {
+        // KeyBinding::new panic khi tên phím sai, như "secondary-z".
+        assert_eq!(super::studio_bindings().len(), 3);
     }
 }

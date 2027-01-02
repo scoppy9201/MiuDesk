@@ -52,6 +52,7 @@ fn corner_bounds(cx: &App) -> Bounds<Pixels> {
 pub fn run(hooks: Hooks) {
     gpui_platform::application().run(move |cx: &mut App| {
         gpui_component::init(cx);
+        view::bind_keys(cx);
         theme::apply(theme::palette(&miu_config::Config::load().theme), cx);
         let opts = WindowOptions {
             window_bounds: Some(WindowBounds::Windowed(corner_bounds(cx))),
